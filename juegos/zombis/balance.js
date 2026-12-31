@@ -16,43 +16,43 @@ export const xpPara = (n) => Math.round(4 + n * 2.6 + n * n * 0.3);
 export const NIVEL_ARMA = 5;
 export const ARMAS = {
   nieve: {
-    nombre: 'Lanzanieves', icono: '❄️', texto: 'Bolas de nieve al zombi más cercano.', precio: 0,
+    nombre: 'Tirachinas de chatarra', texto: 'Tuercas al zombi más cercano.', precio: 0,
     base: { dano: 7, cada: 0.62, tiros: 1, atraviesa: 0, velocidad: 270, radio: 6 },
-    niveles: [{ txt: '+1 bola', tiros: 1 }, { txt: 'Más daño', dano: 4 }, { txt: '+1 bola', tiros: 1 }, { txt: 'Atraviesan a un zombi y pegan más', atraviesa: 1, dano: 3 }],
-    evo: { con: 'cadencia', nombre: 'Avalancha', txt: 'Cinco bolas gigantes que congelan', tiros: 2, atraviesa: 2, radio: 4, dano: 5, frio: 1 }
+    niveles: [{ txt: '+1 tuerca', tiros: 1 }, { txt: 'Más daño', dano: 4 }, { txt: '+1 tuerca', tiros: 1 }, { txt: 'Atraviesan a un zombi y pegan más', atraviesa: 1, dano: 3 }],
+    evo: { con: 'cadencia', nombre: 'Lluvia de chatarra', txt: 'Cinco tuercas gigantes que aturden', tiros: 2, atraviesa: 2, radio: 4, dano: 5, frio: 1 }
   },
   palomitas: {
-    nombre: 'Escopeta de palomitas', icono: '🍿', texto: 'Ráfaga corta y ancha. Mejor de cerca.', precio: 0,
+    nombre: 'Escopeta de palomitas', texto: 'Ráfaga corta y ancha. Mejor de cerca.', precio: 0,
     base: { dano: 5, cada: 1.05, tiros: 5, atraviesa: 0, velocidad: 300, radio: 5 },
     niveles: [{ txt: '+2 palomitas', tiros: 2 }, { txt: 'Más daño', dano: 3 }, { txt: 'Atraviesan a un zombi', atraviesa: 1 }, { txt: '+2 palomitas y recarga más rápido', tiros: 2, cada: -0.2 }],
     evo: { con: 'fuerza', nombre: 'Función de medianoche', txt: 'Palomitas hacia todos lados', tiros: 9, dano: 4, atraviesa: 1, todo: 1 }
   },
   sarten: {
-    nombre: 'Sartén giratoria', icono: '🍳', texto: 'Da vueltas a tu alrededor y empuja.', precio: 0,
+    nombre: 'Sartén giratoria', texto: 'Da vueltas a tu alrededor y empuja.', precio: 0,
     base: { dano: 9, tiros: 2, distancia: 52, giro: 3.1, radio: 13 },
     niveles: [{ txt: 'Más daño', dano: 5 }, { txt: '+1 sartén', tiros: 1 }, { txt: 'Gira más rápido y más lejos', giro: 0.7, distancia: 10 }, { txt: '+1 sartén y más daño', tiros: 1, dano: 5 }],
     evo: { con: 'velocidad', nombre: 'Cocina infernal', txt: 'Seis sartenes al rojo vivo', tiros: 2, dano: 12, giro: 0.8, distancia: 8 }
   },
   calcetines: {
-    nombre: 'Calcetines apestosos', icono: '🧦', texto: 'Una nube que daña y frena a los que se acercan.', precio: 80,
+    nombre: 'Calcetines apestosos', texto: 'Una nube que daña y frena a los que se acercan.', precio: 80,
     base: { dano: 3.2, cada: 0.45, area: 50 },
     niveles: [{ txt: 'Nube más grande', area: 10 }, { txt: 'Más daño', dano: 2 }, { txt: 'Nube más grande', area: 12 }, { txt: 'Mucho más daño', dano: 3 }],
     evo: { con: 'curitas', nombre: 'Arma biológica', txt: 'Nube enorme que también te cura', area: 24, dano: 5, cura: 0.12 }
   },
   refresco: {
-    nombre: 'Cohete de refresco', icono: '🥤', texto: 'Vuela hacia la horda y explota.', precio: 120,
+    nombre: 'Cohete de refresco', texto: 'Vuela hacia la horda y explota.', precio: 120,
     base: { dano: 17, cada: 1.9, tiros: 1, velocidad: 210, area: 46, radio: 7 },
     niveles: [{ txt: 'Más daño', dano: 9 }, { txt: '+1 cohete', tiros: 1 }, { txt: 'Explosión más grande', area: 14 }, { txt: '+1 cohete y más daño', tiros: 1, dano: 9 }],
     evo: { con: 'area', nombre: 'Refresco nuclear', txt: 'Explosiones gigantes', area: 34, dano: 22 }
   },
   pizza: {
-    nombre: 'Pizza bumerán', icono: '🍕', texto: 'Atraviesa todo, y vuelve.', precio: 160,
+    nombre: 'Pizza bumerán', texto: 'Atraviesa todo, y vuelve.', precio: 160,
     base: { dano: 8, cada: 1.5, tiros: 1, velocidad: 250, radio: 12 },
     niveles: [{ txt: 'Más daño', dano: 5 }, { txt: '+1 pizza', tiros: 1 }, { txt: 'Más grande', radio: 4 }, { txt: '+1 pizza y más daño', tiros: 1, dano: 5 }],
     evo: { con: 'vida', nombre: 'Familiar con todo', txt: 'Pizzas enormes en seis direcciones', tiros: 3, radio: 7, dano: 8, todo: 1 }
   },
   gato: {
-    nombre: 'Gato con láser', icono: '🐱', texto: 'Dispara por los ojos. El rayo salta entre zombis.', precio: 220,
+    nombre: 'Gato con láser', texto: 'Dispara por los ojos. El rayo salta entre zombis.', precio: 220,
     base: { dano: 10, cada: 1.15, tiros: 1, saltos: 2 },
     niveles: [{ txt: '+1 salto', saltos: 1 }, { txt: 'Más daño', dano: 6 }, { txt: '+1 rayo', tiros: 1 }, { txt: '+2 saltos y más daño', saltos: 2, dano: 6 }],
     evo: { con: 'suerte', nombre: 'Gato del apocalipsis', txt: 'Rayos sin control', tiros: 2, saltos: 3, dano: 10, cada: -0.3 }
@@ -61,24 +61,24 @@ export const ARMAS = {
 
 export const NIVEL_STAT = 5;
 export const STATS = {
-  fuerza:    { nombre: 'Proteína vencida', icono: '💪', texto: '+12 % de daño', suma: 0.12 },
-  cadencia:  { nombre: 'Soda triple azúcar', icono: '⚡', texto: 'Armas 9 % más rápidas', suma: 0.09 },
-  vida:      { nombre: 'Panza llena', icono: '❤️', texto: '+20 de vida máxima', suma: 20 },
-  velocidad: { nombre: 'Zapatillas turbo', icono: '👟', texto: '+8 % de velocidad', suma: 0.08 },
-  iman:      { nombre: 'Imán de nevera', icono: '🧲', texto: 'Recoges desde 35 % más lejos', suma: 0.35 },
-  area:      { nombre: 'Megáfono', icono: '📣', texto: '+10 % de alcance y tamaño', suma: 0.1 },
-  suerte:    { nombre: 'Moneda trucada', icono: '🍀', texto: '+7 % de golpes dobles', suma: 0.07 },
-  curitas:   { nombre: 'Curitas usadas', icono: '🩹', texto: 'Recuperas 0,5 de vida por segundo', suma: 0.5 }
+  fuerza:    { nombre: 'Proteína vencida', texto: '+12 % de daño', suma: 0.12 },
+  cadencia:  { nombre: 'Soda triple azúcar', texto: 'Armas 9 % más rápidas', suma: 0.09 },
+  vida:      { nombre: 'Panza llena', texto: '+20 de vida máxima', suma: 20 },
+  velocidad: { nombre: 'Zapatillas turbo', texto: '+8 % de velocidad', suma: 0.08 },
+  iman:      { nombre: 'Imán de nevera', texto: 'Recoges desde 35 % más lejos', suma: 0.35 },
+  area:      { nombre: 'Megáfono', texto: '+10 % de alcance y tamaño', suma: 0.1 },
+  suerte:    { nombre: 'Moneda trucada', texto: '+7 % de golpes dobles', suma: 0.07 },
+  curitas:   { nombre: 'Curitas usadas', texto: 'Recuperas 0,5 de vida por segundo', suma: 0.5 }
 };
 
 // Mejoras permanentes que se compran con monedas entre partidas.
 export const TALLER = {
-  vida:      { nombre: 'Desayuno', icono: '🥞', texto: '+8 de vida máxima', suma: 8, precio: 25, max: 5 },
-  fuerza:    { nombre: 'Gimnasio', icono: '🏋️', texto: '+5 % de daño', suma: 0.05, precio: 35, max: 5 },
-  velocidad: { nombre: 'Trotar', icono: '🏃', texto: '+3 % de velocidad', suma: 0.03, precio: 25, max: 5 },
-  iman:      { nombre: 'Bolsillos', icono: '🧲', texto: 'Recoges desde 12 % más lejos', suma: 0.12, precio: 20, max: 5 },
-  codicia:   { nombre: 'Alcancía', icono: '🐷', texto: '+10 % de monedas', suma: 0.1, precio: 30, max: 5 },
-  revivir:   { nombre: 'Segunda oportunidad', icono: '👻', texto: 'Revives una vez por partida', suma: 1, precio: 300, max: 1 }
+  vida:      { nombre: 'Desayuno', texto: '+8 de vida máxima', suma: 8, precio: 25, max: 5 },
+  fuerza:    { nombre: 'Gimnasio', texto: '+5 % de daño', suma: 0.05, precio: 35, max: 5 },
+  velocidad: { nombre: 'Trotar', texto: '+3 % de velocidad', suma: 0.03, precio: 25, max: 5 },
+  iman:      { nombre: 'Bolsillos', texto: 'Recoges desde 12 % más lejos', suma: 0.12, precio: 20, max: 5 },
+  codicia:   { nombre: 'Alcancía', texto: '+10 % de monedas', suma: 0.1, precio: 30, max: 5 },
+  revivir:   { nombre: 'Segunda oportunidad', texto: 'Revives una vez por partida', suma: 1, precio: 300, max: 1 }
 };
 export const precioTaller = (id, nivel) => TALLER[id].precio * (nivel + 1);
 
@@ -91,7 +91,7 @@ export const ZOMBIS = {
   gallina:  { vida: 3,  velocidad: 125, golpe: 6, radio: 8,  xp: 1, recta: true },
   director: { vida: 420,  velocidad: 40, golpe: 22, radio: 28, xp: 0, jefe: 'El Director', firme: 0.05, embiste: 4 },
   cartero:  { vida: 950, velocidad: 38, golpe: 24, radio: 28, xp: 0, jefe: 'El Cartero Eterno', firme: 0.05, abanico: 2.6, dano: 13 },
-  muneco:   { vida: 1900, velocidad: 34, golpe: 30, radio: 38, xp: 0, jefe: 'El Muñeco Abominable', firme: 0, embiste: 5.5, abanico: 3.4, ronda: true, dano: 15 }
+  basuron:  { vida: 1900, velocidad: 34, golpe: 30, radio: 38, xp: 0, jefe: 'El Basurón Supremo', firme: 0, embiste: 5.5, abanico: 3.4, ronda: true, dano: 15 }
 };
 
 export const HORDA = {
@@ -107,7 +107,7 @@ export const HORDA = {
   cerco: { primero: 70, cada: 75, cantidad: 16, porMinuto: 4 },
   estampida: { primero: 105, cada: 60, cantidad: 12, porMinuto: 2 }
 };
-export const JEFES = [{ t: 150, tipo: 'director' }, { t: 300, tipo: 'cartero' }, { t: 450, tipo: 'muneco', final: true }];
+export const JEFES = [{ t: 150, tipo: 'director' }, { t: 300, tipo: 'cartero' }, { t: 450, tipo: 'basuron', final: true }];
 export const SIN_FIN = { jefeCada: 90, dureza: 1.35 }; // después de ganar
 
 export const BOTIN = {

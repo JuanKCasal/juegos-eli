@@ -38,7 +38,7 @@ js/nucleo/                  lo que comparten los juegos:
   entrada.js                toque, arrastre y teclado (para probar en la PC)
   pantalla.js               tamaño, densidad de píxeles, zonas seguras
   audio.js, guardado.js, azar.js
-juegos/zombis/              juego principal; ver su DISENO.md
+juegos/zombis/              juego principal; ver su DISENO.md (reglas, estilo y archivos)
 juegos/carriles/            juego.js (paneles, sonido), simulacion.js (reglas, sin pantalla),
                             dibujo.js (figuras), balance.js (todos los números)
 pruebas/balance.mjs         partidas simuladas con distintos estilos de juego
@@ -53,7 +53,7 @@ pruebas/servidor.cjs        servidor local que usan las dos
 **Agregar un juego:** crear `juegos/<id>/`, registrarlo en `js/juegos.js`, sumar sus archivos a `ASSETS` de `sw.js`, subir la versión y describir su diseño (como la sección siguiente; si este archivo crece mucho, mover cada diseño a `juegos/<id>/DISENO.md`).
 
 ## Juego 2: zombis (el que se desarrolla ahora)
-Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juegos/zombis/DISENO.md`. Personajes originales, igual que en carriles.
+Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juegos/zombis/DISENO.md`. Tema postapocalíptico y dibujo de cartulina recortada **[Juan, 2026-12-31]**. Personajes originales, igual que en carriles: se usa la técnica, sin copiar personajes ni trajes de la serie.
 
 ## Juego 1: carriles [nombre por definir]
 **Se queda como está [Juan, 2026-12-31]:** Eli prefirió el de zombis. No cambiarlo salvo que Juan lo pida.

@@ -3,8 +3,8 @@
 export const JUEGOS = [
   {
     id: 'zombis',
-    nombre: 'Zombis en la nieve',
-    descripcion: 'Crea tu personaje, junta armas absurdas y aguanta la horda.',
+    nombre: 'Zombis: último recreo',
+    descripcion: 'El mundo se acabó y suena el timbre: arma tu personaje y aguanta la horda.',
     icono: '🧟',
     record: (r) => `${Math.floor(r.segundos / 60)}:${String(r.segundos % 60).padStart(2, '0')} · ${Number(r.bajas)} zombis`,
     cargar: () => import('../juegos/zombis/juego.js')

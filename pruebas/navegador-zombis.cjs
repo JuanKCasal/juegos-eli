@@ -27,7 +27,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.click('#zEditar');
   await p.fill('#zApodo', '<b>Eli</b>');
   await p.click('[data-parte="gorro"]'); await p.click('[data-forma="vikingo"]'); await p.click('[data-clave="colorGorro"][data-v="1"]'); await foto('z2-editor');
-  for (const parte of ['pelo', 'ojos', 'boca', 'ropa', 'extra', 'piel']) { await p.click(`[data-parte="${parte}"]`); await foto('z2-' + parte); }
+  for (const parte of ['pandilla', 'pelo', 'ojos', 'boca', 'ropa', 'extra', 'piel']) { await p.click(`[data-parte="${parte}"]`); await foto('z2-' + parte); }
   ok(await p.evaluate(() => document.querySelector('#zPanel').scrollWidth <= innerWidth), 'el editor cabe a lo ancho');
   await p.click('#zListo');
   const a = await leer('aspecto');
