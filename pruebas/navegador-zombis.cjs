@@ -4,11 +4,11 @@ const { chromium, devices } = require('playwright');
 const path = require('path'), { servir } = require('./servidor.cjs');
 const salida = process.argv[2];
 // deja la partida a mano solo en la copia que recibe la prueba
-const srv = servir((f, b) => (f.endsWith(path.join('zombis', 'juego.js')) ? String(b).replace('  return {\n    iniciar: inicio', '  window.zombis = { get s() { return s; } };\n$&') : b));
+const srv = servir((f, b) => (f.endsWith(path.join('zombis', 'juego.js')) ? String(b).replace('  return {\n    iniciar: inicio', '  window.zombis = { get s() { return s; }, get dibujo() { return dibujo; } };\n$&') : b));
 const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.exitCode = 1; };
 
 (async () => {
-  const url = await srv.url, nav = await chromium.launch();
+  const url = await srv.url, nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); // 3D por programa: sirve sin tarjeta gráfica
   const ctx = await nav.newContext({ ...devices['Pixel 7'] }), p = await ctx.newPage(), errores = [];
   p.on('pageerror', (e) => errores.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
@@ -16,6 +16,8 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   const leer = (k) => p.evaluate((c) => JSON.parse(localStorage.getItem('je:zombis:' + c)), k);
   const adelantar = (seg) => p.evaluate((n) => { const s = window.zombis.s; for (let i = 0; i < n * 60; i++) { s.vida = s.v.vida; if (s.opciones) s.elegir(0); else s.paso(1 / 60); s.tomarEventos(); } }, seg);
   await p.goto(url);
+  // personaje de la versión 2D, para comprobar que se conserva; y calidad mínima, porque aquí no hay tarjeta gráfica
+  await p.evaluate(() => { localStorage.setItem('je:zombis:fluidez', '4'); localStorage.setItem('je:zombis:aspecto', JSON.stringify({ piel: 2, pelo: 'rizado', colorPelo: 3, boca: 'bigote', gorro: 'corona', colorGorro: 2, ropa: 'overol', colorRopa: 6, pantalon: 4, ojos: 'parche', extra: 'bufanda', colorExtra: 1 })); });
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.waitForFunction(() => navigator.serviceWorker.controller);
   await foto('z0-menu');
@@ -24,20 +26,28 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.click('[href="#/j/zombis"]'); await p.waitForSelector('#zJugar'); await foto('z1-inicio');
   ok(true, 'sin conexión: abre el inicio');
 
+  ok(await p.evaluate(() => window.zombis.dibujo.info.triangles > 5000), 'la portada se dibuja en 3D');
   await p.click('#zEditar');
   await p.fill('#zApodo', '<b>Eli</b>');
-  await p.click('[data-parte="gorro"]'); await p.click('[data-forma="vikingo"]'); await p.click('[data-clave="colorGorro"][data-v="1"]'); await foto('z2-editor');
-  for (const parte of ['pandilla', 'pelo', 'ojos', 'boca', 'ropa', 'extra', 'piel']) { await p.click(`[data-parte="${parte}"]`); await foto('z2-' + parte); }
-  ok(await p.evaluate(() => document.querySelector('#zPanel').scrollWidth <= innerWidth), 'el editor cabe a lo ancho');
+  await p.click('[data-grupo="cabeza"]'); await p.click('[data-parte="gorro"]'); await p.click('[data-forma="vikingo"]'); await p.click('[data-clave="colorGorro"][data-v="1"]'); await foto('z2-editor');
+  let ancho = true;
+  for (const grupo of ['cara', 'ropa', 'extras', 'cuerpo', 'pandilla']) { await p.click(`[data-grupo="${grupo}"]`); await p.waitForTimeout(salida ? 2500 : 50); ancho &&= await p.evaluate(() => [...document.querySelectorAll('.z-hoja, .z-formas, .z-pestanas')].every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5; })); await foto('z2-' + grupo); }
+  ok(ancho, 'el editor cabe a lo ancho');
+  await p.waitForFunction(() => { const c = document.querySelector('[data-conjunto] canvas'); return c && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 200); }, null, { timeout: 30000 });
+  ok(true, 'las miniaturas se dibujan');
+  await p.click('#zGuardar'); await p.click('[data-conjunto="0"]');
+  ok((await leer('aspecto')).pelo === 'rizado' && (await leer('aspecto')).gorro === 'antiparras', 'aplica un personaje listo');
+  await p.click('[data-propio="0"]');
   await p.click('#zListo');
   const a = await leer('aspecto');
-  ok(a.gorro === 'vikingo' && a.colorGorro === 1, 'el editor guarda el personaje');
+  ok(a.gorro === 'vikingo' && a.colorGorro === 1, 'el editor guarda el personaje y lo recupera de «Mis personajes»');
+  ok(a.piel === 2 && a.lentes === 'parche' && a.cubre === 'bigote' && a.colorCubre === 3 && a.cuello === 'bufanda' && a.colorCuello === 1, 'el personaje de la versión anterior se conserva');
   ok((await p.textContent('#zEditar')).includes('<b>Eli'), 'el apodo se muestra como texto, no como HTML');
 
   await p.click('#zJugar');
-  await p.mouse.move(200, 600); await p.mouse.down(); await p.mouse.move(290, 600, { steps: 4 }); await p.waitForTimeout(1200);
+  await p.mouse.move(200, 600); await p.mouse.down(); await p.mouse.move(290, 600, { steps: 4 }); await p.waitForFunction(() => window.zombis.s.tiempo > 1.6, null, { timeout: 20000 });
   ok(await p.evaluate(() => window.zombis.s.x > 40 && Math.abs(window.zombis.s.y) < 15), 'arrastrar mueve al personaje'); await foto('z3-juego');
-  await p.mouse.up(); await p.waitForTimeout(100);
+  await p.mouse.up(); await p.waitForTimeout(500);
   ok(await p.evaluate(() => window.zombis.s.dx === 0), 'al soltar se detiene');
   await p.goBack(); await p.waitForTimeout(150);
   ok(await p.isVisible('#zSeguir'), '«atrás» durante la partida pausa');
@@ -50,9 +60,10 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.waitForTimeout(200); await p.click('.z-carta');
   ok(await p.isHidden('#zPanel'), 'elegir una mejora sigue la partida');
 
-  await adelantar(190); await p.waitForTimeout(300); await p.waitForFunction(() => window.zombis.s.zombis.length > 10); await foto('z5-horda');
+  await adelantar(190); await p.waitForTimeout(300); await p.waitForFunction(() => window.zombis.s.zombis.length > 10 || window.zombis.s.fin); await foto('z5-horda');
+  ok(await p.evaluate(() => { const i = window.zombis.dibujo.info; console.log(JSON.stringify(i)); return i.calls < 90 && i.triangles < 900000; }), 'la horda se dibuja en pocas órdenes');
   // jefe final a punto de caer
-  await p.evaluate(() => { const s = window.zombis.s; s.zombis.length = 0; s.cosas.length = 0; s.jefe = null; s.opciones = null; s.pendientes = 0; s.tiempo = 450; });
+  await p.evaluate(() => { const s = window.zombis.s; s.zombis.length = 0; s.cosas.length = 0; s.jefe = null; s.opciones = null; s.pendientes = 0; s.tiempo = 450; s.gracia = 1e6; });
   await p.evaluate(() => { document.querySelector('#zPanel').hidden = true; });
   // los jefes salen en orden: se vencen los que falten
   for (let i = 0; i < 6 && !(await p.evaluate(() => window.zombis.s.victoria)); i++) await p.evaluate(() => {
@@ -60,6 +71,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
     for (let k = 0; k < 60 * 45 && !s.jefe && !s.victoria; k++) { s.vida = s.v.vida; if (s.opciones) s.elegir(0); else s.paso(1 / 60); }
     if (s.jefe) { s.jefe.vida = 0.01; for (let k = 0; k < 60 * 25 && s.jefe; k++) { s.vida = s.v.vida; if (s.opciones) s.elegir(0); else s.paso(1 / 60); } }
   });
+  if (!(await p.evaluate(() => window.zombis.s.victoria))) console.log(await p.evaluate(() => { const s = window.zombis.s; return JSON.stringify([s.tiempo, s.fin, s.vida, s.jefe?.tipo, s.jefe?.vida, s.opciones, s.pendientes, s.armas.map((a) => a.id + a.nivel)]); }));
   ok(await p.evaluate(() => window.zombis.s.victoria), 'vencer al jefe final da la victoria');
   await p.waitForFunction(() => { const c = document.querySelector('.z-carta'); if (c) c.click(); return /Salvaste/.test(document.querySelector('#zPanel').textContent); }, null, { polling: 320, timeout: 20000 });
   await foto('z6-victoria');
@@ -83,6 +95,8 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   ok(await p.evaluate(() => window.zombis.s.v.vida === 108 && window.zombis.s.armas[0].id === 'calcetines'), 'la partida usa el arma y las mejoras compradas');
   await p.click('#zPausa'); await p.click('#zInicio'); await p.click('#zSalir');
   ok((await p.textContent('.ficha')).includes('Récord'), 'el menú muestra el récord'); await foto('z9-menu');
+  for (let i = 0; i < 3; i++) { await p.click('[href="#/j/zombis"]'); await p.waitForSelector('#zJugar'); await p.click('#zSalir'); await p.waitForSelector('.ficha'); }
+  ok(true, 'entrar y salir varias veces');
   ok(!errores.length, 'sin errores de consola ' + errores.join(' | '));
   await nav.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

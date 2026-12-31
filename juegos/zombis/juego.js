@@ -1,13 +1,12 @@
-// Juego «Zombis»: une simulación, dibujo, sonido y pantallas. Contrato: iniciar, pausar, reanudar, destruir.
+// Juego «Zombis»: une simulación, dibujo 3D, sonido y pantallas. Contrato: iniciar, pausar, reanudar, destruir.
 import { crearBucle } from '../../js/nucleo/bucle.js';
 import { crearPantalla } from '../../js/nucleo/pantalla.js';
 import { crearAzar } from '../../js/nucleo/azar.js';
 import { crearSimulacion } from './simulacion.js';
 import { crearDibujo } from './dibujo.js';
 import { ARMAS, STATS, TALLER, NIVEL_ARMA, NIVEL_STAT, precioTaller } from './balance.js';
-import { PARTES, PANDILLA, PIEL, COLORES, revisar, alAzar, dibujarPersonaje } from './personaje.js';
-import { acabado } from './papel.js';
-import { icono } from './iconos.js';
+import { GRUPOS, PARTES, PANDILLA, PIEL, COLORES, revisar, alAzar, iguales } from './personaje.js';
+import { icono, prepararIconos, TAMANO_ICONOS } from './iconos.js';
 
 // La hoja de estilo viaja con el juego: se espera para que nada aparezca sin formato.
 if (!document.getElementById('z-estilo')) {
@@ -21,12 +20,16 @@ const reloj = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStar
 const limpio = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const puntos = (n, max) => `<i class="z-puntos" aria-label="Nivel ${n} de ${max}">${'●'.repeat(n)}${'○'.repeat(Math.max(0, max - n))}</i>`;
 
-// Título con letras recortadas de distintos papeles.
-const titulo = (t) => `<h1 class="z-titulo" aria-label="${t}">${t.split(' ').map((p) => `<span aria-hidden="true">${[...p].map((l) => `<i>${l}</i>`).join('')}</span>`).join(' ')}</h1>`;
+const ROTULOS = { audifonos: 'audífonos', antigas: 'antigás', ciclope: 'cíclope', pompon: 'pompón' }; // las claves guardadas no llevan tilde
+const EMOJI = { chispas: '✨', corazones: '💖', estrellas: '⭐', fuego: '🔥', burbujas: '🫧', hojas: '🍃', notas: '🎵', humo: '💨', 'arcoíris': '🌈' };
+const MAX_ARMARIO = 6;
 
 export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir }) {
   capa.innerHTML = `
     <div id="zJuego" hidden>
+      <div class="z-borde"></div><div class="z-golpe" id="zGolpe"></div>
+      <div class="z-palanca" id="zPalanca" hidden><i></i></div>
+      <div class="z-flecha" id="zFlecha" hidden></div>
       <div class="z-xp"><div id="zXp"></div></div>
       <div class="marcador z-marcador">
         <div><b id="zTiempo">0:00</b><span id="zNivel"></span></div>
@@ -41,6 +44,8 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   const $ = (id) => capa.querySelector('#' + id);
   const panel = $('zPanel');
   let aspecto = revisar(guardado.leer('aspecto')), apodo = String(guardado.leer('apodo', '') || '').slice(0, 12);
+  capa.style.setProperty('--z-cuadros', TAMANO_ICONOS);
+  let armario = (Array.isArray(guardado.leer('armario')) ? guardado.leer('armario') : []).slice(0, MAX_ARMARIO).map(revisar);
   const progreso = { v: 1, monedas: 0, taller: {}, armas: [], arma: 'nieve', ...guardado.leer('progreso') };
   const tiene = (id) => !ARMAS[id].precio || progreso.armas.includes(id);
   if (!ARMAS[progreso.arma] || !tiene(progreso.arma)) progreso.arma = 'nieve';
@@ -48,26 +53,49 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
 
   let dibujo, s = null, pausado = false, finPendiente = 0, victoriaPendiente = 0, relojAviso = 0, cobradas = 0, recordAntes = null, guardadoHasta = 0;
   const visto = {};
-  const pantalla = crearPantalla(lienzo, () => { if (dibujo) { dibujo.medir(); dibujo.dibujar(s, 0); } });
-  dibujo = crearDibujo(pantalla);
-  dibujo.vestir(aspecto);
-  const bucle = crearBucle({ paso, dibujar });
-  function dibujar(dt) {
-    const quieto = congelado();
-    if (!quieto) cuidarFluidez(dt);
-    dibujo.dibujar(s, quieto ? 0 : dt, quieto ? null : entrada.palanca);
+  const pantalla = crearPantalla(lienzo, () => { if (dibujo) { dibujo.medir(); encuadrar(true); if (s) dibujo.dibujar(s, 0); } }, { plano: false });
+  try { dibujo = crearDibujo(lienzo, pantalla); } catch (e) {
+    console.error(e); pantalla.destruir();
+    panel.innerHTML = '<div class="tarjeta"><h2>Este navegador no puede mostrar gráficos 3D</h2><p>Prueba a actualizar Chrome o a reiniciar el teléfono.</p><button type="button" class="boton" id="zSalir">Volver al menú</button></div>';
+    panel.hidden = false; $('zSalir').onclick = salir;
+    const nada = () => {};
+    return { iniciar: nada, pausar: nada, reanudar: nada, jugando: false, destruir() { capa.innerHTML = ''; } };
   }
-  // Si el teléfono no llega a unos 42 cuadros por segundo, baja la nitidez; si eso no ayuda, la devuelve.
-  const ritmo = { media: 1 / 60, espera: 4, antes: 0, lista: false };
+  dibujo.vestir(aspecto);
+  prepararIconos(dibujo);
+  const bucle = crearBucle({ paso, dibujar });
+  let dolor = 0;
+  function dibujar(dt) {
+    if (congelado()) return; // la última imagen queda en pantalla y el teléfono descansa
+    dibujo.dibujar(s, dt);
+    if (!s) return;
+    cuidarFluidez(dt); encima(dt);
+  }
+  /** Lo que va sobre la imagen 3D: palanca, golpe y flecha hacia el jefe. */
+  function encima(dt) {
+    const p = entrada.palanca, l = $('zPalanca');
+    if (l.hidden === p.activa) l.hidden = !p.activa;
+    if (p.activa) { l.style.transform = `translate(${p.x0}px, ${p.y0}px)`; l.firstChild.style.transform = `translate(${p.dx * p.radio}px, ${p.dy * p.radio}px)`; }
+    if (dolor > 0) { dolor = Math.max(0, dolor - dt * 3); $('zGolpe').style.opacity = dolor; }
+    const f = $('zFlecha'); let ver = false;
+    if (s.jefe) {
+      const [x, y] = dibujo.proyectar(s.jefe.x, s.jefe.y), w = pantalla.ancho, h = pantalla.alto, a = x - w / 2, b = y - h / 2, k = Math.min((w / 2 - 30) / Math.max(1, Math.abs(a)), (h / 2 - 110) / Math.max(1, Math.abs(b)));
+      ver = k < 1;
+      if (ver) f.style.transform = `translate(${w / 2 + a * k}px, ${h / 2 + b * k}px) rotate(${Math.atan2(b, a)}rad)`;
+    }
+    if (f.hidden === ver) f.hidden = !ver;
+  }
+  // Si el teléfono no llega a unos 45 cuadros por segundo, baja la nitidez por pasos y al final quita las sombras.
+  // El nivel elegido se recuerda para la próxima partida.
+  const NIVELES = [[2, true], [1.5, true], [1.5, false], [1.2, false], [1, false]];
+  const ritmo = { media: 1 / 60, espera: 3, nivel: Math.min(NIVELES.length - 1, Math.max(0, Number(guardado.leer('fluidez', 0)) || 0)) };
+  function aplicarNivel() { const [d, so] = NIVELES[ritmo.nivel]; dibujo.sombras(so); pantalla.limitar(d); }
+  if (ritmo.nivel) aplicarNivel();
   function cuidarFluidez(dt) {
     const r = ritmo;
     r.media += (dt - r.media) * 0.03;
-    if (r.lista || (r.espera -= dt) > 0) return;
-    if (r.antes && r.media > r.antes * 0.9) { r.lista = true; pantalla.limitar(r.previa); return; }
-    if (r.media < 0.024) return;
-    if (pantalla.densidad <= 1) { r.lista = true; return; }
-    r.antes = r.media; r.previa = pantalla.densidad; r.espera = 4;
-    pantalla.limitar(Math.max(1, pantalla.densidad - 0.5));
+    if ((r.espera -= dt) > 0 || r.media < 0.0222 || r.nivel >= NIVELES.length - 1) return;
+    r.nivel++; r.espera = 3; r.media = 1 / 60; guardado.escribir('fluidez', r.nivel); aplicarNivel();
   }
   const congelado = () => !!s && (!!s.opciones || pausado);
 
@@ -117,7 +145,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     else if (e.t === 'xp') t({ clave: 'xp', f1: 880, f2: 1180, dura: 0.05, volumen: 0.018, tipo: 'sine', pausa: 0.06 });
     else if (e.t === 'moneda') t({ clave: 'c', f1: 1250, f2: 1700, dura: 0.09, volumen: 0.035, tipo: 'triangle' });
     else if (e.t === 'cura') acorde([520, 660]);
-    else if (e.t === 'golpe') { t({ f1: 170, f2: 60, dura: 0.18, volumen: 0.12, tipo: 'sawtooth' }); vibrar(45); }
+    else if (e.t === 'golpe') { t({ f1: 170, f2: 60, dura: 0.18, volumen: 0.12, tipo: 'sawtooth' }); vibrar(45); dolor = 1; }
     else if (e.t === 'nivel') { acorde([523, 659, 784]); vibrar(20); }
     else if (e.t === 'cofre') { acorde([392, 523, 659, 784, 1046]); avisar('¡Botín de jefe!'); vibrar(60); }
     else if (e.t === 'aviso') { avisar(e.texto); t({ f1: 330, f2: 250, dura: 0.35, volumen: 0.07 }); }
@@ -187,7 +215,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     recordAntes = guardado.leer('record'); cobradas = 0; guardadoHasta = 0; victoriaPendiente = 0;
     s = crearSimulacion(crearAzar(), { arma: progreso.arma, taller: progreso.taller, vista: dibujo.vista });
     dibujo.limpiar(); pausado = false;
-    panel.hidden = true; panel.classList.remove('z-lleno', 'z-portada'); $('zJuego').hidden = false;
+    panel.hidden = true; panel.classList.remove('z-lleno', 'z-portada', 'z-editor'); dibujo.olvidar(); $('zJuego').hidden = false;
     equipo(); marcador(); bucle.iniciar();
     avisar('¡Arrastra el dedo para moverte!');
   }
@@ -208,41 +236,53 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   $('zPausa').onclick = pausar;
 
   /* ---------- Fuera de la partida ---------- */
-  function retrato(l, a, { cabeza = false } = {}) {
-    const d = Math.min(2, window.devicePixelRatio || 1), w = l.clientWidth || 60, h = l.clientHeight || 60;
-    l.width = w * d; l.height = h * d;
-    const c = l.getContext('2d'), k = cabeza ? Math.min(w / 100, h / 100) : Math.min(w / 110, h / 152);
-    c.scale(d * k, d * k); c.translate(w / k / 2, cabeza ? h / k / 2 + 78 : h / k - 9);
-    if (!cabeza) { c.fillStyle = 'rgba(28,14,12,.35)'; c.beginPath(); c.ellipse(0, 0, 30, 7, 0, 0, 7); c.fill(); }
-    dibujarPersonaje(c, a); acabado(c);
+  let zona = 'cuerpo';
+  /** Coloca al personaje 3D dentro del elemento .z-escena de la pantalla abierta. */
+  function encuadrar(deUna = false) {
+    const e = panel.querySelector('.z-escena'); if (!e || s) return;
+    const q = e.getBoundingClientRect(), l = lienzo.getBoundingClientRect();
+    dibujo.enfocar({ x: q.left - l.left, y: q.top - l.top, w: q.width, h: q.height }, zona, deUna);
   }
-  function lleno(html, acciones, portada = false) { mostrar(html, acciones, 'z-hoja'); panel.classList.add('z-lleno'); panel.classList.toggle('z-portada', portada); }
+  /** Girar con el dedo; un toque sin arrastrar hace saltar al personaje (o llama a `toque`). */
+  function escena(toque) {
+    const e = panel.querySelector('.z-escena'); let antes = null, total = 0;
+    e.onpointerdown = (v) => { antes = v.clientX; total = 0; e.setPointerCapture(v.pointerId); };
+    e.onpointermove = (v) => { if (antes === null) return; const d = v.clientX - antes; antes = v.clientX; total += Math.abs(d); dibujo.girar(d); };
+    e.onpointerup = e.onpointercancel = (v) => { if (antes !== null && total < 6 && v.type === 'pointerup') { dibujo.saltar(); toque?.(); } antes = null; };
+    encuadrar();
+  }
+  function lleno(html, acciones, clase = '') { mostrar(html, acciones, 'z-hoja'); panel.classList.add('z-lleno'); panel.classList.toggle('z-portada', clase === 'portada'); panel.classList.toggle('z-editor', clase === 'editor'); }
   function inicio() {
-    asentar(); s = null; pausado = false; bucle.detener();
-    $('zJuego').hidden = true; dibujo.dibujar(null, 0);
+    asentar(); s = null; pausado = false; dibujo.limpiar(); dibujo.olvidar();
+    $('zJuego').hidden = true; zona = 'cuerpo';
     const r = guardado.leer('record'), d = ARMAS[progreso.arma];
     lleno(`<div class="z-arriba"><button type="button" class="redondo" id="zSalir" aria-label="Volver al menú">✕</button><b class="z-bolsa">${icono('monedas')} ${progreso.monedas}</b></div>
-      ${titulo('Zombis: último recreo')}
-      <button type="button" class="z-heroe" id="zEditar" aria-label="Editar personaje"><canvas id="zRetrato"></canvas><span>${apodo ? limpio(apodo) : 'Tu personaje'} ✏️</span></button>
-      ${r ? `<p class="z-record">Récord: ${reloj(Number(r.segundos))} · ${Number(r.bajas)} zombis${r.victorias ? ` · 🏆 ${Number(r.victorias)}` : ''}</p>` : '<p class="z-record">Aguanta hasta vencer al jefe final</p>'}
-      <h3>Arma inicial</h3>
-      <div class="z-armas">${Object.entries(ARMAS).map(([id, a]) => `<button type="button" data-arma="${id}" aria-label="${a.nombre}" aria-pressed="${id === progreso.arma}" class="${tiene(id) ? '' : 'cerrada'}"><span>${icono(id)}</span><small>${tiene(id) ? '' : a.precio}</small></button>`).join('')}</div>
+      <h1 class="z-titulo"><b>Zombis</b><span>Último recreo</span></h1>
+      <div class="z-escena"></div>
+      <button type="button" class="z-nombre" id="zEditar">${apodo ? limpio(apodo) : 'Tu personaje'}<em>Personalizar</em></button>
+      <div class="z-base">
+      ${r ? `<p class="z-record">Récord ${reloj(Number(r.segundos))} · ${Number(r.bajas)} zombis${r.victorias ? ` · 🏆 ${Number(r.victorias)}` : ''}</p>` : '<p class="z-record">Aguanta hasta vencer al jefe final</p>'}
+      <div class="z-armas" role="group" aria-label="Arma inicial">${Object.entries(ARMAS).map(([id, a]) => `<button type="button" data-arma="${id}" aria-label="${a.nombre}" aria-pressed="${id === progreso.arma}" class="${tiene(id) ? '' : 'cerrada'}">${icono(id)}<small>${tiene(id) ? '' : a.precio}</small></button>`).join('')}</div>
       <p class="z-detalle" id="zDetalle"><b>${d.nombre}.</b> ${d.texto}</p>
-      <button type="button" class="boton z-jugar" id="zJugar">¡A jugar!</button>
-      <button type="button" class="boton suave" id="zTaller">Taller de mejoras</button>`,
-    { zSalir: salir, zEditar: () => editor(), zJugar: nueva, zTaller: taller }, true);
-    retrato($('zRetrato'), aspecto);
+      <div class="z-dos"><button type="button" class="boton suave" id="zTaller">Taller</button><button type="button" class="boton z-jugar" id="zJugar">¡A jugar!</button></div></div>`,
+    { zSalir: salir, zEditar: () => editor(), zJugar: nueva, zTaller: taller }, 'portada');
+    escena(); bucle.iniciar();
     panel.querySelectorAll('[data-arma]').forEach((b) => {
       b.onclick = () => {
         const id = b.dataset.arma, a = ARMAS[id];
-        if (tiene(id)) { progreso.arma = id; guardar(); return inicio(); }
+        if (tiene(id)) {
+          progreso.arma = id; guardar(); $('zDetalle').innerHTML = `<b>${a.nombre}.</b> ${a.texto}`;
+          panel.querySelectorAll('[data-arma]').forEach((o) => o.setAttribute('aria-pressed', o === b)); return;
+        }
         const falta = a.precio - progreso.monedas;
         $('zDetalle').innerHTML = `<b>${a.nombre}.</b> ${a.texto} ${falta > 0 ? `Te faltan ${falta} monedas para empezar con ella; también puede salirte al subir de nivel.` : ''}`;
-        if (falta > 0) return;
-        const c = document.createElement('button');
-        c.type = 'button'; c.className = 'boton z-chico'; c.id = 'zComprar'; c.innerHTML = `Desbloquear por ${icono('monedas')} ${a.precio}`;
-        c.onclick = () => { progreso.monedas -= a.precio; progreso.armas.push(id); progreso.arma = id; guardar(); acorde([523, 659, 784]); inicio(); };
-        $('zDetalle').append(c);
+        if (falta <= 0) {
+          const c = document.createElement('button');
+          c.type = 'button'; c.className = 'boton z-chico'; c.id = 'zComprar'; c.innerHTML = `Desbloquear por ${icono('monedas')} ${a.precio}`;
+          c.onclick = () => { progreso.monedas -= a.precio; progreso.armas.push(id); progreso.arma = id; guardar(); acorde([523, 659, 784]); inicio(); };
+          $('zDetalle').append(c);
+        }
+        encuadrar();
       };
     });
   }
@@ -261,31 +301,66 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
       };
     });
   }
-  function editor(parte = 'pandilla') {
-    const cambiar = (c) => { aspecto = { ...aspecto, ...c }; guardado.escribir('aspecto', aspecto); dibujo.vestir(aspecto); editor(parte); };
-    const colores = (lista, clave) => `<div class="z-colores">${lista.map((c, i) => `<button type="button" data-clave="${clave}" data-v="${i}" style="background:${c}" aria-label="Color ${i + 1}" aria-pressed="${aspecto[clave] === i}"></button>`).join('')}</div>`;
-    const p = PARTES.find((o) => o.id === parte);
-    const cuerpo = parte === 'pandilla' ? `<div class="z-formas z-pandilla">${PANDILLA.map((o, i) => `<button type="button" data-conjunto="${i}" aria-pressed="${PARTES.every((q) => aspecto[q.id] === o.aspecto[q.id])}"><canvas></canvas><span>${o.nombre}</span></button>`).join('')}</div>`
-      : p ? `${p.color ? colores(COLORES, p.color) : ''}<div class="z-formas">${p.formas.map((f) => `<button type="button" data-forma="${f}" aria-label="${f}" aria-pressed="${aspecto[p.id] === f}"><canvas></canvas></button>`).join('')}</div>`
-      : `<h3>Piel</h3>${colores(PIEL, 'piel')}<h3>Pantalón</h3>${colores(COLORES, 'pantalon')}`;
-    const lado = panel.querySelector('.z-pestanas')?.scrollLeft || 0;
+  /* ---------- Editor ---------- */
+  const zonaDe = (p) => p.zona || (p.grupo === 'ropa' ? (['piernas', 'zapatos'].includes(p.id) ? 'pies' : 'torso') : 'cabeza');
+  const partesDe = (g) => (g === 'cuerpo' ? [{ id: 'piel', nombre: 'Piel', zona: 'cuerpo' }] : []).concat(PARTES.filter((p) => p.grupo === g));
+  function editor(grupo = 'pandilla') {
+    let parte = null;
     lleno(`<div class="z-arriba"><button type="button" class="redondo" id="zVolver" aria-label="Volver">←</button><input id="zApodo" maxlength="12" placeholder="Apodo" aria-label="Apodo" autocomplete="off" value="${limpio(apodo)}"><button type="button" class="redondo" id="zDado" aria-label="Al azar">🎲</button></div>
-      <canvas id="zRetrato" class="z-grande"></canvas>
-      <div class="z-pestanas" role="tablist">${[{ id: 'pandilla', nombre: 'Pandilla' }, ...PARTES, { id: 'piel', nombre: 'Piel' }].map((o) => `<button type="button" role="tab" data-parte="${o.id}" aria-selected="${o.id === parte}">${o.nombre}</button>`).join('')}</div>
-      <div class="z-opciones">${cuerpo}</div><button type="button" class="boton" id="zListo">Listo</button>`, { zVolver: inicio, zListo: inicio, zDado: () => cambiar(alAzar()) });
-    panel.querySelector('.z-pestanas').scrollLeft = lado;
+      <div class="z-escena"><small>Arrastra para girar</small></div>
+      <div class="z-cajon"><div class="z-pestanas" role="tablist">${GRUPOS.map((g) => `<button type="button" role="tab" data-grupo="${g.id}">${g.nombre}</button>`).join('')}</div>
+      <div class="z-partes" id="zPartes"></div><div class="z-opciones" id="zOpciones"></div></div>
+      <button type="button" class="boton" id="zListo">Listo</button>`, { zVolver: inicio, zListo: inicio, zDado: () => { poner(alAzar()); opciones(); } }, 'editor');
     $('zApodo').oninput = (e) => { apodo = e.target.value.trim(); guardado.escribir('apodo', apodo); };
-    retrato($('zRetrato'), aspecto);
-    panel.querySelectorAll('[data-parte]').forEach((b) => { b.onclick = () => editor(b.dataset.parte); });
-    panel.querySelectorAll('[data-clave]').forEach((b) => { b.onclick = () => cambiar({ [b.dataset.clave]: Number(b.dataset.v) }); });
-    panel.querySelectorAll('[data-conjunto]').forEach((b) => {
-      const o = PANDILLA[b.dataset.conjunto].aspecto;
-      retrato(b.firstChild, o); b.onclick = () => cambiar(o);
-    });
-    panel.querySelectorAll('[data-forma]').forEach((b) => {
-      retrato(b.firstChild, { ...aspecto, [p.id]: b.dataset.forma }, { cabeza: !['ropa', 'extra'].includes(p.id) });
-      b.onclick = () => cambiar({ [p.id]: b.dataset.forma });
-    });
+    escena();
+    function poner(c) { aspecto = { ...aspecto, ...c }; guardado.escribir('aspecto', aspecto); dibujo.vestir(aspecto); dibujo.saltar(); }
+    function abrir(g) {
+      grupo = g; const l = partesDe(g); parte = l[0] || null;
+      panel.querySelectorAll('[data-grupo]').forEach((b) => b.setAttribute('aria-selected', b.dataset.grupo === g));
+      $('zPartes').hidden = !l.length;
+      $('zPartes').innerHTML = l.map((p) => `<button type="button" data-parte="${p.id}">${p.nombre}</button>`).join('');
+      $('zPartes').scrollLeft = 0;
+      $('zPartes').querySelectorAll('button').forEach((b) => { b.onclick = () => { parte = l.find((p) => p.id === b.dataset.parte); b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); opciones(); }; });
+      opciones();
+    }
+    function colores(lista, clave, titulo, igual) {
+      return `<div class="z-tira" aria-label="${titulo}"><span>${titulo}</span><div>${igual ? `<button type="button" class="z-igual" data-clave="${clave}" data-v="-1" aria-label="Automático" aria-pressed="${aspecto[clave] === -1}">A</button>` : ''}${lista.map((c, i) => `<button type="button" data-clave="${clave}" data-v="${i}" style="background:${c}" aria-label="Color ${i + 1}" aria-pressed="${aspecto[clave] === i}"></button>`).join('')}</div></div>`;
+    }
+    /** quieto: conserva el desplazamiento y no vuelve a pedir lo que no cambió. */
+    function opciones(quieto = false) {
+      const o = $('zOpciones'), y = o.scrollTop, tiras = [...o.querySelectorAll('.z-tira > div')].map((t) => t.scrollLeft);
+      dibujo.olvidar();
+      $('zPartes').querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', !!parte && b.dataset.parte === parte.id));
+      zona = parte ? zonaDe(parte) : 'cuerpo'; encuadrar();
+      const minis = [], mini = (a, z) => { minis.push([a, z]); return '<canvas></canvas>'; };
+      if (!parte) {
+        o.innerHTML = `<h3>Mis personajes</h3><div class="z-formas z-pandilla">${armario.map((a, i) => `<div class="z-propio"><button type="button" data-propio="${i}" aria-label="Personaje guardado ${i + 1}" aria-pressed="${iguales(aspecto, a)}">${mini(a, 'cuerpo')}</button><button type="button" class="z-quitar" data-quitar="${i}" aria-label="Borrar personaje guardado ${i + 1}">✕</button></div>`).join('')}
+          ${armario.length < MAX_ARMARIO ? '<button type="button" class="z-mas" id="zGuardar"><b>+</b><span>Guardar este</span></button>' : ''}</div>
+          <h3>Listos para usar</h3><div class="z-formas z-pandilla">${PANDILLA.map((q, i) => `<button type="button" data-conjunto="${i}" aria-pressed="${iguales(aspecto, q.aspecto)}">${mini(q.aspecto, 'cuerpo')}<span>${q.nombre}</span></button>`).join('')}</div>`;
+      } else if (parte.id === 'piel') o.innerHTML = `<div class="z-colores">${PIEL.map((c, i) => `<button type="button" data-clave="piel" data-v="${i}" style="background:${c}" aria-label="Piel ${i + 1}" aria-pressed="${aspecto.piel === i}"></button>`).join('')}</div>`;
+      else {
+        const p = parte, vacia = (f) => /^ningun[oa]$/.test(f);
+        o.innerHTML = `${p.color && !vacia(aspecto[p.id]) ? colores(COLORES, p.color, p.nota || 'Color') : ''}${p.color2 && !vacia(aspecto[p.id]) ? colores(COLORES, p.color2, p.nota2, true) : ''}
+          <div class="z-formas">${p.formas.map((f) => `<button type="button" data-forma="${f}" aria-pressed="${aspecto[p.id] === f}">${vacia(f) ? '<b class="z-nada">✕</b>' : p.id === 'efecto' ? `<b class="z-nada">${EMOJI[f]}</b>` : mini({ ...aspecto, [p.id]: f }, zonaDe(p))}<span>${ROTULOS[f] || f}</span></button>`).join('')}</div>`;
+      }
+      const ls = o.querySelectorAll('canvas'); minis.forEach(([a, z], i) => dibujo.miniatura(ls[i], a, z));
+      o.querySelectorAll('.z-tira > div').forEach((t, i) => { if (quieto && tiras[i] !== undefined) t.scrollLeft = tiras[i]; else t.querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); });
+      o.scrollTop = quieto ? y : 0;
+      const al = (sel, f) => o.querySelectorAll(sel).forEach((b) => { b.onclick = () => { f(b.dataset); opciones(true); }; });
+      al('[data-clave]', (d) => poner({ [d.clave]: Number(d.v) }));
+      al('[data-forma]', (d) => poner({ [parte.id]: d.forma }));
+      al('[data-conjunto]', (d) => poner(PANDILLA[d.conjunto].aspecto));
+      al('[data-propio]', (d) => poner(armario[d.propio]));
+      al('#zGuardar', () => { armario.push({ ...aspecto }); guardado.escribir('armario', armario); acorde([523, 784]); });
+      o.querySelectorAll('[data-quitar]').forEach((b) => {
+        b.onclick = () => { // el segundo toque confirma
+          if (!b.classList.contains('seguro')) { b.classList.add('seguro'); b.textContent = '¿Borrar?'; return; }
+          armario.splice(Number(b.dataset.quitar), 1); guardado.escribir('armario', armario); opciones(true);
+        };
+      });
+    }
+    panel.querySelectorAll('[data-grupo]').forEach((b) => { b.onclick = () => abrir(b.dataset.grupo); });
+    abrir(grupo);
   }
 
   return {
@@ -294,6 +369,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     get jugando() { return !!s && !s.fin && !pausado; },
     /** Solo para las pruebas. */
     get simulacion() { return s; },
-    destruir() { asentar(); s = null; bucle.detener(); clearTimeout(relojAviso); pantalla.destruir(); capa.innerHTML = ''; }
+    get dibujo() { return dibujo; },
+    destruir() { asentar(); s = null; bucle.detener(); clearTimeout(relojAviso); pantalla.destruir(); dibujo.soltar(); capa.innerHTML = ''; }
   };
 }
