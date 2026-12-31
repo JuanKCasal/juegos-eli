@@ -4,11 +4,11 @@
 
 ## Punto de partida exacto
 - **v0.3.0: «Zombis: último recreo»**, el juego de zombis rediseñado: tema postapocalíptico, dibujo de cartulina, iconos propios y conjuntos «Pandilla» en el editor. Reglas y balance iguales a la v0.2.0.
-- Está en una solicitud de cambios hacia `main`; se publica al unirla, con el visto bueno de Juan.
+- Publicado en `main` el 2026-12-31 con el visto bueno de Juan (solicitud de cambios 2).
 - Base del juego: Editor de personaje, 7 armas con evolución, 8 estadísticas, 3 jefes, taller permanente, récord y sonido. Diseño en `juegos/zombis/DISENO.md`.
 - «Carriles» se queda como estaba, por decisión de Juan.
 - Probado en Chromium con tamaño de celular y con partidas simuladas. **Falta un teléfono real**: fluidez con muchos zombis, sonido e instalación.
-- **Lo siguiente:** publicar la v0.3.0, comprobar la fluidez en el teléfono y que Eli juegue 3 o 4 partidas y anotar hasta qué minuto llega, qué arma le gusta, qué le aburre y qué le falta al editor. Con eso se ajusta `juegos/zombis/balance.js`.
+- **Lo siguiente:** comprobar la fluidez en el teléfono y que Eli juegue 3 o 4 partidas y anotar hasta qué minuto llega, qué arma le gusta, qué le aburre y qué le falta al editor. Con eso se ajusta `juegos/zombis/balance.js`.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
