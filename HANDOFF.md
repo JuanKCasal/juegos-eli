@@ -3,11 +3,12 @@
 Última actualización: 2026-12-31
 
 ## Punto de partida exacto
-- **v0.2.0: «Zombis en la nieve», completo y jugable**, primero en el menú. Editor de personaje, 7 armas con evolución, 8 estadísticas, 3 jefes, taller permanente, récord y sonido. Diseño en `juegos/zombis/DISENO.md`.
-- Publicado en `main` el 2026-12-31 (solicitud de cambios 1).
+- **v0.3.0: «Zombis: último recreo»**, el juego de zombis rediseñado: tema postapocalíptico, dibujo de cartulina, iconos propios y conjuntos «Pandilla» en el editor. Reglas y balance iguales a la v0.2.0.
+- Publicado en `main` el 2026-12-31 con el visto bueno de Juan (solicitud de cambios 2).
+- Base del juego: Editor de personaje, 7 armas con evolución, 8 estadísticas, 3 jefes, taller permanente, récord y sonido. Diseño en `juegos/zombis/DISENO.md`.
 - «Carriles» se queda como estaba, por decisión de Juan.
 - Probado en Chromium con tamaño de celular y con partidas simuladas. **Falta un teléfono real**: fluidez con muchos zombis, sonido e instalación.
-- **Lo siguiente:** que Eli juegue 3 o 4 partidas y anotar hasta qué minuto llega, qué arma le gusta, qué le aburre y qué le falta al editor. Con eso se ajusta `juegos/zombis/balance.js`.
+- **Lo siguiente:** comprobar la fluidez en el teléfono y que Eli juegue 3 o 4 partidas y anotar hasta qué minuto llega, qué arma le gusta, qué le aburre y qué le falta al editor. Con eso se ajusta `juegos/zombis/balance.js`.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -17,11 +18,13 @@
 - El proyecto debe admitir más juegos.
 - Personajes y nombres originales, inspirados en ese estilo; no los de las marcas.
 - Eli prefiere un auto-shooter con personaje editable y horda de zombis; el prototipo de carriles se deja como está.
+- Tras verlo Eli: conservar idea y dificultad; tema postapocalíptico, estilo más cercano a South Park y mejor calidad gráfica.
+- Eli pidió los trajes de los protagonistas de la serie. No se hicieron (son diseños de la serie y la página es pública); hay una pandilla original.
 
 ### Abiertas
 | # | Pregunta | Mientras tanto |
 |---|---|---|
-| 1 | ¿Nombre de la app y del juego de zombis? | «Juegos de Eli» y «Zombis en la nieve» |
+| 1 | ¿Nombre de la app y del juego de zombis? | «Juegos de Eli» y «Zombis: último recreo» |
 | 2 | ¿Qué teléfono usará Eli? | Android de gama media con Chrome |
 
 Las demás propuestas de Claude (Canvas 2D, una app con menú, reglas de los carriles) están marcadas en `CLAUDE.md` y se siguen salvo que Juan diga otra cosa.
@@ -29,7 +32,7 @@ Las demás propuestas de Claude (Canvas 2D, una app con menú, reglas de los car
 ## Plan
 1. Prueba de Eli en su teléfono y ajuste de dificultad.
 2. Fluidez, si el teléfono lo pide.
-3. Ideas por confirmar con Eli: más ropa y peinados, más armas, otro escenario, música, modo difícil para quien ya compró todo el taller.
+3. Ideas por confirmar con Eli: más ropa y peinados, más armas, más conjuntos, música, modo difícil para quien ya compró todo el taller.
 
 ## Cómo están hechas las apps de referencia
 Revisado en GitHub el 2026-12-31:
@@ -52,3 +55,4 @@ Revisado en GitHub el 2026-12-31:
 - **2026-12-31:** contexto inicial (`CLAUDE.md` y `HANDOFF.md`).
 - **2026-12-31, v0.1.0:** base instalable y prototipo jugable de «Carriles».
 - **2026-12-31, v0.2.0:** juego «Zombis en la nieve».
+- **2026-12-31, v0.3.0:** rediseño postapocalíptico de cartulina, «Zombis: último recreo».

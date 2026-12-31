@@ -1,0 +1,47 @@
+// Iconos propios de recortes de papel para armas, mejoras y marcador. Se dibujan una vez, en una caja de -50 a 50.
+import { TAU, TINTA, papel, mancha, ovalo, poli, caja, trazo, estrella, acabado } from './papel.js';
+import { dibujarGato } from './personaje.js';
+
+const tuerca = (x, y, r) => (k) => { for (let i = 0; i < 6; i++) k[i ? 'lineTo' : 'moveTo'](x + Math.cos(i / 6 * TAU) * r, y + Math.sin(i / 6 * TAU) * r); k.closePath(); };
+const inclinado = (g, f) => (c) => { c.save(); c.rotate(g); f(c); c.restore(); };
+const D = {
+  nieve(c) { // tirachinas
+    papel(c, '#8a5a35', (k) => { k.moveTo(-7, 44); k.lineTo(-6, 10); k.lineTo(-30, -14); k.lineTo(-30, -38); k.lineTo(-19, -38); k.lineTo(-18, -19); k.lineTo(0, -3); k.lineTo(18, -19); k.lineTo(19, -38); k.lineTo(30, -38); k.lineTo(30, -14); k.lineTo(7, 10); k.lineTo(8, 44); k.closePath(); });
+    trazo(c, TINTA, 7, (k) => { k.moveTo(-25, -32); k.quadraticCurveTo(0, 2, 25, -32); }); trazo(c, '#c4473a', 4.6, (k) => { k.moveTo(-25, -32); k.quadraticCurveTo(0, 2, 25, -32); });
+    papel(c, '#b9c0c2', tuerca(0, -20, 15)); papel(c, '#5d5a58', ovalo(0, -20, 6), { alza: 0 });
+  },
+  palomitas(c) { for (const [x, y, r] of [[-20, -20, 13], [18, -22, 13], [0, -32, 14], [-9, -14, 13], [12, -12, 12]]) { papel(c, '#fff3c9', ovalo(x, y, r)); mancha(c, '#f0b849', ovalo(x + 2, y + 3, r * 0.35)); } papel(c, '#d8443a', poli(-30, -12, 30, -12, 22, 44, -22, 44)); for (const x of [-15, 0, 15]) mancha(c, '#fff3e0', poli(x - 4, -11, x + 4, -11, x * 0.8 + 3, 43, x * 0.8 - 3, 43)); },
+  sarten: inclinado(0.6, (c) => { papel(c, '#6b4a32', caja(16, -6, 40, 12, 4)); papel(c, '#3b3a40', ovalo(-12, 0, 32)); papel(c, '#5b5a62', ovalo(-12, 0, 25), { alza: 0 }); papel(c, '#fff8ea', (k) => { k.moveTo(-30, -4); k.bezierCurveTo(-28, -24, -2, -20, 4, -10); k.bezierCurveTo(12, 8, -4, 18, -14, 15); k.bezierCurveTo(-30, 18, -34, 6, -30, -4); }); papel(c, '#ffbe2e', ovalo(-12, -2, 8)); }),
+  calcetines(c) { trazo(c, '#8fbf3c', 5, (k) => { for (const x of [-34, 34]) { k.moveTo(x, 6); k.bezierCurveTo(x - 9, -8, x + 9, -20, x, -36); } }); papel(c, '#e9dcc0', (k) => { k.moveTo(-15, -42); k.lineTo(13, -42); k.lineTo(12, 6); k.quadraticCurveTo(34, 16, 30, 32); k.quadraticCurveTo(24, 42, 4, 36); k.quadraticCurveTo(-18, 32, -16, 12); k.closePath(); }); papel(c, '#d8443a', caja(-16, -34, 29, 7, 0), { alza: 0 }); papel(c, '#d8443a', caja(-16, -22, 29, 7, 0), { alza: 0 }); papel(c, '#8fae4a', ovalo(20, 28, 9, 7), { alza: 0 }); papel(c, '#5c4635', ovalo(-3, 14, 5, 4), { alza: 0 }); },
+  refresco(c) { trazo(c, TINTA, 7, (k) => { k.moveTo(3, -30); k.lineTo(10, -48); k.lineTo(24, -48); }); trazo(c, '#f3e6c4', 4.4, (k) => { k.moveTo(3, -30); k.lineTo(10, -48); k.lineTo(24, -48); }); papel(c, '#d8443a', poli(-23, -28, 23, -28, 17, 28, -17, 28)); papel(c, '#fff3e0', caja(-27, -36, 54, 10, 4)); papel(c, '#ffd23f', estrella(0, -1, 14)); papel(c, '#ff8a2b', poli(-13, 28, 13, 28, 8, 40, 4, 34, 0, 48, -5, 35, -9, 41)); },
+  pizza(c) { papel(c, '#c97f35', (k) => { k.moveTo(-38, -24); k.quadraticCurveTo(0, -46, 38, -24); k.lineTo(34, -12); k.quadraticCurveTo(0, -30, -34, -12); k.closePath(); }); papel(c, '#ffcf52', (k) => { k.moveTo(-33, -14); k.quadraticCurveTo(0, -30, 33, -14); k.lineTo(8, 30); k.lineTo(6, 42); k.lineTo(1, 36); k.lineTo(-3, 40); k.closePath(); }); for (const [x, y] of [[-13, -8], [13, -8], [1, 12]]) papel(c, '#c8392f', ovalo(x, y, 7), { alza: 0.6 }); },
+  gato(c) { c.save(); c.scale(1.5, 1.5); c.translate(-3, 27); dibujarGato(c); c.restore(); },
+  fuerza(c) { papel(c, '#8b9699', caja(-22, -28, 44, 70, 5)); papel(c, '#5d686b', caja(-25, -36, 50, 11, 5)); papel(c, '#d8443a', caja(-22, -8, 44, 30, 0), { alza: 0 }); papel(c, '#ffd9a8', (k) => { k.moveTo(-13, 17); k.lineTo(-15, 0); k.lineTo(-8, -4); k.lineTo(-4, 5); k.quadraticCurveTo(12, -4, 15, 12); k.quadraticCurveTo(4, 20, -13, 17); }); },
+  cadencia(c) { papel(c, '#3f7d8a', caja(-20, -36, 40, 74, 8)); papel(c, '#c9d3d3', caja(-17, -42, 34, 8, 3)); papel(c, '#ffd23f', poli(6, -28, -13, 6, -1, 6, -7, 30, 14, -7, 2, -7)); },
+  vida(c) { papel(c, '#e0463c', (k) => { k.moveTo(0, 38); k.bezierCurveTo(-60, 0, -36, -44, 0, -18); k.bezierCurveTo(36, -44, 60, 0, 0, 38); }); papel(c, '#e8cd97', caja(-9, -11, 24, 14, 2)); trazo(c, '#fff3e0', 2, (k) => { for (const x of [-5, 2, 9]) { k.moveTo(x, -14); k.lineTo(x, -8); } }); },
+  velocidad(c) { papel(c, '#e8b52e', (k) => { k.moveTo(-32, -26); k.lineTo(-6, -26); k.quadraticCurveTo(2, -4, 30, 0); k.quadraticCurveTo(42, 4, 40, 18); k.lineTo(-34, 18); k.closePath(); }); papel(c, '#fff3e0', caja(-37, 16, 78, 10, 5)); trazo(c, '#fff3e0', 3.4, (k) => { for (const x of [-6, 2, 10]) { k.moveTo(x, -14 + x * 0.7); k.lineTo(x - 10, -6 + x * 0.7); } }); trazo(c, '#8b8278', 4, (k) => { k.moveTo(-46, -14); k.lineTo(-38, -14); k.moveTo(-49, 0); k.lineTo(-39, 0); }); },
+  iman(c) { papel(c, '#d8443a', (k) => { k.moveTo(-32, -34); k.lineTo(-14, -34); k.lineTo(-14, 4); k.arc(0, 4, 14, Math.PI, 0, true); k.lineTo(14, -34); k.lineTo(32, -34); k.lineTo(32, 4); k.arc(0, 4, 32, 0, Math.PI); k.closePath(); }); for (const s of [-1, 1]) papel(c, '#d5dbdc', caja(s * 23 - 9, -38, 18, 15, 1), { alza: 0 }); },
+  area(c) { papel(c, '#5d5a58', caja(-18, 8, 12, 28, 4)); papel(c, '#ef8b2c', poli(-30, -12, 24, -34, 24, 34, -30, 14)); papel(c, '#fff3e0', ovalo(24, 0, 10, 34)); papel(c, '#5b3b34', ovalo(24, 0, 5, 20), { alza: 0 }); },
+  suerte(c) { papel(c, '#d9a92c', ovalo(0, 0, 36)); papel(c, '#ffd65c', ovalo(0, 0, 28), { alza: 0 }); papel(c, '#5f9e45', (k) => { for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.78; ovalo(Math.cos(a) * 9, Math.sin(a) * 9, 9)(k); } }); },
+  curitas: inclinado(-0.6, (c) => { papel(c, '#e0ad7c', caja(-44, -15, 88, 30, 15)); papel(c, '#f3dcb8', caja(-15, -14, 30, 28, 2), { alza: 0 }); mancha(c, '#b56a4e', ovalo(2, 2, 8, 6)); for (const x of [-30, 30]) for (const y of [-5, 5]) mancha(c, '#a97549', (k) => { ovalo(x - 4, y, 1.8)(k); ovalo(x + 4, y, 1.8)(k); }); }),
+  t_vida(c) { papel(c, '#cfd5d6', ovalo(0, 30, 44, 11)); for (let i = 0; i < 4; i++) { papel(c, i % 2 ? '#d9963f' : '#eab159', ovalo((i % 2) * 3, 22 - i * 11, 34, 12)); } papel(c, '#8a4a1f', (k) => { k.moveTo(-24, -14); k.quadraticCurveTo(0, -26, 24, -14); k.lineTo(26, 4); k.lineTo(19, -5); k.quadraticCurveTo(4, -2, -10, -5); k.lineTo(-14, 10); k.closePath(); }); papel(c, '#ffe58a', poli(-8, -20, 6, -22, 9, -13, -6, -11)); },
+  t_fuerza(c) { papel(c, '#8b8278', caja(-34, -5, 68, 10, 3)); for (const s of [-1, 1]) { papel(c, '#3a3532', caja(s * 27 - 9, -30, 18, 60, 6)); papel(c, '#5b534e', caja(s * 41 - 6, -20, 12, 40, 5)); } },
+  t_velocidad(c) { papel(c, '#8b9699', ovalo(0, 4, 36)); papel(c, '#fff3e0', ovalo(0, 4, 28), { alza: 0 }); papel(c, '#5d686b', caja(-7, -44, 14, 13, 3)); trazo(c, '#d8443a', 5, (k) => { k.moveTo(0, 4); k.lineTo(12, -13); }); mancha(c, TINTA, ovalo(0, 4, 4)); },
+  t_iman(c) { papel(c, '#7a6a4a', (k) => { k.moveTo(-32, -26); k.lineTo(32, -26); k.lineTo(34, 24); k.quadraticCurveTo(0, 44, -34, 24); k.closePath(); }); papel(c, '#95835d', poli(-35, -32, 35, -32, 32, -4, 0, 10, -32, -4)); papel(c, '#d5dbdc', ovalo(0, 3, 6)); },
+  t_codicia(c) { for (const x of [-15, 15]) papel(c, '#d9788c', caja(x - 6, 20, 12, 16, 3)); papel(c, '#ee93a6', ovalo(0, 4, 36, 26)); papel(c, '#ee93a6', poli(12, -18, 26, -32, 28, -10)); papel(c, '#d9788c', ovalo(33, 6, 8, 10)); mancha(c, TINTA, (k) => { ovalo(31, 4, 1.7)(k); ovalo(36, 4, 1.7)(k); ovalo(18, -4, 3)(k); }); mancha(c, TINTA, caja(-14, -19, 18, 4, 2)); papel(c, '#ffc928', ovalo(-5, -34, 9)); },
+  t_revivir(c) { papel(c, '#f3efe4', (k) => { k.moveTo(-28, 38); k.lineTo(-28, -8); k.bezierCurveTo(-28, -52, 28, -52, 28, -8); k.lineTo(28, 38); k.lineTo(15, 27); k.lineTo(4, 39); k.lineTo(-8, 27); k.closePath(); }); for (const s of [-1, 1]) papel(c, '#fff', ovalo(s * 9, -10, 9.4, 11, -s * 0.3), { alza: 0 }); mancha(c, TINTA, (k) => { ovalo(-5, -8, 2.6)(k); ovalo(5, -8, 2.6)(k); }); trazo(c, TINTA, 2.4, (k) => k.arc(0, 8, 8, 0.3, 2.8)); },
+  sopa(c) { trazo(c, '#fff3e0', 5, (k) => { for (const x of [-12, 10]) { k.moveTo(x, -16); k.bezierCurveTo(x - 8, -26, x + 8, -32, x, -42); } }); papel(c, '#8b9699', (k) => { k.moveTo(-36, -6); k.lineTo(36, -6); k.quadraticCurveTo(30, 34, 0, 34); k.quadraticCurveTo(-30, 34, -36, -6); }); papel(c, '#e8842c', ovalo(0, -6, 36, 10)); papel(c, '#ffd23f', ovalo(-10, -7, 6, 3), { alza: 0 }); papel(c, '#5f9e45', ovalo(11, -5, 6, 3), { alza: 0 }); },
+  monedas(c) { papel(c, '#d9a01f', ovalo(0, 0, 36)); papel(c, '#ffcf3f', ovalo(0, 0, 27), { alza: 0 }); papel(c, '#fff3c9', estrella(0, 1, 17), { alza: 0.8 }); },
+  zombi(c) { papel(c, '#a9bf86', ovalo(0, 0, 40, 36)); for (const s of [-1, 1]) papel(c, '#fbf3c8', ovalo(s * 13, -6, 13.5, 16, -s * 0.32), { alza: 0 }); mancha(c, TINTA, (k) => { ovalo(-15, -2, 3.4)(k); ovalo(11, -9, 2.8)(k); }); papel(c, '#4a1420', caja(-15, 15, 30, 13, 6), { alza: 0 }); mancha(c, '#f3e7b4', (k) => { caja(-9, 15, 6, 6, 0)(k); caja(4, 15, 6, 6, 0)(k); }); }
+};
+export const DIBUJOS = D;
+const hechos = {};
+/** Imagen lista para poner en el HTML. El texto que la acompaña ya la nombra, por eso va sin descripción. */
+export function icono(id) {
+  if (!hechos[id]) {
+    const l = document.createElement('canvas'), c = l.getContext('2d'); l.width = l.height = 144;
+    c.scale(1.32, 1.32); c.translate(54.5, 54); D[id](c); acabado(c, { fuerza: 0.3 });
+    hechos[id] = l.toDataURL();
+  }
+  return `<img class="z-ico" src="${hechos[id]}" alt="">`;
+}
