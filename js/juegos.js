@@ -1,5 +1,14 @@
 // Registro de juegos. `cargar` se ejecuta al abrir el juego, no al abrir la app.
+// `record` (opcional) convierte el récord guardado en el texto de la ficha.
 export const JUEGOS = [
+  {
+    id: 'zombis',
+    nombre: 'Zombis en la nieve',
+    descripcion: 'Crea tu personaje, junta armas absurdas y aguanta la horda.',
+    icono: '🧟',
+    record: (r) => `${Math.floor(r.segundos / 60)}:${String(r.segundos % 60).padStart(2, '0')} · ${Number(r.bajas)} zombis`,
+    cargar: () => import('../juegos/zombis/juego.js')
+  },
   {
     id: 'carriles',
     nombre: 'Carriles',
