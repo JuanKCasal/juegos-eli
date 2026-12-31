@@ -1,0 +1,55 @@
+/* Service worker: deja los juegos disponibles sin conexión.
+   Al publicar cambios: subir VERSION (y APP_VERSION en js/config.js); archivos nuevos → ASSETS.
+   El origen se comparte con otras apps: aquí solo se tocan cachés que empiezan con PREFIJO. */
+const VERSION = 'v0.1.0';
+const PREFIJO = 'juegos-eli-';
+const CACHE = PREFIJO + VERSION;
+
+const ASSETS = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'js/app.js',
+  'js/config.js',
+  'js/juegos.js',
+  'js/nucleo/audio.js',
+  'js/nucleo/azar.js',
+  'js/nucleo/bucle.js',
+  'js/nucleo/entrada.js',
+  'js/nucleo/guardado.js',
+  'js/nucleo/pantalla.js',
+  'juegos/carriles/juego.js',
+  'juegos/carriles/simulacion.js',
+  'juegos/carriles/dibujo.js',
+  'juegos/carriles/balance.js',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
+  'icons/favicon-32.png'
+];
+
+self.addEventListener('install', (event) => {
+  // cache: 'reload' evita instalar archivos viejos de la caché HTTP (GitHub Pages la deja 10 min)
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith(PREFIJO) && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname === self.location.pathname) return;
+  event.respondWith(caches.open(CACHE).then(async (c) =>
+    (await c.match(req.mode === 'navigate' ? 'index.html' : req, { ignoreSearch: true })) || fetch(req)));
+});

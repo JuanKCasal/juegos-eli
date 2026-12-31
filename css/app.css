@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #2b2350; color: #fff; font-family: system-ui, sans-serif; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+#app.menu { min-height: 100dvh; max-width: 520px; margin: auto; display: flex; flex-direction: column; padding: calc(24px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); }
+h1 { font-size: 2.1rem; margin: 0 0 20px; }
+main { flex: 1; }
+.ficha { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 18px; background: #fff; color: #23263a; text-decoration: none; margin-bottom: 14px; box-shadow: 0 5px 0 #171232; }
+.ficha:active { transform: translateY(3px); box-shadow: 0 2px 0 #171232; }
+.icono { font-size: 2.2rem; width: 68px; height: 68px; display: grid; place-items: center; background: #ffd45e; border-radius: 14px; flex: none; }
+.datos { display: block; line-height: 1.35; } .datos b { font-size: 1.25rem; } .datos > span, .datos small { display: block; }
+.datos small { color: #6a3fc4; font-weight: 700; margin-top: 4px; }
+.datos em { font-style: normal; font-size: .75rem; background: #e7e2f7; border-radius: 8px; padding: 2px 8px; margin-left: 8px; }
+.boton { display: block; width: 100%; min-height: 52px; padding: 13px 18px; margin: 10px 0 0; border: 0; border-radius: 14px; font: 700 1.05rem system-ui, sans-serif; background: #ffcc3d; color: #23263a; text-align: center; text-decoration: none; cursor: pointer; }
+.boton.suave { background: #e7e2f7; }
+.ajustes { display: flex; gap: 24px; margin-top: 22px; } .ajustes label { min-height: 44px; display: flex; align-items: center; gap: 8px; } .ajustes input { width: 22px; height: 22px; accent-color: #ffcc3d; }
+footer { opacity: .7; font-size: .85rem; text-align: center; }
+#app.jugando { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; }
+#lienzo { position: absolute; inset: 0; margin: auto; width: 100%; max-width: 560px; height: 100%; display: block; touch-action: none; }
+#capa { position: absolute; inset: 0; margin: auto; max-width: 560px; pointer-events: none; }
+#capa button, #capa .panel, #capa a { pointer-events: auto; }
+.marcador { display: flex; gap: 10px; align-items: flex-start; padding: calc(10px + env(safe-area-inset-top)) 12px 0; }
+.marcador > div { background: rgba(30,25,60,.78); border-radius: 12px; padding: 6px 12px; line-height: 1.3; font-size: .85rem; }
+.marcador b { font-size: 1.3rem; display: block; } .marcador span { display: block; }
+.derecha { margin-left: auto; text-align: right; } #cVidas { color: #ff8b8b; font-size: 1.1rem; font-weight: 700; white-space: pre; }
+.redondo { width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(30,25,60,.78); color: #fff; font-size: 1rem; flex: none; }
+.aviso { position: absolute; top: 27%; width: 100%; text-align: center; font-size: 2rem; font-weight: 900; text-shadow: 0 3px 0 #23263a, 0 0 10px #23263a; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.aviso.ver { opacity: 1; }
+.panel { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20,15,45,.6); padding: 20px; }
+.tarjeta { background: #fff; color: #23263a; border-radius: 22px; padding: 24px; width: min(100%, 340px); text-align: center; } .tarjeta h2 { margin: 0 0 6px; } .tarjeta p { margin: 4px 0 8px; }
+.grande { font-size: 3rem; font-weight: 900; color: #6a3fc4; }
+@media (prefers-reduced-motion: reduce) { .aviso { transition: none; } }
