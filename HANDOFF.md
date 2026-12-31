@@ -4,7 +4,7 @@
 
 ## Punto de partida exacto
 - **v0.2.0: «Zombis en la nieve», completo y jugable**, primero en el menú. Editor de personaje, 7 armas con evolución, 8 estadísticas, 3 jefes, taller permanente, récord y sonido. Diseño en `juegos/zombis/DISENO.md`.
-- **Se publica al unir su solicitud de cambios a `main`**: revisar en GitHub si ya se unió.
+- Publicado en `main` el 2026-12-31 (solicitud de cambios 1).
 - «Carriles» se queda como estaba, por decisión de Juan.
 - Probado en Chromium con tamaño de celular y con partidas simuladas. **Falta un teléfono real**: fluidez con muchos zombis, sonido e instalación.
 - **Lo siguiente:** que Eli juegue 3 o 4 partidas y anotar hasta qué minuto llega, qué arma le gusta, qué le aburre y qué le falta al editor. Con eso se ajusta `juegos/zombis/balance.js`.
