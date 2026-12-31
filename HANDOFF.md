@@ -3,11 +3,11 @@
 Última actualización: 2026-12-31
 
 ## Punto de partida exacto
-- **v0.4.0: versión 3D de «Zombis: último recreo»**, en la rama `claude/project-thread-i2yq1y`, con solicitud de cambios abierta hacia `main`. **Sin publicar: espera el visto bueno de Juan.** En `main` sigue la v0.3.0 (2D).
+- **v0.4.0: versión 3D de «Zombis: último recreo»**, publicada en `main` el 2026-12-31 con el visto bueno de Juan (solicitud de cambios 3).
 - La 3D reemplaza a la 2D en la misma carpeta, así se conservan récord, monedas y personaje. La 2D queda en el historial (commit a34dd65).
 - Reglas y dificultad sin cambios. Editor nuevo: 20 categorías, 9 personajes listos y 6 lugares para guardar propios.
 - Probado en Chromium sin tarjeta gráfica: partida completa, uso sin conexión, editor y paso del personaje de la v0.3.0. **Falta un teléfono real**, sobre todo la fluidez con muchos zombis.
-- **Lo siguiente:** 1) Juan y Eli prueban la copia en el teléfono; 2) corregir lo que digan; 3) con el visto bueno, unir a `main` y actualizar `C:\dev\juegos-eli`.
+- **Lo siguiente:** que Eli juegue en su teléfono, medir la fluidez (sobre todo después del minuto 4) y corregir o ajustar según lo que digan.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -20,11 +20,11 @@
 - Tras verlo Eli: conservar idea y dificultad; tema postapocalíptico, estilo más cercano a South Park y mejor calidad gráfica.
 - Eli pidió los trajes de los protagonistas de la serie. No se hicieron (son diseños de la serie y la página es pública); hay una pandilla original.
 - «Está perfecto» sobre la v0.3.0. Pide versión 3D de aspecto moderno y más personalización.
+- La 3D reemplaza a la 2D.
 
 ### Abiertas
 | # | Pregunta | Mientras tanto |
 |---|---|---|
-| 0 | ¿Se publica la 3D en lugar de la 2D? | La 2D sigue publicada |
 | 1 | ¿Nombre de la app y del juego de zombis? | «Juegos de Eli» y «Zombis: último recreo» |
 | 2 | ¿Qué teléfono usará Eli? | Android de gama media con Chrome |
 
@@ -49,7 +49,7 @@ Revisado en GitHub el 2026-12-31:
 **Se toma Merex como modelo:** repo propio, publicación más simple y no recarga sola, lo que cortaría una partida. De ahí se pueden copiar `sw.js`, el manifiesto, `index.html` y, de `js/app.js`, la instalación y el aviso de versión nueva.
 
 ## Próxima sesión
-- **Modelo: Opus.** Lo pendiente es claro: corregir lo que digan Juan y Eli, publicar y ajustar números.
+- **Modelo: Opus.** Lo pendiente es claro: corregir lo que digan Juan y Eli y ajustar números.
 - Pasar a Fable solo si el juego va lento en el teléfono incluso con la calidad mínima y resiste varios intentos.
 
 ## Historial
@@ -57,4 +57,4 @@ Revisado en GitHub el 2026-12-31:
 - **2026-12-31, v0.1.0:** base instalable y prototipo jugable de «Carriles».
 - **2026-12-31, v0.2.0:** juego «Zombis en la nieve».
 - **2026-12-31, v0.3.0:** rediseño postapocalíptico de cartulina, «Zombis: último recreo».
-- **2026-12-31, v0.4.0 (sin publicar):** «Zombis» en 3D y editor ampliado.
+- **2026-12-31, v0.4.0:** «Zombis» en 3D y editor ampliado.
