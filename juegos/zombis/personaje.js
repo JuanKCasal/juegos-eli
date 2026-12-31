@@ -116,7 +116,7 @@ export const VECINOS = [
 ];
 export const TIPOS = {
   corredor: z({ pelo: 'puntas', colorPelo: 1, ropa: 'rayas', colorRopa: 2, colorRopa2: 0, ojos: 'enojados', pielHex: '#cbd070', piernas: 'corto', pantalon: 0, zapatos: 'zapatillas', colorZapatos: 8 }),
-  gordo: z({ pelo: 'corto', colorPelo: 11, ropa: 'overol', colorRopa: 3, pantalon: 3, ancho: 1.6, pielHex: '#8dab6b' }),
+  gordo: z({ pelo: 'corto', colorPelo: 12, ropa: 'overol', colorRopa: 3, pantalon: 3, ancho: 1.6, pielHex: '#8dab6b' }),
   escupe: z({ pelo: 'ninguno', ropa: 'sudadera', colorRopa: 6, pantalon: 6, pielHex: '#b795cf', baba: true, marca: 'costura' }),
   director: z({ pelo: 'tazón', colorPelo: 9, ropa: 'elegante', colorRopa: 11, colorRopa2: 0, ojos: 'enojados', ancho: 1.3, adulto: true, pantalon: 11, cubre: 'mostacho', colorCubre: 9, cejas: 'enojadas', colorCejas: 9, jefe: true }),
   cartero: z({ pelo: 'ninguno', gorro: 'gorra', colorGorro: 5, colorGorro2: 2, ropa: 'correo', colorRopa: 5, extra: 'mochila', colorExtra: 10, ojos: 'enojados', ancho: 1.15, adulto: true, pantalon: 5, jefe: true })

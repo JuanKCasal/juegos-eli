@@ -22,7 +22,7 @@ export function adornoEn(i, j) {
     const x = (i + 0.15 + azarDe(i, j, 5) * 0.7) * CASILLA, y = (j + 0.15 + azarDe(i, j, 6) * 0.7) * CASILLA, pista = enCalle(x) || enCalle(y);
     if (!pista || azarDe(i, j, 8) <= 0.42) {
       const l = pista ? EN_PISTA : EN_CAMPO, o = l[Math.floor(azarDe(i, j, 7) * l.length)];
-      a = { x, y, o, giro: o === 'ruina' || o === 'poste' ? azarDe(i, j, 9) * 0.9 - 0.45 : azarDe(i, j, 9) * 6.28, e: 0.85 + azarDe(i, j, 10) * 0.3 };
+      a = { x, y, o, giro: o === 'ruina' || o === 'poste' ? azarDe(i, j, 9) * 0.9 - 0.45 : azarDe(i, j, 9) * 6.28, e: 1.05 + azarDe(i, j, 10) * 0.35 };
     }
   }
   guardados.set(k, a);
@@ -30,9 +30,9 @@ export function adornoEn(i, j) {
 }
 const CHICOS = Object.keys(MENUDENCIAS);
 export function menudenciaEn(i, j) {
-  if (azarDe(i, j, 21) > 0.62) return null;
+  if (azarDe(i, j, 21) > 0.5) return null;
   const x = (i + azarDe(i, j, 22)) * CASILLITA, y = (j + azarDe(i, j, 23)) * CASILLITA, pista = enCalle(x, 14) || enCalle(y, 14), q = azarDe(i, j, 24);
-  return { x, y, o: pista ? CHICOS[1 + Math.floor(q * (CHICOS.length - 1))] : q < 0.62 ? 'mata' : CHICOS[1 + Math.floor((q - 0.62) / 0.38 * (CHICOS.length - 1) * 0.999)], giro: azarDe(i, j, 25) * 6.28, e: 0.8 + azarDe(i, j, 26) * 0.7 };
+  return { x, y, o: pista ? CHICOS[1 + Math.floor(q * (CHICOS.length - 1))] : q < 0.7 ? 'mata' : CHICOS[1 + Math.floor((q - 0.7) / 0.3 * (CHICOS.length - 1) * 0.999)], giro: azarDe(i, j, 25) * 6.28, e: 0.8 + azarDe(i, j, 26) * 0.7 };
 }
 
 /* ---------- Suelo ---------- */
@@ -60,7 +60,7 @@ export function crearSuelo() {
       vec2 p=vMundo; vec3 a=texture2D(tex,p/610.).rgb,b=texture2D(tex,p/170.).rgb,g=texture2D(tex,p/74.).rgb;
       vec3 c=mix(vec3(.20,.105,.062),vec3(.42,.25,.13),smoothstep(.25,.75,a.r*.6+b.r*.4));
       c=mix(c,vec3(.19,.19,.055),smoothstep(.54,.7,a.r+(b.r-.5)*.35)*.75);
-      c*=.82+.36*g.g; c*=1.-.45*b.b;
+      c*=.82+.36*g.g; c*=1.-.27*b.b;
       vec2 q=abs(mod(p,${CALLE}.)-${CALLE / 2}.); float d=min(q.x,q.y), w=.9;
       float largo=q.x<q.y?p.y:p.x, ancho=q.x<q.y?p.x:p.y, otro=max(q.x,q.y);
       vec3 vereda=vec3(.36,.31,.28)*(.8+.4*g.g)*(1.-.5*b.b); float junta=abs(mod(largo,26.)-13.); vereda*=1.-.4*smoothstep(12.,12.8,junta);
@@ -85,7 +85,7 @@ export function ciudad() {
   const m = modelo({ detalle: 0.5 }); let k = 0; const az = () => azarDe(++k, 7, 90);
   const cuadro = (col, x, y, z, w, h) => m.rejilla(1, 1, (u, v) => [x + (u - 0.5) * w, y + (0.5 - v) * h, z], col, { abierta: true, frente: [0, 0, 1] });
   m.acabado(0, 0.05);
-  for (const [z, n, paso, alto, col] of [[-560, 17, 62, 250, '#6b3f63'], [-420, 13, 66, 170, '#4b2b4c'], [-300, 10, 74, 96, '#35203a']]) for (let i = 0; i < n; i++) {
+  for (const [z, n, paso, alto, col] of [[-560, 17, 62, 250, '#b0607c'], [-420, 13, 66, 170, '#7a3f6c'], [-300, 10, 74, 96, '#4e2c58']]) for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * paso + (az() - 0.5) * 22, w = paso * (0.6 + az() * 0.32), h = alto * (0.42 + az() * 0.62) * (z === -300 && Math.abs(x) < 70 ? 0.5 : 1), c = tono(col, az() * 0.12);
     m.caja(c, [x, h / 2, z], [w, h, 40], { canto: 1.5 });
     if (az() > 0.4) m.caja(c, [x + (az() - 0.5) * w * 0.4, h + 7, z], [w * (0.3 + az() * 0.3), 18, 30], { canto: 1 }); else m.caja(c, [x, h + 14, z], [1.6, 32, 1.6]);

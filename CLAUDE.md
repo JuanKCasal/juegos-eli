@@ -20,9 +20,9 @@ Colección de juegos ligeros para celular, hechos para Eli. Empieza con un juego
 ## Arquitectura [Propuesta]
 Misma base que `formularios-merex`, que ya funciona en los teléfonos:
 
-- Sitio **estático**, sin compilación ni dependencias: HTML + CSS + JavaScript con módulos ES, publicado con GitHub Pages desde `main` /.
+- Sitio **estático**, sin compilación: HTML + CSS + JavaScript con módulos ES, publicado con GitHub Pages desde `main` /.
 - **Una sola app instalable con menú de juegos.** Se instala una vez; los juegos nuevos llegan con la actualización. Cada juego vive en su carpeta y se carga al abrirlo.
-- Dibujo en **Canvas 2D** con perspectiva simulada (lo lejano, más pequeño y más arriba). Pesa menos que un motor 3D, y el estilo de recortes de papel es plano por naturaleza. Solo pasar a WebGL si las mediciones en un teléfono real lo exigen.
+- «Carriles» dibuja en **Canvas 2D**. «Zombis» dibuja en **3D con WebGL** desde la v0.4.0 **[Juan, 2026-12-31]**, con three.js en `js/lib/three.min.js` (única dependencia, licencia en `CREDITOS.md`). Las figuras se modelan por código: no hay archivos de modelos ni texturas.
 - Rutas con `#`: `#/` (menú), `#/j/<juego>`, `#/ajustes`.
 
 Estructura:
@@ -33,10 +33,11 @@ icons/                      192, 512, maskable-512, apple-touch, favicon
 js/app.js                   menú, ajustes, instalación, aviso de actualización
 js/config.js                APP_VERSION
 js/juegos.js                registro de juegos (id, nombre, icono, carga)
+js/lib/three.min.js         gráficos 3D; solo lo carga «zombis»
 js/nucleo/                  lo que comparten los juegos:
   bucle.js                  paso fijo de simulación + dibujo, pausa
   entrada.js                toque, arrastre y teclado (para probar en la PC)
-  pantalla.js               tamaño, densidad de píxeles, zonas seguras
+  pantalla.js               tamaño y densidad de píxeles (`plano: false` para juegos en 3D)
   audio.js, guardado.js, azar.js
 juegos/zombis/              juego principal; ver su DISENO.md (reglas, estilo y archivos)
 juegos/carriles/            juego.js (paneles, sonido), simulacion.js (reglas, sin pantalla),
@@ -53,7 +54,7 @@ pruebas/servidor.cjs        servidor local que usan las dos
 **Agregar un juego:** crear `juegos/<id>/`, registrarlo en `js/juegos.js`, sumar sus archivos a `ASSETS` de `sw.js`, subir la versión y describir su diseño (como la sección siguiente; si este archivo crece mucho, mover cada diseño a `juegos/<id>/DISENO.md`).
 
 ## Juego 2: zombis (el que se desarrolla ahora)
-Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juegos/zombis/DISENO.md`. Tema postapocalíptico y dibujo de cartulina recortada **[Juan, 2026-12-31]**. Personajes originales, igual que en carriles: se usa la técnica, sin copiar personajes ni trajes de la serie.
+Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juegos/zombis/DISENO.md`. Tema postapocalíptico **[Juan, 2026-12-31]**; gráficos 3D de aspecto moderno y mucha personalización **[Juan, 2026-12-31]**. Personajes originales, igual que en carriles: se usa la técnica, sin copiar personajes ni trajes de la serie.
 
 ## Juego 1: carriles [nombre por definir]
 **Se queda como está [Juan, 2026-12-31]:** Eli prefirió el de zombis. No cambiarlo salvo que Juan lo pida.

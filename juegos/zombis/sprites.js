@@ -2,13 +2,13 @@
 // Todas salen de una sola imagen dibujada al abrir el juego y se pintan en una sola orden.
 import { InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, ShaderMaterial, Mesh, CanvasTexture, DynamicDrawUsage, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, NoColorSpace } from '../../js/lib/three.min.js';
 
-const LADO = 8, PX = 64;
+const LADO = 8, PX = 128;
 /** Celda de cada dibujo; las cifras 0 a 9 ocupan las primeras diez. */
 export const CELDA = { humo: 10, brillo: 11, confeti: 12, estrella: 13, corazon: 14, hoja: 15, nota: 16, burbuja: 17, chispa: 18, aro: 19 };
 
 function hoja() {
   const l = document.createElement('canvas'), c = l.getContext('2d'); l.width = l.height = LADO * PX;
-  const en = (n, f) => { c.save(); c.translate((n % LADO + 0.5) * PX, (Math.floor(n / LADO) + 0.5) * PX); f(); c.restore(); };
+  const en = (n, f) => { c.save(); c.translate((n % LADO + 0.5) * PX, (Math.floor(n / LADO) + 0.5) * PX); c.scale(PX / 64, PX / 64); f(); c.restore(); };
   const radial = (n, pasos) => en(n, () => { const g = c.createRadialGradient(0, 0, 0, 0, 0, 30); pasos.forEach(([t, a]) => g.addColorStop(t, `rgba(255,255,255,${a})`)); c.fillStyle = g; c.fillRect(-32, -32, 64, 64); });
   c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   for (let i = 0; i < 10; i++) en(i, () => { c.font = '900 50px system-ui, sans-serif'; c.lineWidth = 11; c.strokeStyle = 'rgba(26,14,30,.95)'; c.strokeText(i, 0, 2); c.fillText(i, 0, 2); });
@@ -26,8 +26,8 @@ function hoja() {
 
 export function crearEstampas() {
   const textura = hoja();
-  /** encima: se ven aunque haya algo delante (números). */
-  function capa(tope, encima) {
+  /** encima: se ven aunque haya algo delante (números). plana: acostadas en el suelo. */
+  function capa(tope, { encima = false, plana = false } = {}) {
     const g = new InstancedBufferGeometry(); let n = 0;
     g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const [lugar, tinte, dato] = ['lugar', 'tinte', 'dato'].map((k) => { const a = new InstancedBufferAttribute(new Float32Array(tope * 4), 4); a.setUsage(DynamicDrawUsage); g.setAttribute(k, a); return a; });
@@ -35,11 +35,11 @@ export function crearEstampas() {
       uniforms: { hoja: { value: textura } }, transparent: true, depthWrite: false, depthTest: !encima, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
       vertexShader: `attribute vec4 lugar,tinte,dato; varying vec2 vUv; varying vec4 vTinte; varying float vSuma;
         void main(){ float c=cos(dato.y),s=sin(dato.y); vec2 q=position.xy*lugar.w; q=vec2(c*q.x-s*q.y,s*q.x+c*q.y); q.x+=dato.w;
-        vec4 p=viewMatrix*vec4(lugar.xyz,1.); p.xy+=q; gl_Position=projectionMatrix*p;
+        ${plana ? 'vec4 p=viewMatrix*vec4(lugar.xyz+vec3(q.x,0.,-q.y),1.);' : 'vec4 p=viewMatrix*vec4(lugar.xyz,1.); p.xy+=q;'} gl_Position=projectionMatrix*p;
         vec2 k=vec2(mod(dato.x,${LADO}.),floor(dato.x/${LADO}.)); vUv=vec2(k.x+position.x+.5,${LADO}.-1.-k.y+position.y+.5)/${LADO}.; vTinte=tinte; vSuma=dato.z; }`,
       fragmentShader: 'uniform sampler2D hoja; varying vec2 vUv; varying vec4 vTinte; varying float vSuma; void main(){ vec4 t=texture2D(hoja,vUv); float a=t.a*vTinte.a; if(a<.004) discard; gl_FragColor=vec4(t.rgb*vTinte.rgb*a,a*(1.-vSuma)); }'
     });
-    const malla = new Mesh(g, m); malla.frustumCulled = false; malla.renderOrder = encima ? 9 : 5;
+    const malla = new Mesh(g, m); malla.frustumCulled = false; malla.renderOrder = encima ? 9 : plana ? 2 : 5;
     return {
       malla, vaciar() { n = 0; },
       /** color [r, g, b] de 0 a 1; suma 1 = luz que se agrega. */
@@ -52,8 +52,8 @@ export function crearEstampas() {
       soltar() { g.dispose(); m.dispose(); }
     };
   }
-  const mundo = capa(700, false), encima = capa(200, true);
-  return { mundo, encima, soltar() { mundo.soltar(); encima.soltar(); textura.dispose(); } };
+  const mundo = capa(900), encima = capa(260, { encima: true }), suelo = capa(420, { plana: true });
+  return { mundo, encima, suelo, soltar() { mundo.soltar(); suelo.soltar(); encima.soltar(); textura.dispose(); } };
 }
 /** «#rrggbb» a [r, g, b] de 0 a 1. */
 export const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

@@ -43,10 +43,12 @@ function mover(s, sombra) {
   s.vertexShader = VERTICE + s.vertexShader.replace('void main() {', 'void main() { vAcabado=acabado; vEfecto=anim.zw; vec3 pPose=position,nPose=normal; posar(pPose,nPose);')
     .replace('#include <beginnormal_vertex>', sombra ? '' : 'vec3 objectNormal=nPose;').replace('#include <begin_vertex>', 'vec3 transformed=pPose;');
 }
-export function materialFigura({ borde = 0.55 } = {}) {
+/** adelanta: se dibuja como si estuviera más cerca, para que nada tape a la figura. */
+export function materialFigura({ borde = 0.55, adelanta = 0 } = {}) {
   const m = new MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     mover(s);
+    if (adelanta) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n vec4 cerca=projectionMatrix*(mvPosition+vec4(0.,0.,${adelanta.toFixed(1)},0.)); gl_Position.z=cerca.z/cerca.w*gl_Position.w;`);
     s.fragmentShader = FRAGMENTO + s.fragmentShader.replace('void main() {', 'void main() {' + DISOLVER).replace('#include <opaque_fragment>', `
       vec3 vista=normalize(vViewPosition);
       #if NUM_DIR_LIGHTS > 0
@@ -59,7 +61,7 @@ export function materialFigura({ borde = 0.55 } = {}) {
       outgoingLight=mix(outgoingLight,vec3(1.25),clamp(vEfecto.x,0.,1.));
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'figura' + borde;
+  m.customProgramCacheKey = () => 'figura' + borde + '-' + adelanta;
   return m;
 }
 export function materialSombra() {

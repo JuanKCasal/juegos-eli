@@ -204,7 +204,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, vista = { a
   }
   function matar(z) {
     z.muerto = true; s.bajas++;
-    ev('muere', { x: z.x, y: z.y, tipo: z.tipo });
+    ev('muere', { x: z.x, y: z.y, tipo: z.tipo, z });
     if (z.d.xp) soltar('xp', z.x, z.y, z.d.xp);
     const alr = () => azar.entre(-14, 14);
     if (azar.n() < BOTIN.moneda) soltar('moneda', z.x + alr(), z.y + alr());
