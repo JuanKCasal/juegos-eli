@@ -43,7 +43,7 @@ function menu() {
         return `<a class="ficha" href="#/j/${j.id}">
           <span class="icono" aria-hidden="true">${j.icono}</span>
           <span class="datos"><b>${j.nombre}</b>${j.etiqueta ? `<em>${j.etiqueta}</em>` : ''}
-          <span>${j.descripcion}</span>${r ? `<small>Récord: ${Number(r.puntos)} · oleada ${Number(r.oleada)}</small>` : ''}</span></a>`;
+          <span>${j.descripcion}</span>${r ? `<small>Récord: ${j.record ? j.record(r) : `${Number(r.puntos)} · oleada ${Number(r.oleada)}`}</small>` : ''}</span></a>`;
       }).join('')}
       <div id="avisos"></div>
       <section class="ajustes">

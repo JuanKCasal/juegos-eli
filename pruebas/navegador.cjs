@@ -1,22 +1,12 @@
 // Prueba en Chromium con tamaño de celular: node pruebas/navegador.cjs [carpeta-para-capturas]
-// Requiere Playwright (npm i -g playwright) y levanta su propio servidor.
+// Requiere Playwright (npm i -g playwright) y levanta su propio servidor. El juego de zombis tiene la suya: navegador-zombis.cjs
 const { chromium, devices } = require('playwright');
-const http = require('http'), fs = require('fs'), path = require('path');
-const raiz = path.join(__dirname, '..'), salida = process.argv[2];
-const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-let version = null; // si tiene valor, el servidor simula que se publicó esa versión
-const srv = http.createServer((q, r) => {
-  const f = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  if (!f.startsWith(raiz) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-  let b = fs.readFileSync(f);
-  if (version && /sw\.js$|config\.js$/.test(f)) b = Buffer.from(String(b).replace(/(v?)\d+\.\d+\.\d+/, `$1${version}`));
-  r.writeHead(200, { 'content-type': tipos[path.extname(f)] || 'text/plain' }); r.end(b);
-});
+const path = require('path'), { servir } = require('./servidor.cjs');
+const salida = process.argv[2], srv = servir();
 const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.exitCode = 1; };
 
 (async () => {
-  await new Promise((r) => srv.listen(0, r));
-  const url = `http://localhost:${srv.address().port}/`;
+  const url = await srv.url;
   const nav = await chromium.launch();
   const ctx = await nav.newContext({ ...devices['Pixel 7'] });
   const p = await ctx.newPage(), errores = [];
@@ -31,7 +21,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await foto('menu');
   await ctx.setOffline(true); srv.closeAllConnections();
   await p.reload();
-  await p.click('.ficha');
+  await p.click('[href="#/j/carriles"]');
   await p.waitForSelector('#cPausa');
   await p.waitForTimeout(2500);
   const caja = await p.locator('#lienzo').boundingBox(), y = caja.height * 0.8;
@@ -47,7 +37,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.click('#cOtra'); await p.waitForTimeout(400);
   ok(await p.isHidden('#cPanel'), '«Otra vez» reinicia');
   await ctx.setOffline(false);
-  version = '9.9.9';
+  srv.version = '9.9.9';
   await p.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   await p.waitForFunction(async () => (await caches.keys()).join() .includes('9.9.9') && !(await caches.keys()).some((k) => k.startsWith('juegos-eli-v0')));
   ok(await p.isVisible('#cPausa'), 'una versión nueva no corta la partida');
