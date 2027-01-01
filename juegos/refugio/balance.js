@@ -3,6 +3,8 @@
 export const HEROE = { velocidad: 150, radio: 13, carga: 4, mano: 0.1, alcance: 54, tiro: 200, cada: 0.42, dano: 1, aturde: 0.7, gracia: 2 };
 export const AYUDANTE = { velocidad: 88, radio: 10, carga: 2, mano: 0.22 };
 export const CLIENTE = { velocidad: 80, puestos: 5, cada: 4.2, minimo: 1.3, entrega: 0.16, maximo: 3 };
+// Con la app cerrada los ayudantes siguen vendiendo un rato, al ritmo de los últimos `memoria` segundos de juego.
+export const AUSENCIA = { minimo: 60, tope: 600, memoria: 150 };
 export const CAMINO = 400;    // x del camino por donde llegan los clientes
 export const TOPE = { mostrador: 10, entrada: 8 };
 
@@ -10,12 +12,12 @@ export const TOPE = { mostrador: 10, entrada: 8 };
 export const PRODUCTOS = {
   huevo:    { nombre: 'huevos', venta: 5 },
   calabaza: { nombre: 'calabazas', crudo: true },
-  sopa:     { nombre: 'sopa', venta: 15 },
+  sopa:     { nombre: 'sopa', venta: 18 },
   chatarra: { nombre: 'chatarra', crudo: true },
   tuerca:   { nombre: 'tuercas doradas', venta: 30 },
   residuo:  { nombre: 'baba tóxica', crudo: true },
-  pizza:    { nombre: 'pizza', venta: 48 },
-  refresco: { nombre: 'refresco cohete', venta: 78 }
+  pizza:    { nombre: 'pizza', venta: 52 },
+  refresco: { nombre: 'refresco cohete', venta: 86 }
 };
 
 /* ---------- El terreno: la base crece por zonas ---------- */
@@ -44,26 +46,26 @@ export const OBRAS = {
   gallina3:  { nombre: 'Más gallinas', precio: 75, en: [-35, 42], pide: ['cajero'], sube: 'corral' },
   huevero:   { nombre: 'Ayudante de huevos', precio: 120, en: [70, 52], pide: ['gallina3'], ayuda: [['corral', 'mostrador']] },
   torre1:    { nombre: 'Torreta', precio: 150, en: [-52, -76], pide: ['gallina3'], torre: 1 },
-  zHuerto:   { nombre: 'Zona: huerto', precio: 190, en: [165, 146], pide: ['huevero'], zona: 'huerto' },
+  zHuerto:   { nombre: 'Zona: huerto', precio: 140, en: [165, 146], pide: ['huevero'], zona: 'huerto' },
   huerto:    { nombre: 'Huerto de calabazas', precio: 100, en: [-34, 300], pide: ['zHuerto'], pone: 'huerto' },
   cocina:    { nombre: 'Cocina de sopa', precio: 200, en: [250, 356], pide: ['huerto'], pone: 'cocina' },
-  huerto2:   { nombre: 'Huerto más grande', precio: 280, en: [-34, 422], pide: ['cocina'], sube: 'huerto' },
-  cocinero:  { nombre: 'Ayudante de cocina', precio: 420, en: [108, 422], pide: ['cocina'], ayuda: [['huerto', 'cocina'], ['cocina', 'mostrador']] },
-  cocina2:   { nombre: 'Cocina más rápida', precio: 500, en: [240, 434], pide: ['huerto2'], sube: 'cocina' },
-  zChatarra: { nombre: 'Zona: chatarral', precio: 600, en: [100, -150], pide: ['cocinero', 'torre1'], zona: 'chatarral' },
-  chatarra:  { nombre: 'Montón de chatarra', precio: 350, en: [-34, -300], pide: ['zChatarra'], pone: 'chatarra' },
-  prensa:    { nombre: 'Prensa de tuercas', precio: 750, en: [250, -356], pide: ['chatarra'], pone: 'prensa' },
-  torre2:    { nombre: 'Segunda torreta', precio: 850, en: [-52, 20], pide: ['chatarra'], torre: 2 },
-  chatarra2: { nombre: 'Más chatarra', precio: 950, en: [-34, -422], pide: ['prensa'], sube: 'chatarra' },
-  chatarrero:{ nombre: 'Ayudante de prensa', precio: 1300, en: [108, -422], pide: ['prensa'], ayuda: [['chatarra', 'prensa'], ['prensa', 'mostrador']] },
-  prensa2:   { nombre: 'Prensa más rápida', precio: 1500, en: [240, -434], pide: ['chatarra2'], sube: 'prensa' },
-  zLab:      { nombre: 'Zona: laboratorio', precio: 1900, en: [-40, -20], pide: ['chatarrero', 'torre2'], zona: 'laboratorio' },
-  horno:     { nombre: 'Horno de pizza', precio: 1500, en: [-214, 150], pide: ['zLab'], pone: 'horno' },
-  pizzero:   { nombre: 'Ayudante de pizza', precio: 2400, en: [-300, 60], pide: ['horno'], ayuda: [['corral', 'horno'], ['huerto', 'horno'], ['horno', 'mostrador']] },
-  residuo:   { nombre: 'Pozo de baba tóxica', precio: 1900, en: [-397, -140], pide: ['horno'], pone: 'residuo' },
-  embotelladora: { nombre: 'Embotelladora', precio: 3200, en: [-214, -150], pide: ['residuo'], pone: 'embotelladora' },
-  quimico:   { nombre: 'Ayudante de refrescos', precio: 4200, en: [-300, -60], pide: ['embotelladora'], ayuda: [['residuo', 'embotelladora'], ['chatarra', 'embotelladora'], ['embotelladora', 'mostrador']] },
-  autobus:   { nombre: 'Autobús blindado', precio: 6500, en: [-380, 126], pide: ['quimico', 'pizzero'], final: true }
+  huerto2:   { nombre: 'Huerto más grande', precio: 240, en: [-34, 422], pide: ['cocina'], sube: 'huerto' },
+  cocinero:  { nombre: 'Ayudante de cocina', precio: 340, en: [108, 422], pide: ['cocina'], ayuda: [['huerto', 'cocina'], ['cocina', 'mostrador']] },
+  cocina2:   { nombre: 'Cocina más rápida', precio: 400, en: [240, 434], pide: ['huerto2'], sube: 'cocina' },
+  zChatarra: { nombre: 'Zona: chatarral', precio: 480, en: [100, -150], pide: ['cocinero', 'torre1'], zona: 'chatarral' },
+  chatarra:  { nombre: 'Montón de chatarra', precio: 280, en: [-34, -300], pide: ['zChatarra'], pone: 'chatarra' },
+  prensa:    { nombre: 'Prensa de tuercas', precio: 600, en: [250, -356], pide: ['chatarra'], pone: 'prensa' },
+  torre2:    { nombre: 'Segunda torreta', precio: 650, en: [-52, 20], pide: ['chatarra'], torre: 2 },
+  chatarra2: { nombre: 'Más chatarra', precio: 750, en: [-34, -422], pide: ['prensa'], sube: 'chatarra' },
+  chatarrero:{ nombre: 'Ayudante de prensa', precio: 950, en: [108, -422], pide: ['prensa'], ayuda: [['chatarra', 'prensa'], ['prensa', 'mostrador']] },
+  prensa2:   { nombre: 'Prensa más rápida', precio: 1100, en: [240, -434], pide: ['chatarra2'], sube: 'prensa' },
+  zLab:      { nombre: 'Zona: laboratorio', precio: 1300, en: [-40, -20], pide: ['chatarrero', 'torre2'], zona: 'laboratorio' },
+  horno:     { nombre: 'Horno de pizza', precio: 1050, en: [-214, 150], pide: ['zLab'], pone: 'horno' },
+  pizzero:   { nombre: 'Ayudante de pizza', precio: 1600, en: [-300, 60], pide: ['horno'], ayuda: [['corral', 'horno'], ['huerto', 'horno'], ['horno', 'mostrador']] },
+  residuo:   { nombre: 'Pozo de baba tóxica', precio: 1200, en: [-397, -140], pide: ['horno'], pone: 'residuo' },
+  embotelladora: { nombre: 'Embotelladora', precio: 2000, en: [-214, -150], pide: ['residuo'], pone: 'embotelladora' },
+  quimico:   { nombre: 'Ayudante de refrescos', precio: 1750, en: [-300, -60], pide: ['embotelladora'], ayuda: [['residuo', 'embotelladora'], ['chatarra', 'embotelladora'], ['embotelladora', 'mostrador']] },
+  autobus:   { nombre: 'Autobús blindado', precio: 1900, en: [-380, 126], pide: ['quimico', 'pizzero'], final: true }
 };
 export const LADO_OBRA = 78; // lado del cuadro donde hay que pararse
 
@@ -90,10 +92,12 @@ export const MEJORAS = {
 
 /* ---------- Hordas ---------- */
 // roba: qué parte de la caja se puede llevar una horda como máximo.
-export const HORDA = { primera: 45, cada: 85, aviso: 6, base: 3, crece: 0.9, maximo: 26, desde: 'cajero', jefeCada: 4, lejos: 420, roba: 0.2 };
-export const PORTON = { vida: 45, nivel: 35, torres: 72 };
+export const HORDA = { primera: 45, cada: 85, aviso: 6, base: 3, crece: 0.9, maximo: 26, desde: 'cajero', jefeCada: 4, lejos: 420, roba: 0.2, botin: 0.1,
+  // al terminar la horda, en ventas del momento: más con cada horda (hasta `tope`), con jefe y si el portón aguantó
+  premio: { base: 2, crece: 0.15, tope: 25, jefe: 2, roto: 0.4 } };
+export const PORTON = { vida: 130, nivel: 35, torres: 72 };
 export const TORRE = { alcance: 215, cada: 0.6, dano: 1, bala: 420 };
-// botin: billetes que suelta, como parte de lo que vale una venta del momento.
+// botin: billetes que suelta, en ventas del momento por `HORDA.botin`.
 export const ZOMBIS = {
   comun:    { vida: 3, velocidad: 34, dano: 1, botin: 1 },
   corredor: { vida: 2, velocidad: 62, dano: 1, botin: 1.2, desde: 3 },
@@ -110,5 +114,5 @@ export const BASES = [
   { nombre: 'Feria embrujada', nombreJefe: 'Don Peluche', jefe: 'peluche' },
   { nombre: 'Volcán del fin', nombreJefe: 'El Dragón de Ultratumba', jefe: 'dragon' }
 ];
-/** Cuánto sube cada base: lo que cuesta, lo que paga y lo que aguantan los zombis. */
-export const subida = (mundo) => ({ costo: 1 + mundo * 0.6, venta: 1 + mundo * 0.25, zombi: 1 + mundo * 0.9 });
+/** Cuánto sube cada base: lo que cuesta, lo que paga, lo que aguantan los zombis y lo que le pegan al portón. */
+export const subida = (mundo) => ({ costo: 1 + mundo * 0.7, venta: 1 + mundo * 0.25, zombi: 1 + mundo * 0.9, golpe: 1 + mundo * 1.3 });

@@ -33,6 +33,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.waitForFunction(() => document.querySelector('#zPanel').hidden || (document.querySelector('.z-carta')?.click(), false), null, { polling: 320, timeout: 20000 });
   await p.evaluate(() => { window.zombis.s.monedas += 500; }); await p.click('#zPausa'); await p.click('#zInicio');
   ok(await igual(), 'jugar con trucos no cambia el progreso ni el récord');
+  ok(JSON.stringify(Object.keys((await leer('progreso')).logros)) === '["ciudad"]', 'con trucos no se ganan logros, y la victoria que ya estaba sí cuenta');
   await p.click('#zTrucos'); await p.click('[data-truco="modo"]'); await p.click('#zVolver');
   ok(await igual() && !(await p.textContent('.z-bolsa')).includes('∞'), 'al apagarlos vuelve el progreso de verdad');
   // encender en plena partida: lo ganado antes se guarda y lo de después no

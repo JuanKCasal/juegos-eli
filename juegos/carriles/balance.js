@@ -41,7 +41,7 @@ export const ENEMIGOS = {
 
 export const OLEADAS = {
   duracion: 12,         // segundos entre oleadas
-  crecimiento: 1.22,     // la vida de los enemigos se multiplica por esto en cada oleada
+  crecimiento: 1.18,     // la vida de los enemigos se multiplica por esto en cada oleada
   cantidad: 5.5,          // enemigos de la primera
   cantidadMas: 1.4,     // enemigos que se agregan en cada una
   cantidadMaxima: 40,
@@ -55,21 +55,22 @@ export const OLEADAS = {
 // Lo que cae del cielo sobre el carril del héroe; un círculo rojo avisa. Se esquiva cambiando de lugar.
 export const PELIGRO = {
   desde: 3,             // primera oleada con caídas
-  cada: 6.4,              // segundos entre caídas al empezar
-  cadaMenos: 0.37,      // segundos que se acortan en cada oleada
+  cada: 5,              // segundos entre caídas al empezar
+  cadaMenos: 0.4,       // segundos que se acortan en cada oleada
   cadaMinimo: 2.5,
-  aviso: 1.3,          // segundos para apartarse
+  aviso: 1,             // segundos para apartarse en la primera; se acortan en cada oleada, así la habilidad decide el final
+  avisoMenos: 0.03, avisoMinimo: 0.55,
   radio: 0.46,
   golpe: 1,             // compañeros que caen
-  golpeMasCada: 6,      // cada cuántas oleadas cae uno más
-  dobleDesde: 8         // desde esta oleada cae otra al mismo tiempo en un lugar al azar
+  golpeMasCada: 4,      // cada cuántas oleadas cae uno más
+  dobleDesde: 6         // desde esta oleada cae otra al mismo tiempo en un lugar al azar
 };
 
 export const COFRES = {
   velocidad: 9,
   radio: 0.36,
-  arma:       { vida: 9, crecimiento: 1.25, cada: 13, primera: 3 },
-  companeros: { vida: 6, crecimiento: 1.28, cada: 11, primera: 6, dobleDesde: 7 }
+  arma:       { vida: 6, crecimiento: 1.2, cada: 13, primera: 3 },
+  companeros: { vida: 6, crecimiento: 1.22, cada: 11, primera: 6, dobleDesde: 7 }
 };
 
 // Al irse el jefe, el puente entra al mundo siguiente; tras el último vuelve el primero. Mismo orden que `TEMAS` (js/arte/mundos.js).

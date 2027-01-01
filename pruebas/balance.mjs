@@ -15,9 +15,11 @@ const listo = (alarma, reaccion, error, rapidez) => (s, m, azar) => {
     const c = s.cofres.filter((o) => o.z > 3 && o.z < 75).sort((a, b) => a.vida / a.z - b.vida / b.z)[0];
     m.x = (cerca(s.enemigos) >= alarma && c ? c.x : apuntar(s)) + azar.entre(-error, error);
   }
-  // se aparta de lo que cae cuando ya alcanzó a verlo
+  // se aparta de lo que cae cuando ya alcanzó a verlo: va al lugar libre más cercano a donde quería estar
+  const ve = s.zonas.filter((o) => o.t > reaccion * 0.5 + 0.2), libre = (x) => Math.abs(x) <= 1.1 && ve.every((o) => Math.abs(x - o.x) >= PELIGRO.radio + 0.08), l = PELIGRO.radio + 0.12;
   let x = m.x || 0;
-  for (const o of s.zonas) if (o.t > reaccion * 0.5 + 0.2 && Math.abs(x - o.x) < PELIGRO.radio + 0.08) { const l = PELIGRO.radio + 0.12, a = o.x - l, b = o.x + l; x = b > 1.1 || (a >= -1.1 && Math.abs(a - x) < Math.abs(b - x)) ? a : b; }
+  if (!libre(x)) x = ve.flatMap((o) => [o.x - l, o.x + l]).filter(libre).reduce((a, b) => (Math.abs(b - x) + Math.abs(b - s.x) * 0.5 < Math.abs(a - x) + Math.abs(a - s.x) * 0.5 ? b : a), 9);
+  if (x === 9) x = s.meta;
   const d = x - s.meta, tope = rapidez / 60; return s.meta + Math.max(-tope, Math.min(tope, d));
 };
 const estilos = {

@@ -3,15 +3,27 @@
 Última actualización: 2027-01-01
 
 ## Punto de partida exacto
-- **v0.8.0: tercer juego, «El refugio»** (mejorar una base; `juegos/refugio/DISENO.md`). Publicada el 2027-01-01 porque Juan pidió publicarla al terminarla. Después pidió auditar los tres juegos y ejecutar un plan de mejoras: es lo siguiente, en una sesión nueva. Falta: fluidez en un teléfono real, opinión de Juan y Eli sobre el ritmo (la base 1 toma unos 47 minutos a un jugador simulado) y confirmar el nombre.
-- **v0.7.0: barra de vida sobre el personaje y menú de trucos** en «Zombis», publicada desde `main` el 2027-01-01 con el visto bueno de Juan (PR 6). Los trucos usan una copia del progreso (`progresoTrucos`) y no tocan el récord. Detalle en `juegos/zombis/DISENO.md`.
-- **«Carriles» en 3D** con los mismos recursos que «Zombis» (detalle en `juegos/carriles/DISENO.md`). Publicado en la v0.6.0, desde `main`, el 2027-01-01 con el visto bueno de Juan (PR 5).
-- Los modelos, materiales y mundos pasaron de `juegos/zombis/` a `js/arte/`, para compartirlos entre juegos.
-- **v0.7.1: «Carriles» más difícil**, pedido por Juan: corredores, cosas que caen y mejoras más espaciadas (números en `juegos/carriles/DISENO.md`). Publicada con el visto bueno de Juan. Falta su opinión y la de Eli tras jugarla; si el comienzo resulta muy duro, subir el ritmo de `COFRES`. Siguiente sesión con Opus: son ajustes claros.
-- El guardado de «Zombis» no cambia: «Carriles» solo lee el personaje.
-- «Zombis»: cinco mundos, jefes y taller ampliado, publicado en la v0.5.0.
-- Probado en Chromium sin tarjeta gráfica y con partidas simuladas. **Falta un teléfono real**, sobre todo la fluidez.
-- **Lo siguiente:** ajustar «Carriles» según lo que digan Juan y Eli y «El refugio» según lo que digan Juan y Eli.
+**v0.9.0: ciclo 1 de mejoras de los tres juegos**, ejecutado el 2027-01-01. Juan pidió dos ciclos de auditoría, plan, mejoras y publicación, de forma autónoma. **Sigue el ciclo 2**, que empieza con una auditoría nueva.
+
+### Qué cambió
+- **App:** calidad gráfica elegible (Automática, Alta, Media, Baja), y la automática ahora también sube; contador opcional de cuadros por segundo; limitador de sonido.
+- **Zombis:** los modelos pendientes se preparan también durante la partida; calcetines mejorados; las monedas suben con el mundo; el bono por minuto se paga también al ganar; 12 logros.
+- **Carriles:** curva en vez de pared (detalle en su `DISENO.md`); final con más datos.
+- **El refugio:** bases más cortas; portón en riesgo en todas; premio por resistir; ventas mientras la app está cerrada. Corregido un fallo de la v0.8.0: un mordisco podía empujar al héroe al otro lado de la cerca y dejarlo encerrado afuera.
+
+### Lo que no se logró o queda dudoso
+- **Nada de esto se probó en un teléfono real:** ni la fluidez, ni el limitador de sonido, ni el tacto.
+- **Carriles:** la mediana del principiante (100 s) cumple la meta, pero cerca de la mitad sigue cayendo en las oleadas 4 y 5, hacia los 40 a 60 s.
+- **El refugio:** con la semilla por defecto se cumplen todas las metas; con otras, el portón de las bases 3 a 5 a veces pasa del 35 % de roturas (hasta 50 % en la base 4).
+- **El refugio:** la auditoría decía que las hordas no daban nada, pero ya daban cerca del 25 % de lo ganado. Siguiendo el plan se bajó a 7-10 %. Si Juan o Eli sienten que dan poco, subir `HORDA.premio`.
+- **El refugio:** jugar atento o distraído sigue dando casi lo mismo (hallazgo R3); no estaba en el plan.
+- **Zombis:** la mediana de monedas entre los mundos 4 y 5 no siempre sube, porque se gana cerca de la mitad de las veces; la media sí sube de un mundo al siguiente.
+
+### Para la auditoría del ciclo 2
+- Pedir a Juan que active «Mostrar cuadros por segundo» y diga qué número y qué calidad ve en cada juego con la pantalla llena. Con eso se decide si hay que recortar triángulos en la horda de «Zombis» (hasta unos 600.000 por cuadro, estimado).
+- Opinión de Juan y Eli sobre la dificultad nueva de «Carriles» y el ritmo de «El refugio».
+- Por valorar: música y puertas con elección en «Carriles» (cambia reglas de Juan: proponerlo antes).
+- La copia de `C:\dev\juegos-eli` quedó en la v0.8.0; se actualiza al final del ciclo 2.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -56,10 +68,8 @@ Revisado en GitHub el 2026-12-31:
 **Se toma Merex como modelo:** repo propio, publicación más simple y no recarga sola, lo que cortaría una partida. De ahí se pueden copiar `sw.js`, el manifiesto, `index.html` y, de `js/app.js`, la instalación y el aviso de versión nueva.
 
 ## Próxima sesión
-- **Auditoría de los tres juegos (lo siguiente, pedido por Juan): Fable para auditar y trazar el plan**, porque es abierto y cruza los tres juegos. **Opus desde que el plan esté escrito**, para programarlo y publicar.
-- **Ajustes de «Carriles» y «Zombis»: Opus.** Es corregir lo que digan Juan y Eli y mover números.
-- **Ajustes de «El refugio»: Opus.** Ya está programado y probado; queda mover números de `balance.js` y corregir lo que se vea en el teléfono.
-- Fluidez: pasar a Fable solo si va lento en el teléfono incluso con la calidad mínima y resiste varios intentos.
+- **Auditoría del ciclo 2: Fable**, porque es abierta y cruza los tres juegos. **Opus desde que el plan esté escrito**, para programarlo y publicar.
+- Si en vez de auditar se corrige lo que digan Juan y Eli: **Opus**, porque es mover números de `balance.js`.
 
 ## Historial
 - **2026-12-31:** contexto inicial (`CLAUDE.md` y `HANDOFF.md`).
@@ -72,3 +82,4 @@ Revisado en GitHub el 2026-12-31:
 - **2027-01-01, v0.7.0:** barra de vida visible y menú de trucos en «Zombis».
 - **2027-01-01, v0.7.1:** «Carriles» más difícil.
 - **2027-01-01, v0.8.0:** tercer juego, «El refugio».
+- **2027-01-01, v0.9.0:** ciclo 1 de mejoras de los tres juegos.

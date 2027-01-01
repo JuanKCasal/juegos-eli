@@ -1,4 +1,4 @@
-// Bases simuladas de «El refugio»: node pruebas/refugio.mjs [bases] [estilo]
+// Bases simuladas de «El refugio»: node pruebas/refugio.mjs [bases] [estilo] [semilla]
 // Dos estilos: «atento» compra apenas puede; «tranquilo» se detiene a cada rato y camina más lento.
 import { crearSimulacion, partidaNueva, revisarPartida } from '../juegos/refugio/simulacion.js';
 import { crearAzar } from '../js/nucleo/azar.js';
@@ -7,7 +7,7 @@ import { MEJORAS, PRODUCTOS } from '../juegos/refugio/balance.js';
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function jugar(mundo, mejoras, estilo, semilla, { ver = false, tope = 5400, previa } = {}) {
   const azar = crearAzar(semilla), s = crearSimulacion(previa || partidaNueva(mundo, mejoras), azar), T = s.plano, H = s.heroe, DT = 1 / 30;
-  let pausa = 0, meta = null, pensar = 0, ultimo = 0, hueco = 0, robado = 0, rotos = 0, mordidas = 0, atasco = 0, ax = H.x, az = H.z;
+  let pausa = 0, meta = null, pensar = 0, ultimo = 0, hueco = 0, antesDe = '', robado = 0, deHordas = 0, rotos = 0, mordidas = 0, atasco = 0, ax = H.x, az = H.z;
   const marcas = [];
   while (!s.ganada && s.tiempo < tope) {
     const p = s.p;
@@ -33,26 +33,33 @@ function jugar(mundo, mejoras, estilo, semilla, { ver = false, tope = 5400, prev
     if (r && Math.hypot(H.x - ax, H.z - az) < 0.2) { if ((atasco += DT) > 5 && !H.aturdido) { console.log('ATASCO', H.x | 0, H.z | 0, meta); process.exitCode = 1; atasco = -1e9; } } else if (atasco > 0) atasco = 0; ax = H.x; az = H.z;
     s.paso(DT);
     for (const e of s.tomarEventos()) {
-      if (e.t === 'obra') { hueco = Math.max(hueco, s.tiempo - ultimo); marcas.push(`${mmss(s.tiempo)} ${e.id}`); ultimo = s.tiempo; }
-      if (e.t === 'roba') robado += e.n; if (e.t === 'roto') rotos++; if (e.t === 'muerde') mordidas++;
+      if (e.t === 'obra') { if (s.tiempo - ultimo > hueco) { hueco = s.tiempo - ultimo; antesDe = e.id; } marcas.push(`${mmss(s.tiempo)} ${e.id}`); ultimo = s.tiempo; }
+      if (e.t === 'roba') robado += e.n; if (e.t === 'hordaFin' || e.t === 'muere') deHordas += e.n; if (e.t === 'roto') rotos++; if (e.t === 'muerde') mordidas++;
     }
     if (!Number.isFinite(H.x + H.z + p.dinero + p.caja)) throw new Error('número inválido');
   }
   if (ver) console.log('   ' + marcas.join(' · '));
-  return { s, t: s.tiempo, hueco, robado, rotos, mordidas, hordas: s.p.hordas, obras: s.p.obras.length, ganado: s.p.ganado };
+  return { s, t: s.tiempo, hueco, antesDe, robado, deHordas, rotos, mordidas, hordas: s.p.hordas, obras: s.p.obras.length, ganado: s.p.ganado };
 }
 const ESTILOS = { atento: { paso: 1, pausa: 0.01 }, tranquilo: { paso: 0.85, pausa: 0.05 } }, mundos = Number(process.argv[2]) || 2;
 for (const [nombre, estilo] of Object.entries(ESTILOS)) {
   if (process.argv[3] && process.argv[3] !== nombre) continue;
   let mejoras = {};
   for (let m = 0; m < mundos; m++) {
-    const r = jugar(m, mejoras, estilo, 7 + m, { ver: m === 0 }); mejoras = { ...r.s.p.mejoras };
-    console.log(`${nombre} base ${m + 1}: ${mmss(r.t)} ${r.s.ganada ? '' : 'SIN TERMINAR '}· ${r.obras} obras · mayor espera entre obras ${mmss(r.hueco)} · ${r.hordas} hordas, portón roto ${r.rotos}, mordidas ${r.mordidas}, robado ${r.robado} de ${r.ganado}`);
+    const r = jugar(m, mejoras, estilo, (Number(process.argv[4]) || 7) + m, { ver: m === 0 }); mejoras = { ...r.s.p.mejoras };
+    console.log(`${nombre} base ${m + 1}: ${mmss(r.t)} ${r.s.ganada ? '' : 'SIN TERMINAR '}· ${r.obras} obras · mayor espera entre obras ${mmss(r.hueco)} (antes de ${r.antesDe}) · ${r.hordas} hordas, portón roto ${r.rotos}, mordidas ${r.mordidas}, robado ${r.robado} · hordas dieron ${r.deHordas} de ${r.ganado} (${Math.round(r.deHordas / r.ganado * 100)} %), portón roto en ${Math.round(r.rotos / r.hordas * 100)} %`);
     if (!r.s.ganada) process.exitCode = 1;
   }
 }
 // Guardar a mitad de camino y seguir da la misma base; los datos raros no rompen nada.
 const a = jugar(1, {}, ESTILOS.atento, 3, { tope: 600 }).s, b = crearSimulacion(revisarPartida(JSON.parse(JSON.stringify(a.exportar()))), crearAzar(1));
 const ver = (x) => { const e = x.exportar(); e.obras.sort(); e.mejoras = Object.entries(e.mejoras).sort(); return JSON.stringify(e); }, igual = ver(a) === ver(b); console.log(igual ? 'OK    guardar y seguir conserva la base' : 'FALLA guardar y seguir'); if (!igual) { process.exitCode = 1; console.log(ver(a), ver(b)); }
+const revisa = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.exitCode = 1; };
+{ // app cerrada: se cobra a la caja, con tope de 10 minutos
+  const q = jugar(0, {}, ESTILOS.atento, 3, { tope: 900 }).s, caja = q.p.caja, ritmo = q.p.ritmo, corto = q.volver(30), medio = q.volver(300), mucho = q.volver(1e6);
+  revisa(ritmo > 0.5 && corto === 0 && medio === Math.floor(ritmo * 300) && mucho === Math.floor(ritmo * 600) && q.p.caja === caja + medio + mucho && q.volver(NaN) === 0, `al volver, los ayudantes vendieron ${medio} en 5 minutos y ${mucho} como máximo`);
+  const c = crearSimulacion(revisarPartida({ v: 1, obras: ['gallina2', 'cajero'], dinero: 10, pagado: { gallina3: 900 } }), crearAzar(1)); revisa(c.p.dinero === 835 && c.p.pagado.gallina3 === 75, 'si una obra bajó de precio, devuelve lo pagado de más');
+  const f = crearSimulacion(partidaNueva(), crearAzar(1)); f.heroe.x = -140; f.heroe.z = -230; f.paso(1 / 60); revisa(f.heroe.x > -100 && f.heroe.z > -200, 'nadie queda encerrado fuera de la cerca');
+}
 for (const raro of [null, 5, {}, { v: 1, mundo: 'x', obras: ['zLab', 'nada'], dinero: -4, mejoras: { mochila: 99 }, existencias: { corral: 3 } }]) crearSimulacion(revisarPartida(raro), crearAzar(1)).paso(1 / 60);
 console.log('OK    datos raros');

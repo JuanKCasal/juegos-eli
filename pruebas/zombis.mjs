@@ -54,10 +54,10 @@ export function partida(k, arma, e, taller = {}, mundo = 0, niveles = {}, tope =
 }
 function resumen(nombre, r) {
   r.sort((a, b) => a.tiempo - b.tiempo);
-  const q = (p, f) => f(r[Math.floor((r.length - 1) * p)]);
+  const q = (p, f) => f(r[Math.floor((r.length - 1) * p)]), monedas = r.map((s) => s.monedas).sort((a, b) => a - b);
   return [nombre.padEnd(24), 'segundos', [0.1, 0.5, 0.9].map((p) => q(p, (s) => s.tiempo.toFixed(0))).join(' / ').padEnd(16),
     '· gana', String(Math.round(r.filter((s) => s.victoria).length / r.length * 100)).padStart(3) + ' %',
-    '· nivel', q(0.5, (s) => s.nivel), '· bajas', q(0.5, (s) => s.bajas), '· monedas', q(0.5, (s) => s.monedas), '· pelea con los jefes', ['pelea1', 'pelea2'].map((k) => { const l = r.map((s) => s.m[k]).filter((v) => v).sort((a, b) => a - b); return l.length ? l[l.length >> 1].toFixed(0) + ' s' : '-'; }).join(' y '), '· a la vez', Math.max(...r.map((s) => s.m.max))].join(' ');
+    '· nivel', q(0.5, (s) => s.nivel), '· bajas', q(0.5, (s) => s.bajas), '· monedas', `${Math.round((monedas[(r.length - 1) >> 1] + monedas[r.length >> 1]) / 2)} (media ${Math.round(monedas.reduce((a, b) => a + b, 0) / r.length)})`, '· pelea con los jefes', ['pelea1', 'pelea2'].map((k) => { const l = r.map((s) => s.m[k]).filter((v) => v).sort((a, b) => a - b); return l.length ? l[l.length >> 1].toFixed(0) + ' s' : '-'; }).join(' y '), '· a la vez', Math.max(...r.map((s) => s.m.max))].join(' ');
 }
 const todos = (n, sin = {}) => ({ ...Object.fromEntries(Object.entries(TALLER).map(([id, t]) => [id, Math.min(t.max, n)])), revivir: n >= 5 ? 1 : 0, madrugar: n >= 4 ? 2 : n >= 2 ? 1 : 0, ...sin });
 const armasEn = (n) => Object.fromEntries(Object.keys(ARMAS).map((id) => [id, n]));

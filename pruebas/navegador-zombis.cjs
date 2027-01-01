@@ -66,7 +66,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   ok(await p.isHidden('#zPanel'), 'elegir una mejora sigue la partida');
 
   // un zombi no se mete debajo de los pies del personaje
-  ok(await p.evaluate(() => { const s = window.zombis.s, z = s.zombis.find((o) => !o.d.recta); if (!z) return false; z.x = s.x + 1; z.y = s.y + 1; s.gracia = 1; s.paso(1 / 60); return Math.hypot(z.x - s.x, z.y - s.y) > 12; }), 'los zombis chocan con el personaje');
+  ok(await p.evaluate(() => { const s = window.zombis.s; while (s.opciones) s.elegir(0); if (!s.zombis.length) for (let i = 0; i < 600 && !s.zombis.length; i++) s.paso(1 / 60); const z = { ...s.zombis[0], n: 1e6, tipo: 'comun', d: { vida: 7, golpe: 9, radio: 11, xp: 1 }, x: s.x + 1, y: s.y + 1, vx: 0, vy: 0, ex: 0, ey: 0, radio: 11, vida: 1e6, total: 1e6, velocidad: 36, lento: 0, sarten: 0, carga: 0, muerto: false }; s.zombis.length = 0; s.zombis.push(z); s.gracia = 1; s.paso(1 / 60); return Math.hypot(z.x - s.x, z.y - s.y) > 12; }), 'los zombis chocan con el personaje');
   await adelantar(190); await p.waitForTimeout(300); await p.waitForFunction(() => window.zombis.s.zombis.length > 10 || window.zombis.s.fin); await foto('z5-horda');
   ok(await p.evaluate(() => { const i = window.zombis.dibujo.info; console.log(JSON.stringify(i)); return i.calls < 90 && i.triangles < 900000; }), 'la horda se dibuja en pocas órdenes');
   // jefe final a punto de caer
@@ -81,7 +81,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   if (!(await p.evaluate(() => window.zombis.s.victoria))) console.log(await p.evaluate(() => { const s = window.zombis.s; return JSON.stringify([s.tiempo, s.fin, s.vida, s.jefe?.tipo, s.jefe?.vida, s.opciones, s.pendientes, s.armas.map((a) => a.id + a.nivel)]); }));
   ok(await p.evaluate(() => window.zombis.s.victoria), 'vencer al jefe final da la victoria');
   await p.waitForFunction(() => { const c = document.querySelector('.z-carta'); if (c) c.click(); return /superado/.test(document.querySelector('#zPanel').textContent); }, null, { polling: 320, timeout: 20000 });
-  await foto('z6-victoria');
+  ok((await p.textContent('#zLogro')).includes('¡Logro!'), 'avisa el logro'); await foto('z6-victoria');
   ok(/primera vez/.test(await p.textContent('#zPanel')) && await p.isVisible('#zSiguiente'), 'la primera victoria da un premio y abre el mundo siguiente');
   await p.click('#zSeguir');
   await p.waitForFunction(() => {
@@ -91,11 +91,16 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   }, null, { polling: 320, timeout: 40000 });
   await foto('z7-fin');
   const r = await leer('record'), g = await leer('progreso');
+  // los premios de los logros se suman una vez; las monedas por tiempo se pagan aunque se haya ganado
+  const cuenta = await p.evaluate(async (g) => { const { LOGROS } = await import('./juegos/zombis/logros.js'), s = window.zombis.s; return { partida: s.monedas, premios: Object.keys(g.logros).reduce((t, id) => t + LOGROS[id].premio, 0), tiempo: s.monedasTiempo === Math.floor(s.tiempo / 60 * 4) }; }, g);
+  ok(g.logros.ciudad === 1 && g.monedas === cuenta.partida + cuenta.premios, `los logros se pagan una sola vez (${Object.keys(g.logros)})`);
+  ok(cuenta.tiempo, 'las monedas por minuto se pagan también al ganar');
   ok(r.victorias === 1 && r.segundos >= 300, 'guarda récord y una sola victoria');
   // 30 + 120 + 150 menos las 16 que salta cada jefe, que pueden quedar sin recoger
   ok(g.monedas >= 268 && g.mundos.ciudad.victorias === 1, 'guarda las monedas (' + g.monedas + ')');
 
-  await p.click('#zInicio'); await p.click('#zTaller'); await p.click('[data-id="vida"]'); await foto('z8-taller');
+  await p.click('#zInicio'); await p.click('#zLogros'); ok(await p.locator('.z-hecho').count() === 12 && await p.locator('.z-hecho.si').count() === Object.keys(g.logros).length, 'la lista muestra los logros ganados'); await foto('z8-logros');
+  await p.click('#zVolver'); await foto('z8-portada'); await p.click('#zTaller'); await p.click('[data-id="vida"]'); await foto('z8-taller');
   const h = await leer('progreso');
   ok(h.taller.vida === 1 && h.monedas === g.monedas - 25, 'el taller cobra y guarda la mejora');
   await p.click('[data-nivel="calcetines"]');
@@ -119,6 +124,11 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   ok((await p.textContent('.ficha')).includes('Récord'), 'el menú muestra el récord'); await foto('z9-menu');
   for (let i = 0; i < 3; i++) { await p.click('[href="#/j/zombis"]'); await p.waitForSelector('#zJugar'); await p.click('#zSalir'); await p.waitForSelector('.ficha'); }
   ok(true, 'entrar y salir varias veces');
+  // entrar a jugar sin esperar en la portada: los modelos se terminan de preparar durante la partida
+  await p.reload(); await p.waitForSelector('.ficha'); await p.click('[href="#/j/zombis"]'); await p.waitForSelector('#zJugar'); await p.evaluate(() => document.querySelector('#zJugar').click());
+  const quedan = await p.evaluate(() => window.zombis.dibujo.info.porModelar);
+  await p.waitForFunction(() => { const { s, dibujo } = window.zombis; s.vida = s.v.vida; document.querySelector('.z-carta')?.click(); return s.tiempo > 25 || !dibujo.info.porModelar; }, null, { polling: 100, timeout: 90000 });
+  ok(quedan > 20 && await p.evaluate(() => window.zombis.s.tiempo < 25 && !window.zombis.dibujo.info.porModelar), `los modelos pendientes (${quedan}) se preparan antes del segundo 25: ` + await p.evaluate(() => window.zombis.s.tiempo.toFixed(1)));
   ok(!errores.length, 'sin errores de consola ' + errores.join(' | '));
   await nav.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

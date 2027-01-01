@@ -9,6 +9,7 @@ import { ARMAS, STATS, TALLER, NIVEL_ARMA, NIVEL_STAT, MUNDOS, ZOMBIS, BOTIN, PR
 import { GRUPOS, PARTES, PANDILLA, PIEL, COLORES, revisar, alAzar, iguales } from '../../js/arte/personaje.js';
 import { icono, prepararIconos, TAMANO_ICONOS } from '../../js/arte/iconos.js';
 import { TRUCOS, ACCIONES, revisarTrucos } from './trucos.js';
+import { LOGROS } from './logros.js';
 
 // La hoja de estilo viaja con el juego: se espera para que nada aparezca sin formato.
 if (!document.getElementById('z-estilo')) {
@@ -43,7 +44,8 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
       <div class="z-jefe" id="zJefe" hidden><span id="zJefeNombre"></span><div><div id="zJefeVida"></div></div></div>
       <div class="aviso" id="zAviso" role="status"></div>
     </div>
-    <div class="panel" id="zPanel" hidden></div>`;
+    <div class="panel" id="zPanel" hidden></div>
+    <div class="z-logro" id="zLogro" role="status"></div>`;
   const $ = (id) => capa.querySelector('#' + id);
   const panel = $('zPanel');
   let aspecto = revisar(guardado.leer('aspecto')), apodo = String(guardado.leer('apodo', '') || '').slice(0, 12);
@@ -51,7 +53,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   let armario = (Array.isArray(guardado.leer('armario')) ? guardado.leer('armario') : []).slice(0, MAX_ARMARIO).map(revisar);
   // Con trucos se juega sobre una copia (`progresoTrucos`): el progreso y el récord de verdad quedan como estaban.
   const trucos = revisarTrucos(guardado.leer('trucos'));
-  const leerProgreso = (clave) => ({ v: 2, monedas: 0, taller: {}, armas: [], arma: 'nieve', niveles: {}, mundos: {}, mundo: 0, ...guardado.leer(clave) });
+  const leerProgreso = (clave) => ({ v: 2, monedas: 0, taller: {}, armas: [], arma: 'nieve', niveles: {}, mundos: {}, mundo: 0, logros: {}, ...guardado.leer(clave) });
   let progreso = leerProgreso('progreso');
   if (!(progreso.v >= 2)) { // antes había un solo mundo: quien ya lo venció conserva la victoria y abre el segundo
     const r = guardado.leer('record'); progreso.v = 2;
@@ -68,8 +70,29 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     if (trucos.modo) progreso.monedas = RICO;
   }
   validar();
+  if (!progreso.logros || typeof progreso.logros !== 'object') progreso.logros = {};
   const guardar = () => { if (trucos.modo) progreso.monedas = RICO; guardado.escribir(trucos.modo ? 'progresoTrucos' : 'progreso', progreso); };
   const bolsa = () => `<b class="z-bolsa">${icono('monedas')} ${trucos.modo ? '∞' : progreso.monedas}</b>`;
+
+  /* ---------- Logros ---------- */
+  const porAvisar = []; let avisando = 0, sinVer = 0, intacto = false, relojLogros = 0;
+  /** Da un logro y su premio, una sola vez. Con trucos no cuenta. */
+  function lograr(id, callado) {
+    if (trucos.modo || progreso.logros[id]) return;
+    const l = LOGROS[id]; progreso.logros[id] = 1; progreso.monedas += l.premio; sinVer++; guardar();
+    if (!callado) { porAvisar.push(l); if (!avisando) anunciar(); }
+  }
+  function anunciar() {
+    const l = porAvisar.shift(), e = $('zLogro');
+    if (!l) { avisando = 0; e.classList.remove('ver'); return; }
+    e.innerHTML = `<span class="z-icono">${icono(l.icono)}</span><span><small>¡Logro!</small><b>${l.nombre}</b></span><b>${icono('monedas')} +${l.premio}</b>`;
+    e.classList.add('ver'); acorde([784, 988, 1175]); avisando = setTimeout(anunciar, 2800);
+  }
+  function mirarLogros() { if (s && !trucos.modo) for (const id in LOGROS) if (!progreso.logros[id] && LOGROS[id].listo?.(s)) lograr(id); }
+  const tallerLleno = () => Object.entries(TALLER).some(([id, t]) => (progreso.taller[id] || 0) >= t.max);
+  // lo conseguido antes de que existieran los logros también cuenta
+  MUNDOS.forEach((m, i) => { if (!trucos.modo && logro(i).victorias > 0) lograr(m.id, true); });
+  if (!trucos.modo && tallerLleno()) lograr('taller', true);
 
   let mirando = progreso.mundo; // mundo que se ve en la portada; puede estar cerrado
   let dibujo, s = null, pausado = false, finPendiente = 0, victoriaPendiente = 0, relojAviso = 0, cobradas = 0, recordAntes = null, logroAntes = null, guardadoHasta = 0;
@@ -120,6 +143,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     s.paso(dt);
     for (const e of s.tomarEventos()) { dibujo.evento(e); suceso(e); }
     marcador();
+    if ((relojLogros -= dt) <= 0) { relojLogros = 0.5; mirarLogros(); }
     if (s.tiempo - guardadoHasta > 20) asentar();
     if (s.opciones && !s.fin) return mostrarNivel();
     if (victoriaPendiente > 0 && (victoriaPendiente -= dt) <= 0 && !s.fin) mostrarVictoria();
@@ -153,6 +177,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   };
   function suceso(e) {
     const t = audio.tono;
+    if (e.t === 'jefe') intacto = !e.final && !s.victoria; else if (e.t === 'golpe') intacto = false; else if (e.t === 'premio' && intacto) { intacto = false; lograr('intacto'); }
     if (e.t === 'disparo') { if (DISPAROS[e.id]) t({ clave: e.id, pausa: 0.1, ...DISPAROS[e.id] }); }
     else if (e.t === 'muere') t({ clave: 'm', f1: 240, f2: 80, dura: 0.09, volumen: 0.04, pausa: 0.07 });
     else if (e.t === 'sarten') t({ clave: 's', f1: 950, f2: 700, dura: 0.07, volumen: 0.02, tipo: 'triangle', pausa: 0.12 });
@@ -177,7 +202,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   /** Guarda monedas y récord de lo jugado hasta ahora; se puede llamar las veces que haga falta. */
   function asentar() {
     if (!s) return;
-    guardadoHasta = s.tiempo;
+    guardadoHasta = s.tiempo; mirarLogros();
     if (s.monedas > cobradas) { progreso.monedas += s.monedas - cobradas; cobradas = s.monedas; guardar(); }
     progreso.mundos[MUNDOS[s.mundo].id] = { segundos: Math.max(logroAntes.segundos, Math.floor(s.tiempo)), victorias: logroAntes.victorias + (s.victoria ? 1 : 0) }; guardar();
     if (trucos.modo) return; // el récord es solo de partidas sin trucos
@@ -241,7 +266,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   const siguiente = () => (s.victoria && MUNDOS[s.mundo + 1] ? { zSiguiente: () => { progreso.mundo = s.mundo + 1; inicio(); } } : {});
   function nueva() {
     asentar();
-    recordAntes = guardado.leer('record'); logroAntes = { ...logro(progreso.mundo) }; cobradas = 0; guardadoHasta = 0; victoriaPendiente = 0;
+    recordAntes = guardado.leer('record'); logroAntes = { ...logro(progreso.mundo) }; cobradas = 0; guardadoHasta = 0; victoriaPendiente = 0; intacto = false; cuidarFluidez.partida();
     s = crearSimulacion(crearAzar(), { arma: progreso.arma, taller: progreso.taller, niveles: progreso.niveles, mundo: progreso.mundo, trucos: trucos.modo ? trucos : {}, vista: dibujo.vista });
     dibujo.usarMundo(progreso.mundo);
     dibujo.limpiar(); pausado = false;
@@ -290,7 +315,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     asentar(); s = null; pausado = false; dibujo.limpiar(); dibujo.olvidar();
     $('zJuego').hidden = true; zona = 'cuerpo'; mirando = progreso.mundo; dibujo.usarMundo(mirando);
     const d = ARMAS[progreso.arma];
-    lleno(`<div class="z-arriba"><button type="button" class="redondo" id="zSalir" aria-label="Volver al menú">✕</button><button type="button" class="z-llave ${trucos.modo ? 'si' : ''}" id="zTrucos">${trucos.modo ? 'Trucos activados' : 'Trucos'}</button>${bolsa()}</div>
+    lleno(`<div class="z-arriba"><button type="button" class="redondo" id="zSalir" aria-label="Volver al menú">✕</button><button type="button" class="z-llave ${trucos.modo ? 'si' : ''}" id="zTrucos">${trucos.modo ? 'Con trucos' : 'Trucos'}</button><button type="button" class="z-llave ${sinVer ? 'si' : ''}" id="zLogros" aria-label="Logros: ${cuantos()} de ${Object.keys(LOGROS).length}">🏆 ${cuantos()}/${Object.keys(LOGROS).length}</button>${bolsa()}</div>
       <h1 class="z-titulo"><b>Zombis</b><span>Último recreo</span></h1>
       <div class="z-escena"></div>
       <button type="button" class="z-nombre" id="zEditar">${apodo ? limpio(apodo) : 'Tu personaje'}<em>Personalizar</em></button>
@@ -299,7 +324,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
       <div class="z-armas" role="group" aria-label="Arma inicial">${Object.entries(ARMAS).map(([id, a]) => `<button type="button" data-arma="${id}" aria-label="${a.nombre}" aria-pressed="${id === progreso.arma}" class="${tiene(id) ? '' : 'cerrada'}">${icono(id)}<small>${tiene(id) ? '' : a.precio}</small></button>`).join('')}</div>
       <p class="z-detalle" id="zDetalle"><b>${d.nombre}.</b> ${d.texto}</p>
       <div class="z-dos"><button type="button" class="boton suave" id="zTaller">Taller</button><button type="button" class="boton z-jugar" id="zJugar">¡A jugar!</button></div></div>`,
-    { zSalir: salir, zEditar: () => editor(), zJugar: nueva, zTaller: taller, zTrucos: () => menuTrucos(inicio) }, 'portada');
+    { zSalir: salir, zEditar: () => editor(), zJugar: nueva, zTaller: taller, zLogros: verLogros, zTrucos: () => menuTrucos(inicio) }, 'portada');
     escena(); bucle.iniciar(); pintarMundo();
     $('zAntes').onclick = () => verMundo(-1); $('zDespues').onclick = () => verMundo(1);
     panel.querySelectorAll('[data-arma]').forEach((b) => {
@@ -333,6 +358,13 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     if (abierto(mirando)) { progreso.mundo = mirando; guardar(); }
     dibujo.usarMundo(mirando); pintarMundo();
   }
+  const cuantos = () => Object.keys(LOGROS).filter((id) => progreso.logros?.[id]).length;
+  function verLogros() {
+    sinVer = 0;
+    lleno(`<div class="z-arriba"><button type="button" class="redondo" id="zVolver" aria-label="Volver">←</button>${bolsa()}</div>
+      <h1>Logros</h1><p class="z-record">${trucos.modo ? 'Con trucos no se ganan logros.' : `Tienes ${cuantos()} de ${Object.keys(LOGROS).length}. Cada uno paga una vez.`}</p>
+      ${Object.entries(LOGROS).map(([id, l]) => { const si = progreso.logros?.[id]; return `<div class="z-fila z-hecho ${si ? 'si' : ''}" data-logro="${id}"><span class="z-icono">${icono(l.icono)}</span><span><b>${l.nombre}</b><span>${l.texto}</span></span><b>${si ? '🏆' : `${icono('monedas')} ${l.premio}`}</b></div>`; }).join('')}`, { zVolver: inicio });
+  }
   function taller() {
     const fila = ([id, t]) => {
       const n = progreso.taller[id] || 0, p = precioTaller(id, n), todo = n >= t.max;
@@ -355,7 +387,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     panel.querySelectorAll('[data-id]').forEach((b) => {
       b.onclick = () => {
         const id = b.dataset.id, n = progreso.taller[id] || 0, y = panel.scrollTop;
-        progreso.monedas -= precioTaller(id, n); progreso.taller[id] = n + 1; guardar(); acorde([523, 784]); taller(); panel.scrollTop = y;
+        progreso.monedas -= precioTaller(id, n); progreso.taller[id] = n + 1; guardar(); if (tallerLleno()) lograr('taller'); acorde([523, 784]); taller(); panel.scrollTop = y;
       };
     });
   }
@@ -456,6 +488,6 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     /** Solo para las pruebas. */
     get simulacion() { return s; },
     get dibujo() { return dibujo; },
-    destruir() { asentar(); s = null; bucle.detener(); clearTimeout(relojAviso); pantalla.destruir(); dibujo.soltar(); capa.innerHTML = ''; }
+    destruir() { asentar(); s = null; bucle.detener(); clearTimeout(relojAviso); clearTimeout(avisando); pantalla.destruir(); dibujo.soltar(); capa.innerHTML = ''; }
   };
 }

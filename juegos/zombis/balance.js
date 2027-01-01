@@ -35,7 +35,7 @@ export const ARMAS = {
   },
   calcetines: {
     nombre: 'Calcetines apestosos', texto: 'Una nube que daña y frena a los que se acercan.', precio: 80,
-    base: { dano: 3.2, cada: 0.45, area: 50 },
+    base: { dano: 4.2, cada: 0.45, area: 60 },
     niveles: [{ txt: 'Nube más grande', area: 10 }, { txt: 'Más daño', dano: 2 }, { txt: 'Nube más grande', area: 12 }, { txt: 'Mucho más daño', dano: 3 }],
     evo: { con: 'curitas', nombre: 'Arma biológica', txt: 'Nube enorme que también te cura', area: 24, dano: 5, cura: 0.12 }
   },
@@ -142,8 +142,8 @@ export const SIN_FIN = { jefeCada: 90, dureza: 1.35 }; // después de ganar
 
 export const BOTIN = {
   moneda: 0.035, sopa: 0.006, iman: 0.0018, // probabilidad por zombi
-  cura: 25, monedasPorMinuto: 4,
-  // por mundo se suma otra vez `porMundo` de la cantidad. primera: solo la primera vez que se vence al jefe de ese mundo.
+  cura: 25, monedasPorMinuto: 4, // por cada minuto jugado, se gane, se pierda o se termine antes
+  // vale para los premios, las monedas sueltas y las que da el tiempo: por mundo se suma otra vez `porMundo` de la cantidad. primera: solo la primera vez que se vence al jefe de ese mundo.
   mini: { monedas: 30, niveles: 2 }, jefe: { monedas: 120, niveles: 3 }, primera: 150, porMundo: 0.5,
   maximo: 150           // cosas en el suelo; de ahí en más la experiencia se junta en las que ya están
 };

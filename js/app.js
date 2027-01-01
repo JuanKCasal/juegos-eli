@@ -4,6 +4,7 @@ import { JUEGOS } from './juegos.js';
 import { crearGuardado } from './nucleo/guardado.js';
 import { crearEntrada } from './nucleo/entrada.js';
 import { crearAudio } from './nucleo/audio.js';
+import { CALIDADES } from './nucleo/fluidez.js';
 
 const app = document.getElementById('app');
 const ajustes = crearGuardado('app');
@@ -49,10 +50,12 @@ function menu() {
       <section class="ajustes">
         <label><input type="checkbox" data-op="sonido" ${opcion('sonido') ? 'checked' : ''}> Sonido</label>
         <label><input type="checkbox" data-op="vibracion" ${opcion('vibracion') ? 'checked' : ''}> Vibración</label>
+        <label>Calidad gráfica <select data-op="calidad">${Object.entries(CALIDADES).map(([k, n]) => `<option value="${k}" ${ajustes.leer('calidad', 'auto') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label><input type="checkbox" data-op="fps" ${ajustes.leer('fps', false) ? 'checked' : ''}> Mostrar cuadros por segundo</label>
       </section>
     </main>
     <footer>Versión ${APP_VERSION}</footer>`;
-  app.querySelectorAll('[data-op]').forEach((c) => { c.onchange = () => ajustes.escribir(c.dataset.op, c.checked); });
+  app.querySelectorAll('[data-op]').forEach((c) => { c.onchange = () => ajustes.escribir(c.dataset.op, c.type === 'checkbox' ? c.checked : c.value); });
   avisos();
 }
 
