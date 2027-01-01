@@ -21,6 +21,8 @@
 - **Premios:** el minijefe da 30 monedas y 2 mejoras; el jefe, 120 monedas y 3 mejoras, más 150 monedas la primera vez. Cada mundo suma la mitad de esas monedas. Se cobran al vencerlo, aunque la partida termine ahí.
 - **Subir de nivel:** la experiencia que sueltan los zombis da a elegir 1 de 3 mejoras, con 2 cambios de opciones por partida. Caben 4 armas y 4 estadísticas.
 - **Evolución:** un arma en nivel 5 evoluciona si se tiene su estadística pareja. La carta muestra la pareja.
+- **Combinaciones** **[Juan, 2027-01-01]** (los efectos, **[Propuesta]**): cada nivel de la estadística pareja potencia su arma desde el primero, también ya evolucionada (`par` en `ARMAS`). Además, toda estadística da un premio propio al llegar al nivel 5 (`premio` en `STATS`, números en `PREMIOS`).
+- **Camino a la evolución** **[Juan, 2027-01-01]**: en el marcador, cada arma lleva cinco marcas de nivel y el icono de su pareja, apagado mientras falte; con todo listo, brilla. La pausa lo explica en palabras.
 - **Entre partidas:** las monedas compran en el taller 13 mejoras del personaje y el nivel con que aparece cada arma (hasta 4), y desbloquean armas iniciales. Dentro de la partida pueden salir todas las armas, también con su nivel comprado.
 
 - **Monedas:** por jefes, sueltas y por tiempo (4 por minuto, se gane o se pierda). Las tres suben con el mundo (`BOTIN.porMundo`).
@@ -31,15 +33,26 @@
 - **Barra de vida** **[Juan, 2027-01-01]**: sobre la cabeza del personaje, siempre encima de la horda. Verde, amarilla desde la mitad y roja desde un cuarto; el tramo blanco muestra lo que se acaba de perder.
 - **Trucos** **[Juan, 2027-01-01]** (cuáles, **[Propuesta]**): botón en la portada y en la pausa. El modo trucos abre mundos y armas, da monedas infinitas y permite elegir nueve trucos; en la pausa hay además tres acciones inmediatas. Se juega sobre una copia del progreso, así que récord, monedas y taller de verdad no cambian. Encenderlo a mitad de partida guarda antes lo ganado; apagarlo, solo fuera de la partida.
 
-| Arma | Evoluciona con | Forma final |
-|---|---|---|
-| Tirachinas de chatarra | Soda triple azúcar | Lluvia de chatarra |
-| Escopeta de palomitas | Proteína vencida | Función de medianoche |
-| Sartén giratoria | Zapatillas turbo | Cocina infernal |
-| Calcetines apestosos | Curitas usadas | Arma biológica |
-| Cohete de refresco | Megáfono | Refresco nuclear |
-| Pizza bumerán | Panza llena | Familiar con todo |
-| Gato con láser | Moneda trucada | Gato del apocalipsis |
+| Arma | Pareja | Cada nivel de la pareja | Forma final |
+|---|---|---|---|
+| Tirachinas de chatarra | Soda triple azúcar | Las tuercas rebotan a otro zombi, con la mitad de daño | Lluvia de chatarra |
+| Escopeta de palomitas | Proteína vencida | +1 palomita | Función de medianoche |
+| Sartén giratoria | Zapatillas turbo | Gira más rápido, más lejos y crece | Cocina infernal |
+| Calcetines apestosos | Curitas usadas | La nube pega más y cura | Arma biológica |
+| Cohete de refresco | Megáfono | Explosión más grande y fuerte | Refresco nuclear |
+| Pizza bumerán | Panza llena | Más grande y fuerte | Familiar con todo |
+| Gato con láser | Moneda trucada | +1 salto del rayo | Gato del apocalipsis |
+
+| Estadística | Premio del nivel 5 |
+|---|---|
+| Proteína vencida | Reventón: 1 de cada 4 zombis que caen revienta y golpea a los de al lado (no encadena) |
+| Soda triple azúcar | Doble burbuja: 1 de cada 5 disparos sale doble (con la sartén, golpes) |
+| Panza llena | Coraza de grasa: bloquea un golpe cada 15 s |
+| Zapatillas turbo | Suelas ardientes: rastro de fuego al correr |
+| Imán de nevera | Tirón: cada 15 s atrae todo lo que se ve |
+| Megáfono | Grito: cada 7 s empuja a los que rodean |
+| Moneda trucada | Golpe triple: los golpes dobles pasan a triples |
+| Curitas usadas | Vendaje de emergencia: con menos de 30 % de vida recupera 35 %, cada 45 s |
 
 **Enemigos:** vecinos, corredores, gordos, escupidores, estampidas de gallinas y cercos. Desde el segundo mundo, blindados (aguantan y casi no retroceden) y zombis bomba (al caer dejan una explosión con aviso).
 
@@ -68,7 +81,9 @@ Los que dibujan figuras, objetos y mundos están en `js/arte/` y los comparten o
 - **Guardado** (`je:zombis:`): `aspecto`, `apodo`, `armario` (personajes guardados), `progreso` (monedas, taller, armas, `niveles` de armas, `mundo` elegido y `mundos` con récord y victorias; `v: 2`. Quien ya había ganado en la v0.4.0 empieza con el segundo mundo abierto), `fluidez` (nivel de calidad), `record`, `trucos` (cuáles están encendidos) y `progresoTrucos` (la copia con que se juega en modo trucos; se rehace al encenderlo). `progreso.logros` guarda los conseguidos; si falta, empieza vacío. `progreso.pesadilla` dice si está elegido ese modo, y cada mundo guarda `pesadilla` (victorias) y `segundosPesadilla` (récord); si faltan, empiezan en cero. El aspecto lleva `v: 2`; `revisar` adapta los de la versión 2D.
 
 ## Balance
-`node pruebas/zombis.mjs [partidas] [filtro]`. Meta: que cada mundo se sienta tan difícil como el primero para quien llega con el taller esperado, y que volver con más mejoras se note. Medido en v0.9.0 con el jugador «normal»:
+`node pruebas/zombis.mjs [partidas] [filtro]`. Meta: que cada mundo se sienta tan difícil como el primero para quien llega con el taller esperado, y que volver con más mejoras se note. **v0.11.0:** las combinaciones subían las victorias del mundo 1 de 38 % a 69 %. Para conservar la dificultad que le gusta a Eli, la vida de la horda crece más con los minutos (`vidaPorMinuto`), y subieron la del mundo 2 y las de pesadilla. Medido con 120 partidas, jugador «normal»: mundos 1 a 5, 37 / 46 / 36 / 48 / 48 % (antes 38 / 46 / 39 / 50 / 47); pesadilla, 59 / 54 / 56 / 42 / 70 % (antes 56 / 55 / 55 / 38 / 63). El «principiante» gana más que antes en el mundo 1: 49 % frente a 28 %. Arma inicial: cohete 68 % (antes 54), sartén 44 % (antes 48). Las tablas que siguen son anteriores.
+
+Medido en v0.9.0 con el jugador «normal»:
 
 | Mundo | Gana | Monedas por partida (media) |
 |---|---|---|
