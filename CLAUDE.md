@@ -22,7 +22,7 @@ Misma base que `formularios-merex`, que ya funciona en los teléfonos:
 
 - Sitio **estático**, sin compilación: HTML + CSS + JavaScript con módulos ES, publicado con GitHub Pages desde `main` /.
 - **Una sola app instalable con menú de juegos.** Se instala una vez; los juegos nuevos llegan con la actualización. Cada juego vive en su carpeta y se carga al abrirlo.
-- Los dos juegos dibujan en **3D con WebGL** («Zombis» desde la v0.4.0 **[Juan, 2026-12-31]**, «Carriles» desde la versión 3D **[Juan, 2027-01-01]**), con three.js en `js/lib/three.min.js` (única dependencia, licencia en `CREDITOS.md`). Las figuras se modelan por código: no hay archivos de modelos ni texturas.
+- Los juegos dibujan en **3D con WebGL** («Zombis» desde la v0.4.0 **[Juan, 2026-12-31]**, «Carriles» desde la versión 3D **[Juan, 2027-01-01]**), con three.js en `js/lib/three.min.js` (única dependencia, licencia en `CREDITOS.md`). Las figuras se modelan por código: no hay archivos de modelos ni texturas.
 - **Lo que se ve es compartido:** personajes, zombis, jefes, objetos, adornos y aspecto de los mundos viven en `js/arte/` y los usan todos los juegos. Un cambio ahí se ve en todos: probar todos.
 - Rutas con `#`: `#/` (menú), `#/j/<juego>`, `#/ajustes`.
 
@@ -49,11 +49,14 @@ js/nucleo/                  lo que comparten los juegos:
   fluidez.js                baja la calidad 3D si el teléfono no alcanza
 juegos/zombis/              juego principal; ver su DISENO.md (reglas, estilo y archivos)
 juegos/carriles/            ver su DISENO.md (reglas, mundos y archivos)
+juegos/refugio/             ver su DISENO.md (reglas, ritmo y archivos)
 pruebas/balance.mjs         partidas simuladas con distintos estilos de juego
 pruebas/zombis.mjs          partidas simuladas de «zombis»
 pruebas/navegador.cjs       prueba en Chromium: la app y «carriles»
 pruebas/navegador-zombis.cjs  prueba en Chromium de «zombis»
 pruebas/navegador-trucos.cjs  prueba en Chromium de los trucos de «zombis»
+pruebas/refugio.mjs         bases completas simuladas de «El refugio»
+pruebas/navegador-refugio.cjs  prueba en Chromium de «El refugio»
 pruebas/servidor.cjs        servidor local que usan todas
 ```
 
@@ -66,6 +69,9 @@ Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juego
 
 ## Juego 1: carriles [nombre por definir]
 Puente de tres carriles: armas, zombis y amigos. Diseño en `juegos/carriles/DISENO.md`. **[Juan, 2027-01-01]** En 3D y con los mismos recursos que «Zombis»; reemplaza el pedido anterior de dejar el prototipo como estaba.
+
+## Juego 3: El refugio [nombre provisional]
+Mejorar una base: recoger, vender, construir y defender, en vista diagonal **[Juan, 2027-01-01]**. Diseño en `juegos/refugio/DISENO.md`.
 
 ## Reglas al cambiar código
 - **Versión:** en cada cambio publicable, subir `VERSION` en `sw.js` **y** `APP_VERSION` en `js/config.js`. Si no, los teléfonos siguen con la versión guardada.
@@ -85,6 +91,7 @@ Puente de tres carriles: armas, zombis y amigos. Diseño en `juegos/carriles/DIS
 - Local: `py -m http.server 8000` en la carpeta y abrir http://localhost:8000 (los módulos no funcionan con `file://`).
 - Balance: `node pruebas/balance.mjs`. Meta: partidas de 2 a 4 minutos para quien ya juega bien. Los jugadores simulados apuntan mejor que una persona.
 - Zombis: `node pruebas/zombis.mjs [partidas] [filtro]` y `node pruebas/navegador-zombis.cjs [carpeta-para-capturas]`; trucos: `node pruebas/navegador-trucos.cjs`. Se pueden correr a la vez.
+- El refugio: `node pruebas/refugio.mjs [bases] [atento|tranquilo]` y `node pruebas/navegador-refugio.cjs [carpeta-para-capturas]`.
 - Navegador: `node pruebas/navegador.cjs [carpeta-para-capturas]` (requiere Playwright). Cubre uso sin conexión, pausa, récord, actualización y que no se toquen datos de otras apps.
 - La prueba que vale es en el teléfono: instalar, jugar en modo avión y comprobar que un cambio de versión llega.
 

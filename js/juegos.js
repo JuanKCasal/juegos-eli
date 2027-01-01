@@ -15,5 +15,13 @@ export const JUEGOS = [
     descripcion: 'Defiende el puente con tu personaje: consigue armas, suma amigos y cruza cinco mundos.',
     icono: '🌉',
     cargar: () => import('../juegos/carriles/juego.js')
+  },
+  {
+    id: 'refugio',
+    nombre: 'El refugio',
+    descripcion: 'Junta, cocina y vende para levantar tu base. Suma ayudantes, abre zonas y frena a los zombis.',
+    icono: '🏕️',
+    record: (r) => `base ${Number(r.base)} · ${Number(r.parte)} %`,
+    cargar: () => import('../juegos/refugio/juego.js')
   }
 ];

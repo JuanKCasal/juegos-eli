@@ -1,0 +1,36 @@
+/* Mismo aspecto que «Zombis» y «Carriles». */
+#capa { --r-vidrio: rgba(24,14,34,.74); --r-texto: #fff6ea; --r-suave: #d9c6df; color: var(--r-texto); }
+#rJuego { position: absolute; inset: 0; }
+#rJuego .z-ico, #rPanel .z-ico { display: inline-block; flex: none; background: var(--z-iconos) 0 0 / var(--z-cuadros) no-repeat; }
+.r-golpe { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 80% 70% at 50% 50%, transparent 45%, rgba(255,30,50,.72)); }
+.r-palanca { position: absolute; left: -52px; top: -52px; width: 104px; height: 104px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.5); background: rgba(20,10,30,.18); }
+.r-palanca i { position: absolute; inset: 31px; border-radius: 50%; background: rgba(255,255,255,.78); }
+#rJuego .marcador { position: relative; } #rJuego .marcador > div, #rJuego .redondo, #rPanel .redondo { background: var(--r-vidrio); border: 1.5px solid rgba(255,255,255,.14); }
+#rJuego .marcador > div { border-radius: 16px; font-weight: 700; }
+.r-dinero { display: flex; align-items: center; gap: 8px; } .r-dinero b { font-size: 1.5rem !important; font-weight: 900; font-variant-numeric: tabular-nums; }
+.r-billete { width: 32px; height: 21px; border-radius: 4px; background: radial-gradient(circle, #d7ffd0 0 5px, transparent 5.5px), linear-gradient(#5fce73, #37a052); border: 2px solid #c9ffcf; transform: rotate(-9deg); }
+.r-avance { min-width: 112px; } .r-avance > div { height: 9px; margin: 5px 0 3px; border-radius: 6px; background: rgba(255,255,255,.18); overflow: hidden; } .r-avance i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #35dff2, #7dffb0); transition: width .4s; }
+.r-horda { position: relative; width: max-content; margin: 10px auto 0; padding: 7px 16px; border-radius: 14px; background: var(--r-vidrio); font-weight: 800; } .r-horda.ya { background: #b3213a; }
+#rAviso { top: 22%; font-size: 1.7rem; padding: 0 16px; text-shadow: 0 3px 10px #1c0a22, 0 0 3px #1c0a22; }
+.r-pie { position: absolute; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+#rGuia { margin-right: auto; padding: 9px 14px; border-radius: 14px; background: var(--r-vidrio); font-weight: 700; line-height: 1.25; }
+.r-mejoras { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 76px; padding: 7px 10px 8px; border: 0; border-radius: 18px; background: linear-gradient(#ffd75a, #ffae2b); color: #35190a; font: 800 .88rem system-ui, sans-serif; box-shadow: 0 4px 0 #b8641a; }
+.r-mejoras .z-ico { width: 38px; height: 38px; } .r-mejoras em { position: absolute; top: -7px; right: -5px; width: 24px; height: 24px; border-radius: 50%; background: #e2304a; color: #fff; font: 900 1rem/24px system-ui, sans-serif; }
+
+#rPanel { color: var(--r-texto); background: rgba(18,8,28,.66); }
+#rPanel .tarjeta { background: #291a35; color: var(--r-texto); border: 1.5px solid rgba(255,255,255,.12); border-radius: 26px; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+#rPanel h2 { font-size: 1.6rem; font-weight: 900; line-height: 1.15; } #rPanel .grande { color: #ffd75a; font-size: 1.5rem; } #rPanel p { line-height: 1.4; }
+#rPanel .boton { border-radius: 17px; background: linear-gradient(#ffd75a, #ffae2b); color: #35190a; font-weight: 800; box-shadow: 0 4px 0 #b8641a; }
+#rPanel .boton.suave { background: #57406b; color: var(--r-texto); box-shadow: 0 4px 0 #39264a; } #rPanel .boton:disabled { opacity: .42; }
+#rPanel .boton:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #39264a; }
+#rPanel button:focus-visible, #rJuego button:focus-visible { outline: 3px solid #7fe8ff; outline-offset: 2px; }
+#rPanel.r-ancho { padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); } #rPanel.r-ancho .tarjeta { width: min(100%, 440px); max-height: 100%; display: flex; flex-direction: column; padding: 16px; overflow: hidden; }
+.r-titulo { display: flex; align-items: center; justify-content: space-between; } .r-lista { overflow-y: auto; margin-top: 8px; touch-action: pan-y; }
+.r-fila { display: flex; align-items: center; gap: 11px; padding: 9px 6px; text-align: left; border-top: 1px solid rgba(255,255,255,.1); } .r-fila .z-ico { width: 44px; height: 44px; } .r-fila > span { flex: 1; min-width: 0; line-height: 1.25; } .r-fila b, .r-fila small { display: block; } .r-fila small { color: var(--r-suave); font-size: .85rem; } .r-fila span i { font-style: normal; font-size: .72rem; letter-spacing: 2px; color: #ffd75a; }
+#rPanel .r-fila .boton { width: 82px; min-height: 46px; padding: 6px; margin: 0; flex: none; font-size: 1rem; }
+
+#rPanel.r-portada { display: block; padding: 0; background: linear-gradient(rgba(24,10,34,.55), transparent 30%, transparent 58%, rgba(24,10,34,.85) 78%, rgba(24,10,34,.95)); }
+#rPanel.r-portada .tarjeta { width: 100%; height: 100%; display: flex; flex-direction: column; background: none; border: 0; border-radius: 0; box-shadow: none; padding: calc(12px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); }
+.r-portada h1 { margin: 2px 0 0; font-size: clamp(2.6rem, 14vw, 3.9rem); font-weight: 900; letter-spacing: -.035em; line-height: 1; text-shadow: 0 3px 16px rgba(40,8,44,.65); }
+.r-portada h1 span { display: block; width: max-content; margin: 10px auto 0; padding: 6px 15px 7px; border-radius: 16px; background: var(--r-vidrio); font-size: 1.15rem; font-weight: 800; letter-spacing: 0; color: #ffe08a; text-shadow: none; }
+.r-abajo { margin-top: auto; } #rJugar { min-height: 62px; font-size: 1.35rem; }
