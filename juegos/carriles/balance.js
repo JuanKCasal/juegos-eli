@@ -14,7 +14,7 @@ export const HEROE = {
 export const COMPANEROS = {
   inicio: 0,
   maximo: 12,
-  dano: 0.4,            // parte del daño del arma que hace cada uno
+  dano: 0.32,            // parte del daño del arma que hace cada uno
   cadencia: 0.6         // parte de la cadencia del arma
 };
 
@@ -33,6 +33,7 @@ export const DISPARO = { velocidad: 85, alcance: 80, radio: 0.12 };
 export const ENEMIGOS = {
   comun:     { vida: 3,   velocidad: 13,  radio: 0.17, golpe: 1, puntos: 10 },
   blindado:  { vida: 8,   velocidad: 10,  radio: 0.19, golpe: 1, puntos: 20 },
+  corredor:  { vida: 3,   velocidad: 21,  radio: 0.17, golpe: 1, puntos: 25, zigzag: 0.3 }, // zigzag: cuánto se mueve a los lados
   gordo:     { vida: 18,  velocidad: 7.5, radio: 0.26, golpe: 2, puntos: 40 },
   bola:      { vida: 90,  velocidad: 7,   radio: 0.42, golpe: 3, puntos: 150 },
   jefe:      { vida: 195, velocidad: 5.2, radio: 0.48, golpe: 6, puntos: 500 }
@@ -40,20 +41,35 @@ export const ENEMIGOS = {
 
 export const OLEADAS = {
   duracion: 12,         // segundos entre oleadas
-  crecimiento: 1.3,     // la vida de los enemigos se multiplica por esto en cada oleada
-  cantidad: 6,          // enemigos de la primera
-  cantidadMas: 1.5,     // enemigos que se agregan en cada una
-  cantidadMaxima: 24,
+  crecimiento: 1.22,     // la vida de los enemigos se multiplica por esto en cada oleada
+  cantidad: 5.5,          // enemigos de la primera
+  cantidadMas: 1.4,     // enemigos que se agregan en cada una
+  cantidadMaxima: 40,
+  corredoresDesde: 3,   // oleada en que aparecen los corredores
+  jefeLlama: 3.2,       // segundos entre los corredores que llama el jefe
   bolaCada: 3,
-  jefeCada: 5,
-  acelera: 0.02         // velocidad extra por oleada
+  jefeCada: 4,
+  acelera: 0.04         // velocidad extra por oleada
+};
+
+// Lo que cae del cielo sobre el carril del héroe; un círculo rojo avisa. Se esquiva cambiando de lugar.
+export const PELIGRO = {
+  desde: 3,             // primera oleada con caídas
+  cada: 6.4,              // segundos entre caídas al empezar
+  cadaMenos: 0.37,      // segundos que se acortan en cada oleada
+  cadaMinimo: 2.5,
+  aviso: 1.3,          // segundos para apartarse
+  radio: 0.46,
+  golpe: 1,             // compañeros que caen
+  golpeMasCada: 6,      // cada cuántas oleadas cae uno más
+  dobleDesde: 8         // desde esta oleada cae otra al mismo tiempo en un lugar al azar
 };
 
 export const COFRES = {
   velocidad: 9,
   radio: 0.36,
-  arma:       { vida: 9, crecimiento: 1.35, cada: 9, primera: 3 },
-  companeros: { vida: 7, crecimiento: 1.35, cada: 7.5, primera: 6, dobleDesde: 4 }
+  arma:       { vida: 9, crecimiento: 1.25, cada: 13, primera: 3 },
+  companeros: { vida: 6, crecimiento: 1.28, cada: 11, primera: 6, dobleDesde: 7 }
 };
 
 // Al irse el jefe, el puente entra al mundo siguiente; tras el último vuelve el primero. Mismo orden que `TEMAS` (js/arte/mundos.js).

@@ -92,6 +92,8 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     if (e.t === 'arma') avisar(e.extra ? '¡Más daño!' : `¡${e.nombre}!`);
     else if (e.t === 'companero') avisar(e.n > 1 ? `¡+${e.n} amigos!` : e.n ? '¡Nuevo amigo!' : '¡Vida!');
     if (e.t === 'disparo') t({ clave: 'd', f1: 620, f2: 260, dura: 0.05, volumen: 0.022, tipo: 'triangle', pausa: 0.1 });
+    else if (e.t === 'aviso') t({ clave: 'a', f1: 900, f2: 380, dura: 0.5, volumen: 0.045, tipo: 'sine' });
+    else if (e.t === 'cae') t({ clave: 'c', f1: 150, f2: 45, dura: 0.3, volumen: 0.12, tipo: 'sawtooth' });
     else if (e.t === 'muere') e.tipo === 'jefe' || e.tipo === 'bola'
       ? t({ f1: 220, f2: 40, dura: 0.5, volumen: 0.16, tipo: 'sawtooth' })
       : t({ clave: 'm', f1: 330, f2: 110, dura: 0.09, volumen: 0.05, pausa: 0.06 });

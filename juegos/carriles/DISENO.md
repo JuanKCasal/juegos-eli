@@ -20,7 +20,8 @@ La foto tiene dos puertas y un camino ancho; los tres carriles son la versión d
 - **Puertas:** traen un arma o amigos y un número. Se rompen a disparos y, al llegar a cero, el premio se recoge solo. Si pasan de largo, se pierden.
 - **Amigos:** corren con el héroe, disparan y hacen de vida. Si un zombi cruza la línea, cae uno o más; sin amigos, el héroe pierde uno de sus tres corazones. Con el grupo lleno (12), la puerta trae una sopa que cura un corazón.
 - **Personaje y amigos:** el héroe es el personaje creado en «Zombis», con su mascota. Los amigos son los personajes guardados en «Mis personajes» y, después, la Pandilla. Solo se leen.
-- **Oleadas:** cada 12 segundos. Cada 3, una bola gigante que empuja el minijefe del mundo; cada 5, el jefe.
+- **Oleadas:** cada 12 segundos. Cada 3, una bola gigante que empuja el minijefe del mundo; cada 4, el jefe, que llama corredores.
+- **Caídas:** desde la oleada 3 cae algo del cielo sobre el héroe. Un círculo rojo avisa 1,3 segundos antes; quien no se aparta pierde un amigo (más adelante, dos o tres).
 - **Mundos:** cuando el jefe cae (o cruza la línea) el puente entra al mundo siguiente; tras el quinto vuelve el primero. Solo cambia el aspecto: la dificultad la ponen las oleadas.
 - **Partidas** de 2 a 4 minutos, con reintento inmediato y récord guardado (`je:carriles:record`).
 
@@ -40,7 +41,15 @@ Después de la última, cada puerta azul suma 12 % de daño.
 - `juego.js`: paneles, sonido y guardado. `estilo.css`: su hoja de estilo.
 
 ## Balance
-`node pruebas/balance.mjs`. Son los mismos números del prototipo, comprobado con las mismas semillas: principiante 227 s, normal 248 s y experto 255 s de mediana. Los jugadores simulados apuntan mejor que una persona.
+**[Juan, 2027-01-01]** «Carriles está muy fácil» (sobre la v0.6.0). Medido: un jugador normal no recibía golpes entre las oleadas 2 y 15. Desde la v0.7.1:
+- armas y amigos llegan más espaciados y los amigos disparan menos fuerte;
+- corredores en zigzag desde la oleada 3; el jefe llama más;
+- cosas que caen del cielo sobre el héroe desde la oleada 3, con aviso. Presionan aunque el arma sea buena, porque hay que esquivarlas;
+- jefe cada 4 oleadas en vez de 5.
+
+`node pruebas/balance.mjs [partidas]` muestra la duración y, por oleada, qué tan cerca llega la horda y cuántos golpes se reciben. Los jugadores simulados tardan en reaccionar y apuntan con error. Medianas: principiante 59 s, normal 187 s y experto 190 s, con golpes desde la oleada 3 o 4. Meta: 2 a 4 minutos para quien ya juega bien.
+
+Si hay que ajustar: más presión a mitad de partida, `PELIGRO`; comienzo más duro o suave, vida y frecuencia de `COFRES`; final, `OLEADAS.crecimiento`.
 
 ## Fluidez
 Los zombis, jefes, adornos y muros de cada mundo se preparan de a poco durante el anterior, y se sueltan los que ya quedaron atrás. Una partida llena son unas 60 órdenes de dibujo. Baja de calidad sola, igual que «Zombis», y parte del nivel que ese juego ya eligió. **Falta medirlo en un teléfono real.**
