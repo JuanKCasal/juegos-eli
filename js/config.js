@@ -1,2 +1,2 @@
 // Al publicar cambios, sube APP_VERSION y también VERSION en sw.js.
-export const APP_VERSION = '0.7.1';
+export const APP_VERSION = '0.8.0';

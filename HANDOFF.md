@@ -3,6 +3,7 @@
 Última actualización: 2027-01-01
 
 ## Punto de partida exacto
+- **v0.8.0: tercer juego, «El refugio»** (mejorar una base; `juegos/refugio/DISENO.md`). Publicada el 2027-01-01 porque Juan pidió publicarla al terminarla. Después pidió auditar los tres juegos y ejecutar un plan de mejoras: es lo siguiente, en una sesión nueva. Falta: fluidez en un teléfono real, opinión de Juan y Eli sobre el ritmo (la base 1 toma unos 47 minutos a un jugador simulado) y confirmar el nombre.
 - **v0.7.0: barra de vida sobre el personaje y menú de trucos** en «Zombis», publicada desde `main` el 2027-01-01 con el visto bueno de Juan (PR 6). Los trucos usan una copia del progreso (`progresoTrucos`) y no tocan el récord. Detalle en `juegos/zombis/DISENO.md`.
 - **«Carriles» en 3D** con los mismos recursos que «Zombis» (detalle en `juegos/carriles/DISENO.md`). Publicado en la v0.6.0, desde `main`, el 2027-01-01 con el visto bueno de Juan (PR 5).
 - Los modelos, materiales y mundos pasaron de `juegos/zombis/` a `js/arte/`, para compartirlos entre juegos.
@@ -10,7 +11,7 @@
 - El guardado de «Zombis» no cambia: «Carriles» solo lee el personaje.
 - «Zombis»: cinco mundos, jefes y taller ampliado, publicado en la v0.5.0.
 - Probado en Chromium sin tarjeta gráfica y con partidas simuladas. **Falta un teléfono real**, sobre todo la fluidez.
-- **Lo siguiente:** ajustar «Carriles» según lo que digan Juan y Eli, y empezar el tercer juego que pidió Juan (mejorar una base), con los recursos de `js/arte/`.
+- **Lo siguiente:** ajustar «Carriles» según lo que digan Juan y Eli y «El refugio» según lo que digan Juan y Eli.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -26,6 +27,7 @@
 - La 3D reemplaza a la 2D.
 - 2027-01-01: mundos que se abren en orden, minijefe y jefe en cada uno, más mejoras permanentes. Los peinados y el gorro inspirados en la serie son diseños propios.
 - 2027-01-01: «Carriles» también en 3D y con los mismos recursos que «Zombis».
+- 2027-01-01: tercer juego, de mejorar una base, con la misma temática y recursos.
 
 ### Abiertas
 | # | Pregunta | Mientras tanto |
@@ -55,7 +57,7 @@ Revisado en GitHub el 2026-12-31:
 
 ## Próxima sesión
 - **Ajustes de «Carriles» y «Zombis»: Opus.** Es corregir lo que digan Juan y Eli y mover números.
-- **Tercer juego (mejorar una base): Opus también.** La referencia y los recursos ya están; si al definir su economía quedan dudas de fondo, hacer solo ese diseño con Fable y programarlo con Opus.
+- **Ajustes de «El refugio»: Opus.** Ya está programado y probado; queda mover números de `balance.js` y corregir lo que se vea en el teléfono.
 - Fluidez: pasar a Fable solo si va lento en el teléfono incluso con la calidad mínima y resiste varios intentos.
 
 ## Historial
@@ -68,3 +70,4 @@ Revisado en GitHub el 2026-12-31:
 - **2027-01-01, v0.6.0:** «Carriles» en 3D; recursos compartidos en `js/arte/`.
 - **2027-01-01, v0.7.0:** barra de vida visible y menú de trucos en «Zombis».
 - **2027-01-01, v0.7.1:** «Carriles» más difícil.
+- **2027-01-01, v0.8.0:** tercer juego, «El refugio».
