@@ -8,6 +8,9 @@ export const LOGROS = {
   ...Object.fromEntries(MUNDOS.map((m, i) => [m.id, {
     nombre: nombreJefe(m).replace(/^(El|La) /, ''), texto: `Vence ${/^El /.test(nombreJefe(m)) ? 'al ' + nombreJefe(m).slice(3) : 'a ' + nombreJefe(m)}`, icono: 'zombi', premio: 40 + i * 30, listo: (s) => s.victoria && s.mundo === i
   }])),
+  ...Object.fromEntries(MUNDOS.map((m, i) => ['p_' + m.id, {
+    nombre: `Pesadilla: ${m.nombre}`, texto: 'Supera este mundo en modo pesadilla', icono: 'zombi', premio: 80 + i * 40, listo: (s) => s.pesadilla && s.victoria && s.mundo === i
+  }])),
   evo: { nombre: 'Mutación', texto: 'Evoluciona un arma', icono: 'nieve', premio: 30, listo: (s) => evos(s) >= 1 },
   evos: { nombre: 'Laboratorio propio', texto: 'Evoluciona tres armas en una partida', icono: 'refresco', premio: 100, listo: (s) => evos(s) >= 3 },
   diez: { nombre: 'Recreo eterno', texto: 'Aguanta 10 minutos', icono: 't_velocidad', premio: 120, listo: (s) => s.tiempo >= 600 },

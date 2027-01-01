@@ -3,27 +3,29 @@
 Última actualización: 2027-01-01
 
 ## Punto de partida exacto
-**v0.9.0: ciclo 1 de mejoras de los tres juegos**, ejecutado el 2027-01-01. Juan pidió dos ciclos de auditoría, plan, mejoras y publicación, de forma autónoma. **Sigue el ciclo 2**, que empieza con una auditoría nueva.
+**v0.10.0: ciclo 2 de mejoras de los tres juegos**, ejecutado el 2027-01-01. Con esto terminan los dos ciclos de auditoría, plan, mejoras y publicación que pidió Juan. **Lo que sigue depende de lo que digan Juan y Eli al jugar.**
 
 ### Qué cambió
-- **App:** calidad gráfica elegible (Automática, Alta, Media, Baja), y la automática ahora también sube; contador opcional de cuadros por segundo; limitador de sonido.
-- **Zombis:** los modelos pendientes se preparan también durante la partida; calcetines mejorados; las monedas suben con el mundo; el bono por minuto se paga también al ganar; 12 logros.
-- **Carriles:** curva en vez de pared (detalle en su `DISENO.md`); final con más datos.
-- **El refugio:** bases más cortas; portón en riesgo en todas; premio por resistir; ventas mientras la app está cerrada. Corregido un fallo de la v0.8.0: un mordisco podía empujar al héroe al otro lado de la cerca y dejarlo encerrado afuera.
+- **App:** música propia en los tres juegos, con interruptor «Música» en el menú; la pantalla no se apaga mientras hay un juego abierto.
+- **Carriles:** la primera puerta de armas llega antes que los zombis; puertas de elección al entrar a cada mundo; consejo al perder pronto; cuenta de 3 al volver de la pausa.
+- **Zombis:** modo pesadilla en cada mundo ya vencido, con cinco logros nuevos; cuenta de 3 al volver de la pausa.
+- **El refugio:** pedidos especiales, que premian jugar atento.
+
+Los números medidos están en el `DISENO.md` de cada juego. El progreso guardado se conserva: los campos nuevos tienen valor por defecto.
 
 ### Lo que no se logró o queda dudoso
-- **Nada de esto se probó en un teléfono real:** ni la fluidez, ni el limitador de sonido, ni el tacto.
-- **Carriles:** la mediana del principiante (100 s) cumple la meta, pero cerca de la mitad sigue cayendo en las oleadas 4 y 5, hacia los 40 a 60 s.
-- **El refugio:** con la semilla por defecto se cumplen todas las metas; con otras, el portón de las bases 3 a 5 a veces pasa del 35 % de roturas (hasta 50 % en la base 4).
-- **El refugio:** la auditoría decía que las hordas no daban nada, pero ya daban cerca del 25 % de lo ganado. Siguiendo el plan se bajó a 7-10 %. Si Juan o Eli sienten que dan poco, subir `HORDA.premio`.
-- **El refugio:** jugar atento o distraído sigue dando casi lo mismo (hallazgo R3); no estaba en el plan.
-- **Zombis:** la mediana de monedas entre los mundos 4 y 5 no siempre sube, porque se gana cerca de la mitad de las veces; la media sí sube de un mundo al siguiente.
+- **Ninguna persona ha oído la música.** Solo se midió que no tenga chasquidos, que el volumen sea bajo y que calle en pausa. Si cansa, se apaga con «Música» en el menú; para que venga apagada, cambiar su valor por defecto en `js/app.js`.
+- **Nada se probó en un teléfono real:** fluidez, sonido, tacto y pantalla encendida.
+- **El refugio:** los pedidos pagan cinco veces y no tres, como decía el plan, porque con tres no se notaba la ventaja. En una de cuatro semillas dan 24 % (base 4) y 27 % (base 5) de lo ganado, sobre la meta de 20 %. Una base 4 duró 19,9 min, apenas bajo los 20. El portón del jugador «tranquilo» llega a 38 % de roturas.
+- **Carriles:** el principiante ya no cae pronto, pero ahora casi todas sus partidas terminan entre 105 y 125 s, porque alcanza a elegir un solo premio.
+- **Zombis:** los porcentajes de pesadilla salen de 40 partidas por mundo; pueden moverse unos 15 puntos.
 
-### Para la auditoría del ciclo 2
-- Pedir a Juan que active «Mostrar cuadros por segundo» y diga qué número y qué calidad ve en cada juego con la pantalla llena. Con eso se decide si hay que recortar triángulos en la horda de «Zombis» (hasta unos 600.000 por cuadro, estimado).
-- Opinión de Juan y Eli sobre la dificultad nueva de «Carriles» y el ritmo de «El refugio».
-- Por valorar: música y puertas con elección en «Carriles» (cambia reglas de Juan: proponerlo antes).
-- La copia de `C:\dev\juegos-eli` quedó en la v0.8.0; se actualiza al final del ciclo 2.
+### Qué pedirle a Juan
+1. En el teléfono de Eli, activar «Mostrar cuadros por segundo» y decir qué número y qué calidad ve en cada juego con la pantalla llena. Con eso se decide si hay que recortar triángulos en la horda de «Zombis».
+2. Opinión sobre la música, las puertas de elección, el modo pesadilla y «El refugio».
+
+### Copia de la PC
+`C:\dev\juegos-eli` quedó en la v0.8.0. Para ponerla al día basta `git pull` en esa carpeta.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -44,6 +46,7 @@
 ### Abiertas
 | # | Pregunta | Mientras tanto |
 |---|---|---|
+| 0 | ¿Se quedan las puertas de elección de «Carriles», el modo pesadilla, los pedidos especiales y la música? | Publicados como propuesta; cada uno se puede quitar por separado |
 | 1 | ¿Nombre de la app y del juego de zombis? | «Juegos de Eli» y «Zombis: último recreo» |
 | 2 | ¿Qué teléfono usará Eli? | Android de gama media con Chrome |
 
@@ -52,7 +55,7 @@ Las demás propuestas de Claude (una app con menú, reglas de los carriles) est�
 ## Plan
 1. Prueba de Eli en su teléfono y ajuste de dificultad.
 2. Fluidez, si el teléfono lo pide.
-3. Ideas por confirmar con Eli: más ropa y peinados, más armas, más conjuntos, música, modo difícil para quien ya compró todo el taller.
+3. Ideas por confirmar con Eli: más ropa y peinados, más armas, más conjuntos.
 
 ## Cómo están hechas las apps de referencia
 Revisado en GitHub el 2026-12-31:
@@ -68,8 +71,7 @@ Revisado en GitHub el 2026-12-31:
 **Se toma Merex como modelo:** repo propio, publicación más simple y no recarga sola, lo que cortaría una partida. De ahí se pueden copiar `sw.js`, el manifiesto, `index.html` y, de `js/app.js`, la instalación y el aviso de versión nueva.
 
 ## Próxima sesión
-- **Auditoría del ciclo 2: Fable**, porque es abierta y cruza los tres juegos. **Opus desde que el plan esté escrito**, para programarlo y publicar.
-- Si en vez de auditar se corrige lo que digan Juan y Eli: **Opus**, porque es mover números de `balance.js`.
+**Opus.** Lo pendiente es ajustar números y detalles según lo que digan Juan y Eli, y todo eso está en los `balance.js`. Pasar a Fable solo si el teléfono va lento y no se ve la causa, o si se quiere diseñar un juego nuevo o replantear reglas.
 
 ## Historial
 - **2026-12-31:** contexto inicial (`CLAUDE.md` y `HANDOFF.md`).
@@ -83,3 +85,4 @@ Revisado en GitHub el 2026-12-31:
 - **2027-01-01, v0.7.1:** «Carriles» más difícil.
 - **2027-01-01, v0.8.0:** tercer juego, «El refugio».
 - **2027-01-01, v0.9.0:** ciclo 1 de mejoras de los tres juegos.
+- **2027-01-01, v0.10.0:** ciclo 2 de mejoras de los tres juegos.

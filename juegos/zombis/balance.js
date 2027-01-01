@@ -138,6 +138,18 @@ export const MUNDOS = [
   { id: 'feria', nombre: 'Feria embrujada', jefes: jefes('payaso', 'peluche'), vida: 2.5, crece: 2.5, golpe: 1.9, velocidad: 1.1, grupo: 1.3, mas: { bomba: { desde: 30, peso: 2.5 }, blindado: { desde: 60, peso: 2 } } },
   { id: 'volcan', nombre: 'Volcán del fin', jefes: jefes('chef', 'dragon'), vida: 3.2, crece: 3.3, golpe: 2.4, velocidad: 1.14, grupo: 1.4, mas: { bomba: { desde: 20, peso: 3 }, blindado: { desde: 40, peso: 3 } }, peligro: { desde: 50, cada: 7, piedras: 4, radio: 36, dano: 14 } }
 ];
+// Modo pesadilla: opcional, en mundos ya vencidos. Un juego de multiplicadores por mundo, sobre los de MUNDOS:
+// vida, golpe, velocidad y grupo de la horda, y vida de los jefes. Pensado para quien ya tiene el taller completo.
+export const PESADILLA = {
+  monedas: 1.5,
+  mundos: [
+    { vida: 16, golpe: 6, velocidad: 1.25, grupo: 1.5, jefe: 14 },
+    { vida: 11, golpe: 4, velocidad: 1.2, grupo: 1.5, jefe: 7.5 },
+    { vida: 4.7, golpe: 2.6, velocidad: 1.15, grupo: 1.3, jefe: 4.6 },
+    { vida: 4.1, golpe: 2.3, velocidad: 1.15, grupo: 1.3, jefe: 3.5 },
+    { vida: 1.3, golpe: 1.2, velocidad: 1.1, grupo: 1.2, jefe: 1.6 }
+  ]
+};
 export const SIN_FIN = { jefeCada: 90, dureza: 1.35 }; // después de ganar
 
 export const BOTIN = {

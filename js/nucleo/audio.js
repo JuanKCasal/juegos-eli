@@ -1,9 +1,10 @@
 // Sonidos sintetizados: no hay archivos que descargar. El navegador exige un toque antes del primer sonido.
-export function crearAudio(activo) {
+// `activo`: si los efectos están encendidos. `haceFalta`: si algo (efectos o música) va a sonar.
+export function crearAudio(activo, haceFalta = activo) {
   let ac = null, salida = null;
   const ultimo = {};
   function despertar() {
-    if (!activo()) return;
+    if (!haceFalta()) return;
     try {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -32,5 +33,6 @@ export function crearAudio(activo) {
     o.connect(g).connect(salida);
     o.start(t); o.stop(t + dura);
   }
-  return { tono };
+  /** contexto y salida: para la música, que suena por el mismo limitador. Nulos hasta el primer toque. */
+  return { tono, get contexto() { return ac; }, get salida() { return salida; } };
 }

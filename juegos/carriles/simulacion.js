@@ -1,6 +1,6 @@
 // Reglas del juego, sin pantalla ni sonido: así se pueden probar con Node.
 // x: -1 izquierda (armas), 0 centro (enemigos), 1 derecha (compañeros). z: 0 = línea del héroe, LARGO = fondo.
-import { LARGO, HEROE, COMPANEROS, ARMAS, ARMA_EXTRA, DISPARO, ENEMIGOS, OLEADAS, COFRES, PELIGRO, MUNDOS } from './balance.js';
+import { LARGO, HEROE, COMPANEROS, ARMAS, ARMA_EXTRA, DISPARO, ENEMIGOS, OLEADAS, COFRES, PELIGRO, MUNDOS, ELECCION } from './balance.js';
 
 /** Lugar de cada compañero respecto del héroe; todos caben en un carril. */
 export function puesto(i) {
@@ -12,16 +12,42 @@ export function crearSimulacion(azar) {
   const s = {
     x: 0, meta: 0, tiempo: 0, vidas: HEROE.vidas, companeros: COMPANEROS.inicio,
     nivel: 0, extra: 0, oleada: 0, mundo: 0, cruzados: 0, bajas: 0, puntos: 0, fin: false,
-    enemigos: [], cofres: [], zonas: [], disparos: [], eventos: []
+    enemigos: [], cofres: [], zonas: [], disparos: [], eventos: [],
+    eleccion: null, // puertas que se cruzan: { z, izquierda, derecha }
+    premios: Object.fromEntries(Object.keys(ELECCION.premios).map((k) => [k, 0])), elegidos: [], escudo: false
   };
   const libres = []; // disparos ya usados, para no crear objetos en cada tiro
   const cola = [];   // enemigos por salir: { t, tipo, x }
-  let cuenta = 0, sigCaida = 0, sigOleada = 1.2, gracia = 0, recargaHeroe = 0, recargaGrupo = 0;
+  let conArmas = false; // ya salió la primera puerta de armas
+  let cuenta = 0, sigCaida = 0, sigOleada = OLEADAS.primera, gracia = 0, recargaHeroe = 0, recargaGrupo = 0;
   const sigCofre = { arma: COFRES.arma.primera, companeros: COFRES.companeros.primera };
 
   const evento = (t, datos) => s.eventos.push({ ...datos, t });
   const arma = () => ARMAS[s.nivel];
   const danoArma = () => arma().dano * ARMA_EXTRA ** s.extra;
+
+  const premio = (id) => s.premios[id] * ELECCION.premios[id].suma;
+  const cadencia = () => arma().cadencia * (1 + premio('cadencia'));
+  const sirve = (id) => (id === 'escudo' ? !s.escudo : id === 'vida' ? s.vidas < HEROE.vidas || s.companeros < COMPANEROS.maximo : s.premios[id] < ELECCION.premios[id].max);
+
+  /** Dos puertas con premios distintos; las normales esperan a que pasen. */
+  function ofrecer() {
+    const l = Object.keys(ELECCION.premios).filter(sirve); if (l.length < 2) return;
+    const izquierda = l.splice(Math.floor(azar.n() * l.length), 1)[0], derecha = l[Math.floor(azar.n() * l.length)];
+    // detrás de las puertas que ya estén en el puente
+    s.eleccion = { z: s.cofres.reduce((m, c) => Math.max(m, c.z + 12), LARGO), izquierda, derecha };
+    evento('ofrece');
+  }
+  function cruzar() {
+    const o = s.eleccion; s.eleccion = null;
+    if (Math.abs(Math.abs(s.x) - 1) > ELECCION.ancho) return; // por el centro: no eligió
+    const id = s.x < 0 ? o.izquierda : o.derecha;
+    s.premios[id]++; s.elegidos.push(id);
+    let amigo = 0;
+    if (id === 'escudo') s.escudo = true;
+    else if (id === 'vida') { if (s.vidas < HEROE.vidas) s.vidas++; else if (s.companeros < COMPANEROS.maximo) { s.companeros++; amigo = 1; } }
+    evento('elige', { id, x: s.x < 0 ? -1 : 1, z: 0, n: amigo });
+  }
 
   function nuevaOleada() {
     s.oleada++;
@@ -46,15 +72,16 @@ export function crearSimulacion(azar) {
     const c = COFRES[clase], n = Math.max(1, s.oleada);
     const cuantos = clase === 'companeros' && n >= c.dobleDesde ? 2 : 1;
     const vida = Math.ceil(c.vida * cuantos ** 0.6 * c.crecimiento ** (n - 1));
-    s.cofres.push({ clase, cuantos, x: clase === 'arma' ? -1 : 1, z: LARGO, vida, total: vida, radio: COFRES.radio, golpe: 0 });
+    s.cofres.push({ clase, cuantos, x: clase === 'arma' ? -1 : 1, z: LARGO, vida, total: vida, radio: COFRES.radio, golpe: 0, primera: clase === 'arma' && !conArmas });
+    if (clase === 'arma') conArmas = true;
     sigCofre[clase] = s.tiempo + c.cada;
   }
 
   function disparar(x, z, dano, deHeroe) {
-    const a = arma();
-    for (let i = 0; i < a.tiros; i++) {
+    const a = arma(), tiros = a.tiros + premio('tiro'), mas = premio('atraviesa');
+    for (let i = 0; i < tiros; i++) {
       const d = libres.pop() || { tocados: [] };
-      d.x = x + (i - (a.tiros - 1) / 2) * 0.13; d.z = z; d.dano = dano; d.quedan = a.atraviesa;
+      d.x = x + (i - (tiros - 1) / 2) * 0.13; d.z = z; d.dano = dano; d.quedan = a.atraviesa + mas;
       d.grande = deHeroe; d.nivel = s.nivel; d.tocados.length = 0;
       s.disparos.push(d);
     }
@@ -94,7 +121,7 @@ export function crearSimulacion(azar) {
     if (e.tipo === 'jefe') avanzar();
   }
   /** Se fue el jefe: empieza el mundo siguiente. */
-  function avanzar() { s.cruzados++; s.mundo = (s.mundo + 1) % MUNDOS.length; evento('mundo', { n: s.mundo }); }
+  function avanzar() { s.cruzados++; s.mundo = (s.mundo + 1) % MUNDOS.length; evento('mundo', { n: s.mundo }); ofrecer(); }
 
   function recibir(e) {
     if (gracia > 0 && e.tipo !== 'jefe' && e.tipo !== 'bola') return;
@@ -103,6 +130,7 @@ export function crearSimulacion(azar) {
   }
   function herir(g, x, e) {
     gracia = HEROE.gracia;
+    if (s.escudo) { s.escudo = false; evento('escudo', { x, e }); return; }
     const caen = Math.min(g, s.companeros);
     s.companeros -= caen; g -= caen;
     // al héroe le llega como mucho un golpe por enemigo
@@ -142,18 +170,19 @@ export function crearSimulacion(azar) {
 
     if (s.tiempo >= sigOleada) { nuevaOleada(); sigOleada = s.tiempo + OLEADAS.duracion; }
     for (let i = cola.length - 1; i >= 0; i--) if (s.tiempo >= cola[i].t) sacarEnemigo(cola.splice(i, 1)[0]);
+    if (s.eleccion) { for (const k in sigCofre) sigCofre[k] = Math.max(sigCofre[k], s.tiempo + 0.5); if ((s.eleccion.z -= COFRES.velocidad * dt) <= 0) cruzar(); }
     if (s.tiempo >= sigCofre.arma) sacarCofre('arma');
     if (s.tiempo >= sigCofre.companeros) sacarCofre('companeros');
 
     recargaHeroe -= dt; recargaGrupo -= dt;
     if (recargaHeroe <= 0) {
-      recargaHeroe += 1 / arma().cadencia;
+      recargaHeroe += 1 / cadencia();
       disparar(s.x, 1, danoArma(), true);
       evento('disparo');
     }
     if (recargaGrupo <= 0) {
-      recargaGrupo += 1 / (arma().cadencia * COMPANEROS.cadencia);
-      for (let i = 0; i < s.companeros; i++) { const p = puesto(i); disparar(s.x + p.x, p.z + 1, danoArma() * COMPANEROS.dano, false); }
+      recargaGrupo += 1 / (cadencia() * COMPANEROS.cadencia);
+      for (let i = 0; i < s.companeros; i++) { const p = puesto(i); disparar(s.x + p.x, p.z + 1, danoArma() * COMPANEROS.dano * (1 + premio('amigos')), false); }
     }
 
     for (let i = s.disparos.length - 1; i >= 0; i--) {

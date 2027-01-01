@@ -8,7 +8,7 @@ import { PANDILLA, revisar, iguales } from '../../js/arte/personaje.js';
 import { icono, prepararIconos, TAMANO_ICONOS } from '../../js/arte/iconos.js';
 import { crearSimulacion, partidaNueva, revisarPartida } from './simulacion.js';
 import { crearDibujo } from './dibujo.js';
-import { MEJORAS, BASES, OBRAS, HORDA } from './balance.js';
+import { MEJORAS, BASES, OBRAS, HORDA, PRODUCTOS } from './balance.js';
 
 if (!document.getElementById('r-estilo')) {
   await new Promise((listo) => {
@@ -25,7 +25,7 @@ function reparto() {
 }
 const S = Math.SQRT1_2, TOTAL = Object.keys(OBRAS).length;
 
-export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir }) {
+export function crear({ lienzo, capa, entrada, audio, musica, guardado, vibrar, salir }) {
   capa.innerHTML = `
     <div id="rJuego" hidden>
       <div class="r-golpe" id="rGolpe"></div><div class="r-palanca" id="rPalanca" hidden><i></i></div>
@@ -87,7 +87,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     if (enPortada) return;
     if (mira) { s.mover(0, 0); if ((mira.t -= dt) <= 0) mira = null; } // la cámara muestra la zona recién abierta
     else { const [x, y] = entrada.rumbo(); s.mover((x + y) * S, (y - x) * S); }
-    s.paso(dt); for (const e of s.tomarEventos()) { dibujo.evento(e, s); sonar(e); } marcador();
+    s.paso(dt); for (const e of s.tomarEventos()) { dibujo.evento(e, s); sonar(e); } marcador(); musica.tension(s.horda.jefe && s.horda.activa);
     if (final > 0 && panel.hidden && (final -= dt) <= 0) mostrarFinal();
     if ((guardarEn -= dt) <= 0) { guardarEn = 5; guardar(); }
   }
@@ -109,6 +109,10 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     else if (e.t === 'roba') t({ clave: 'r', f1: 500, f2: 200, dura: 0.12, volumen: 0.06, pausa: 0.3 });
     else if (e.t === 'hordaFin') { avisar(e.intacto ? `¡Portón intacto! Premio: +${dibujo.corto(e.n)}` : `Se fueron. +${dibujo.corto(e.n)}`, 2200); acorde([392, 523, 659]); }
     else if (e.t === 'mejora') acorde([660, 880]);
+    else if (e.t === 'pedido') { avisar(`¡Pedido especial! ${PRODUCTOS[e.q].nombre} ×${e.n}`, 2400); acorde([659, 784, 988]); vibrar(30); }
+    else if (e.t === 'pedidoPaga') t({ f1: 988, f2: 1319, dura: 0.1, volumen: 0.06, tipo: 'triangle' });
+    else if (e.t === 'pedidoListo') { avisar(`¡Pedido cumplido! +${dibujo.corto(e.n)}`, 2200); acorde([523, 659, 784, 1047]); vibrar(50); }
+    else if (e.t === 'pedidoSeVa') avisar('El pedido se fue');
     else if (e.t === 'final') { final = 3; avisar('¡El autobús está listo!', 2800); acorde([523, 659, 784, 1047, 1319], { dura: 0.3 }); vibrar([80, 60, 160]); }
   }
 
@@ -117,10 +121,10 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     panel.className = 'panel ' + clase; panel.innerHTML = `<div class="tarjeta">${html}</div>`; panel.hidden = false;
     for (const [id, f] of Object.entries(acciones)) if ($(id)) $(id).onclick = f;
   }
-  function seguir() { panel.hidden = true; pausado = tienda = false; entrada.tomarArrastre(); bucle.iniciar(); }
+  function seguir() { panel.hidden = true; pausado = tienda = false; entrada.tomarArrastre(); bucle.iniciar(); musica.tocar('refugio'); }
   function mostrarMejoras() {
     if (enPortada || (pausado && !tienda)) return;
-    pausado = tienda = true; bucle.detener(); const arriba = panel.querySelector('.r-lista')?.scrollTop || 0;
+    pausado = tienda = true; bucle.detener(); musica.parar(); const arriba = panel.querySelector('.r-lista')?.scrollTop || 0;
     mostrarPanel(`<div class="r-titulo"><h2>Mejoras</h2><span class="r-dinero"><i class="r-billete" aria-hidden="true"></i><b>${dibujo.corto(s.p.dinero)}</b></span></div><div class="r-lista">
       ${Object.entries(MEJORAS).map(([id, m]) => { const n = s.nivel(id), c = s.precioMejora(id), lleno = n >= m.max; return `<div class="r-fila">${icono(m.icono)}<span><b>${m.nombre}</b><small>${m.texto}</small><i aria-label="Nivel ${n} de ${m.max}">${'●'.repeat(n)}${'○'.repeat(m.max - n)}</i></span><button type="button" class="boton" data-id="${id}" ${lleno || c > s.p.dinero ? 'disabled' : ''} aria-label="Mejorar ${m.nombre}">${lleno ? 'Máx.' : dibujo.corto(c)}</button></div>`; }).join('')}
       </div><p>Se conservan al cambiar de base.</p><button type="button" class="boton" id="rSeguir">Seguir</button>`, { rSeguir: seguir }, 'r-ancho');
@@ -128,7 +132,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     panel.querySelectorAll('[data-id]').forEach((b) => { b.onclick = () => { if (s.comprar(b.dataset.id)) { for (const e of s.tomarEventos()) { dibujo.evento(e, s); sonar(e); } vibrar(25); guardar(); marcador(); mostrarMejoras(); } }; });
   }
   function mostrarFinal() {
-    const sig = s.p.mundo + 1; guardar(); pausado = true; bucle.detener();
+    const sig = s.p.mundo + 1; guardar(); pausado = true; bucle.detener(); musica.parar();
     mostrarPanel(`<h2>¡Base completa!</h2><p class="grande">${BASES[s.p.mundo % BASES.length].nombre}</p><p>Te tomó ${Math.max(2, Math.round(s.p.tiempo / 60))} minutos. El autobús sale hacia <b>${BASES[sig % BASES.length].nombre}</b>. Te llevas todas tus mejoras.</p>
       <button type="button" class="boton" id="rViajar">Viajar a la base ${sig + 1}</button><button type="button" class="boton suave" id="rQuedar">Quedarme un rato</button>`, {
       rViajar() { cargar(partidaNueva(sig, { ...s.p.mejoras }, { ganado: s.p.ganado })); guardar(); seguir(); marcador(); avisar(BASES[sig % BASES.length].nombre, 2400); },
@@ -147,7 +151,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   }
   function pausar() {
     if (enPortada) return; guardar(); if (pausado) return;
-    pausado = true; bucle.detener();
+    pausado = true; bucle.detener(); musica.parar();
     mostrarPanel(`<h2>Pausa</h2><p>Tu base se guarda sola.</p><button type="button" class="boton" id="rSeguir">Seguir</button>
       ${s.ganada ? '<button type="button" class="boton suave" id="rFinal">Ir a la base siguiente</button>' : ''}
       <button type="button" class="boton suave" id="rBorrar">Empezar de cero</button>
@@ -163,6 +167,6 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     iniciar: portada, pausar, reanudar: () => { if (pausado) seguir(); },
     /** true si hay una partida corriendo (para que «atrás» pause en vez de salir). */
     get jugando() { return !enPortada && !pausado; },
-    destruir() { if (!enPortada) guardar(); bucle.detener(); clearTimeout(relojAviso); pantalla.destruir(); dibujo.soltar(); capa.innerHTML = ''; }
+    destruir() { if (!enPortada) guardar(); bucle.detener(); musica.parar(); clearTimeout(relojAviso); pantalla.destruir(); dibujo.soltar(); capa.innerHTML = ''; }
   };
 }

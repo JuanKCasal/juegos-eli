@@ -1,6 +1,6 @@
 # Créditos
 
-Los juegos, sus figuras, dibujos y sonidos son propios. Se usa una biblioteca de terceros:
+Los juegos, sus figuras, dibujos y sonidos son propios. La música también: son tres temas originales que el navegador toca a partir de notas escritas en `js/nucleo/musica.js`, sin grabaciones ni melodías de otros. Se usa una biblioteca de terceros:
 
 ## three.js 0.188.0
 https://threejs.org — gráficos 3D. Está en `js/lib/three.min.js`, con solo las piezas que usan los juegos. Funciona sin conexión y no se comunica con ningún servidor.

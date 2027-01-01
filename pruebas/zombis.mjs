@@ -36,8 +36,8 @@ const estilos = {
   'normal': { ojo: 70, reaccion: 0.3 },
   'experto': { ojo: 95, reaccion: 0.12, elige: true }
 };
-export function partida(k, arma, e, taller = {}, mundo = 0, niveles = {}, tope = 900) {
-  const azar = crearAzar(k + 1), s = crearSimulacion(crearAzar(k * 7 + 3), { arma, taller, mundo, niveles }), m = {}, decide = jugador(e);
+export function partida(k, arma, e, taller = {}, mundo = 0, niveles = {}, pesadilla = false, tope = 900) {
+  const azar = crearAzar(k + 1), s = crearSimulacion(crearAzar(k * 7 + 3), { arma, taller, mundo, niveles, pesadilla }), m = {}, decide = jugador(e);
   while (!s.fin && s.tiempo < tope && !(s.victoria && s.tiempo > MUNDOS[mundo].jefes.at(-1).t + 120)) {
     if (s.opciones) {
       let i = Math.floor(azar.n() * s.opciones.length);
@@ -55,7 +55,7 @@ export function partida(k, arma, e, taller = {}, mundo = 0, niveles = {}, tope =
 function resumen(nombre, r) {
   r.sort((a, b) => a.tiempo - b.tiempo);
   const q = (p, f) => f(r[Math.floor((r.length - 1) * p)]), monedas = r.map((s) => s.monedas).sort((a, b) => a - b);
-  return [nombre.padEnd(24), 'segundos', [0.1, 0.5, 0.9].map((p) => q(p, (s) => s.tiempo.toFixed(0))).join(' / ').padEnd(16),
+  return [nombre.padEnd(34), 'segundos', [0.1, 0.5, 0.9].map((p) => q(p, (s) => s.tiempo.toFixed(0))).join(' / ').padEnd(16),
     '· gana', String(Math.round(r.filter((s) => s.victoria).length / r.length * 100)).padStart(3) + ' %',
     '· nivel', q(0.5, (s) => s.nivel), '· bajas', q(0.5, (s) => s.bajas), '· monedas', `${Math.round((monedas[(r.length - 1) >> 1] + monedas[r.length >> 1]) / 2)} (media ${Math.round(monedas.reduce((a, b) => a + b, 0) / r.length)})`, '· pelea con los jefes', ['pelea1', 'pelea2'].map((k) => { const l = r.map((s) => s.m[k]).filter((v) => v).sort((a, b) => a - b); return l.length ? l[l.length >> 1].toFixed(0) + ' s' : '-'; }).join(' y '), '· a la vez', Math.max(...r.map((s) => s.m.max))].join(' ');
 }
@@ -69,6 +69,8 @@ const casos = [
   ...['principiante', 'normal', 'experto'].flatMap((n) => MUNDOS.slice(1).map((m, i) => [`${n}, mundo ${i + 2}`, 'nieve', estilos[n], LLEGADA[i + 1][0], i + 1, LLEGADA[i + 1][1]])),
   ...MUNDOS.slice(1).map((m, i) => [`sin taller, mundo ${i + 2}`, 'nieve', estilos.normal, {}, i + 1]),
   ['normal, todo, mundo 5', 'nieve', estilos.normal, todos(5), 4, armasEn(3)],
+  ...MUNDOS.map((m, i) => [`normal, todo, pesadilla, mundo ${i + 1}`, 'nieve', estilos.normal, todos(5), i, armasEn(3), true]),
+  ['experto, todo, pesadilla, mundo 5', 'nieve', estilos.experto, todos(5), 4, armasEn(3), true],
   ...Object.keys(ARMAS).slice(1).map((a) => ['normal, ' + a, a, estilos.normal, {}])
 ];
 if (isMainThread) {
@@ -85,7 +87,7 @@ if (isMainThread) {
   console.log('Costo del taller esperado por mundo:', LLEGADA.map(([t, a]) => costo(t, a)).join(' / '), '· completo:', costo(todos(5), armasEn(3)));
 } else {
   parentPort.on('message', (i) => {
-    const [n, arma, e, taller, mundo, niveles] = casos[i];
-    parentPort.postMessage([i, resumen(n, Array.from({ length: workerData }, (_, k) => partida(k, arma, e, taller, mundo, niveles)))]);
+    const [n, arma, e, taller, mundo, niveles, pesadilla] = casos[i];
+    parentPort.postMessage([i, resumen(n, Array.from({ length: workerData }, (_, k) => partida(k, arma, e, taller, mundo, niveles, pesadilla)))]);
   });
 }

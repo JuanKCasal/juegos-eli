@@ -40,8 +40,9 @@ export const ENEMIGOS = {
 };
 
 export const OLEADAS = {
+  primera: 5,           // segundo en que sale la primera: deja tiempo para abrir antes una puerta de armas
   duracion: 12,         // segundos entre oleadas
-  crecimiento: 1.18,     // la vida de los enemigos se multiplica por esto en cada oleada
+  crecimiento: 1.22,    // la vida de los enemigos se multiplica por esto en cada oleada
   cantidad: 5.5,          // enemigos de la primera
   cantidadMas: 1.4,     // enemigos que se agregan en cada una
   cantidadMaxima: 40,
@@ -59,18 +60,32 @@ export const PELIGRO = {
   cadaMenos: 0.4,       // segundos que se acortan en cada oleada
   cadaMinimo: 2.5,
   aviso: 1,             // segundos para apartarse en la primera; se acortan en cada oleada, así la habilidad decide el final
-  avisoMenos: 0.03, avisoMinimo: 0.55,
+  avisoMenos: 0.03, avisoMinimo: 0.68,
   radio: 0.46,
   golpe: 1,             // compañeros que caen
-  golpeMasCada: 4,      // cada cuántas oleadas cae uno más
+  golpeMasCada: 3,      // cada cuántas oleadas cae uno más
   dobleDesde: 6         // desde esta oleada cae otra al mismo tiempo en un lugar al azar
 };
 
 export const COFRES = {
   velocidad: 9,
   radio: 0.36,
-  arma:       { vida: 6, crecimiento: 1.2, cada: 13, primera: 3 },
+  arma:       { vida: 6, crecimiento: 1.2, cada: 13, primera: 0.5 },
   companeros: { vida: 6, crecimiento: 1.22, cada: 11, primera: 6, dobleDesde: 7 }
+};
+
+// Al cruzar de mundo salen dos puertas, una a cada lado, con premios distintos. No se rompen: gana la que el héroe cruza.
+// max: cuántas veces sirve cada premio en una partida (sin max, mientras haga falta). icono: figura de `js/arte/objetos.js`.
+export const ELECCION = {
+  ancho: 0.5,           // qué tan cerca del centro de su carril hay que estar
+  premios: {
+    tiro:      { nombre: 'Un tiro más', icono: 'palomitas', suma: 1, max: 2 },
+    cadencia:  { nombre: 'Disparo veloz', icono: 'cadencia', suma: 0.3, max: 3 },
+    amigos:    { nombre: 'Amigos fuertes', icono: 't_fuerza', suma: 0.5, max: 3 },
+    atraviesa: { nombre: 'Atraviesa más', icono: 'refresco', suma: 1, max: 2 },
+    escudo:    { nombre: 'Escudo', icono: 't_armadura' },   // absorbe el próximo golpe; no se junta más de uno
+    vida:      { nombre: 'Corazón', icono: 'vida' }         // con los corazones llenos, un amigo
+  }
 };
 
 // Al irse el jefe, el puente entra al mundo siguiente; tras el último vuelve el primero. Mismo orden que `TEMAS` (js/arte/mundos.js).

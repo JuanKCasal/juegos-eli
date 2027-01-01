@@ -24,7 +24,9 @@
 - **Entre partidas:** las monedas compran en el taller 13 mejoras del personaje y el nivel con que aparece cada arma (hasta 4), y desbloquean armas iniciales. Dentro de la partida pueden salir todas las armas, también con su nivel comprado.
 
 - **Monedas:** por jefes, sueltas y por tiempo (4 por minuto, se gane o se pierda). Las tres suben con el mundo (`BOTIN.porMundo`).
-- **Logros** **[Propuesta]**: doce (`logros.js`), uno por jefe y siete de destreza. Pagan una vez, se ven desde la portada y no cuentan con trucos. Los jefes ya vencidos y el taller ya lleno se reconocen al abrir.
+- **Modo pesadilla** **[Propuesta]**: se abre en cada mundo al vencer a su jefe y se elige en la portada. Zombis más resistentes, rápidos y numerosos, y jefes más duros; las monedas valen la mitad más. Lleva su propia marca (☠) y récord. Está pensado para quien ya llenó el taller: los números de cada mundo, en `PESADILLA` (`balance.js`).
+- **Después de la pausa** hay una cuenta de 3, 2, 1.
+- **Logros** **[Propuesta]**: diecisiete (`logros.js`), uno por jefe, uno por jefe en pesadilla y siete de destreza. Pagan una vez, se ven desde la portada y no cuentan con trucos. Los jefes ya vencidos y el taller ya lleno se reconocen al abrir.
 
 - **Barra de vida** **[Juan, 2027-01-01]**: sobre la cabeza del personaje, siempre encima de la horda. Verde, amarilla desde la mitad y roja desde un cuarto; el tramo blanco muestra lo que se acaba de perder.
 - **Trucos** **[Juan, 2027-01-01]** (cuáles, **[Propuesta]**): botón en la portada y en la pausa. El modo trucos abre mundos y armas, da monedas infinitas y permite elegir nueve trucos; en la pausa hay además tres acciones inmediatas. Se juega sobre una copia del progreso, así que récord, monedas y taller de verdad no cambian. Encenderlo a mitad de partida guarda antes lo ganado; apagarlo, solo fuera de la partida.
@@ -63,7 +65,7 @@ Los que dibujan figuras, objetos y mundos están en `js/arte/` y los comparten o
 - `balance.js`: todos los números. `personaje.js`: opciones del editor (solo datos). `juego.js`: pantallas, sonido y guardado. `estilo.css`: su hoja de estilo.
 - **Agregar una forma al editor:** sumarla a `PARTES` y modelarla en `figuras.js`. **Un arma:** sumarla a `ARMAS` y a `disparar` (simulación), con su bala en `BALAS` y su icono en `ICONOS` (`objetos.js`).
 - **Un mundo:** sumarlo a `MUNDOS` (`balance.js`) y a `TEMAS` (`mundos.js`) con el mismo `id`, sus adornos en `ADORNOS` y, si brillan, en `LUCES` (`objetos.js`).
-- **Guardado** (`je:zombis:`): `aspecto`, `apodo`, `armario` (personajes guardados), `progreso` (monedas, taller, armas, `niveles` de armas, `mundo` elegido y `mundos` con récord y victorias; `v: 2`. Quien ya había ganado en la v0.4.0 empieza con el segundo mundo abierto), `fluidez` (nivel de calidad), `record`, `trucos` (cuáles están encendidos) y `progresoTrucos` (la copia con que se juega en modo trucos; se rehace al encenderlo). `progreso.logros` guarda los conseguidos; si falta, empieza vacío. El aspecto lleva `v: 2`; `revisar` adapta los de la versión 2D.
+- **Guardado** (`je:zombis:`): `aspecto`, `apodo`, `armario` (personajes guardados), `progreso` (monedas, taller, armas, `niveles` de armas, `mundo` elegido y `mundos` con récord y victorias; `v: 2`. Quien ya había ganado en la v0.4.0 empieza con el segundo mundo abierto), `fluidez` (nivel de calidad), `record`, `trucos` (cuáles están encendidos) y `progresoTrucos` (la copia con que se juega en modo trucos; se rehace al encenderlo). `progreso.logros` guarda los conseguidos; si falta, empieza vacío. `progreso.pesadilla` dice si está elegido ese modo, y cada mundo guarda `pesadilla` (victorias) y `segundosPesadilla` (récord); si faltan, empiezan en cero. El aspecto lleva `v: 2`; `revisar` adapta los de la versión 2D.
 
 ## Balance
 `node pruebas/zombis.mjs [partidas] [filtro]`. Meta: que cada mundo se sienta tan difícil como el primero para quien llega con el taller esperado, y que volver con más mejoras se note. Medido en v0.9.0 con el jugador «normal»:
@@ -75,6 +77,16 @@ Los que dibujan figuras, objetos y mundos están en `js/arte/` y los comparten o
 | 3 (120) | 39 % | 328 |
 | 4 (120) | 50 % | 550 |
 | 5 (120) | 47 % | 679 |
+
+En la v0.10.0 el modo normal no cambió. Con el taller completo el mundo 5 normal se gana 98 % de las veces; en **pesadilla** (40 partidas por mundo, jugador «normal» con todo comprado):
+
+| Mundo | Gana | Monedas por partida (media) |
+|---|---|---|
+| 1 | 40 % | 335 |
+| 2 | 50 % | 575 |
+| 3 | 53 % | 882 |
+| 4 | 53 % | 941 |
+| 5 | 50 % (experto, 78 %) | 1297 |
 
 Conviene mirar la media de monedas: la mediana salta según caiga de un lado u otro del premio del jefe. Arma inicial en el mundo 1: calcetines gana 34 %, pizza 60 % y las demás quedan entre esas dos. Sin mejoras, del mundo 3 en adelante no gana nunca. El taller esperado está en `LLEGADA` (`pruebas/zombis.mjs`); es una suposición y conviene contrastarla con las monedas que junte Eli de verdad.
 
