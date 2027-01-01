@@ -3,6 +3,7 @@
 Última actualización: 2027-01-01
 
 ## Punto de partida exacto
+- **v0.6.0: barra de vida sobre el personaje y menú de trucos** en «Zombis». Los trucos usan una copia del progreso (`progresoTrucos`) y no tocan el récord. Detalle en `juegos/zombis/DISENO.md`.
 - **v0.5.0: mundos, jefes y taller ampliado**, publicada desde `main` el 2027-01-01 con el visto bueno de Juan (PR 4).
 - Cinco mundos (minijefe a los 2:30, jefe a los 5:00), 13 mejoras permanentes, nivel inicial de cada arma, peinados «a cuchillo» y «alborotado», y gorro «orejeras». Detalle en `juegos/zombis/DISENO.md`.
 - Corregido: los zombis que están delante se dibujan sobre el personaje y ya no se le meten debajo.
@@ -61,3 +62,4 @@ Revisado en GitHub el 2026-12-31:
 - **2026-12-31, v0.3.0:** rediseño postapocalíptico de cartulina, «Zombis: último recreo».
 - **2026-12-31, v0.4.0:** «Zombis» en 3D y editor ampliado.
 - **2027-01-01, v0.5.0:** cinco mundos con minijefe y jefe, taller ampliado y corrección de profundidad.
+- **2027-01-01, v0.6.0:** barra de vida visible y menú de trucos en «Zombis».

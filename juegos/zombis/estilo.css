@@ -90,3 +90,18 @@
 .z-mundo { display: flex; align-items: center; gap: 10px; margin-top: 4px; } .z-mundo > div { flex: 1; min-width: 0; } .z-mundo b { display: block; font-size: 1.15rem; font-weight: 900; } .z-mundo span { display: block; color: var(--z-suave); font-size: .92rem; }
 .z-mundo .redondo { flex: none; font-size: 1.7rem; line-height: 1; } .z-mundo .redondo:disabled { opacity: .3; }
 .z-premio { font-weight: 800; color: #ffe08a; }
+
+/* ---------- Barra de vida del personaje ---------- */
+.z-vida { position: absolute; left: -35px; top: -7px; width: 70px; height: 13px; border-radius: 7px; background: #1a0d22; border: 2px solid #1a0d22; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); overflow: hidden; pointer-events: none; }
+.z-vida div { position: absolute; inset: 0; transform-origin: left; border-radius: 4px; }
+#zVidaBarra { background: linear-gradient(#8dff8f, #2fc24b); } #zVidaGolpe { background: #fff; transition: transform .45s .15s ease-out; }
+.z-vida.media #zVidaBarra { background: linear-gradient(#ffe36b, #f5a51d); } .z-vida.baja #zVidaBarra { background: linear-gradient(#ff7d86, #e3263d); } .z-vida.oro #zVidaBarra { background: linear-gradient(#fff3b0, #ffc63d); }
+
+/* ---------- Trucos ---------- */
+.z-llave { min-height: 48px; padding: 0 18px; border: 1.5px solid rgba(255,255,255,.14); border-radius: 24px; background: var(--z-vidrio); color: var(--z-texto); font: 800 1rem system-ui, sans-serif; } .z-llave.si, .z-marca { background: var(--z-luz); color: #35190a; }
+.z-marca { align-self: center; border-radius: 11px; padding: 5px 10px; font-size: .82rem; font-weight: 800; }
+.z-truco > span:not(.z-icono) { flex: 1; min-width: 0; } .z-truco:disabled { opacity: .5; } .z-truco[aria-checked=true] { border-color: var(--z-luz); background: #533a66; }
+.z-palo { flex: none; width: 54px; height: 32px; border-radius: 16px; background: #1d1027; position: relative; transition: background .15s; } .z-palo::after { content: ''; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #b9a5c4; transition: transform .15s; }
+[aria-checked=true] .z-palo { background: #3fbf5a; } [aria-checked=true] .z-palo::after { transform: translateX(22px); background: #fff; }
+.z-acciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .z-acciones .boton { margin: 0; }
+@media (prefers-reduced-motion: reduce) { #zVidaGolpe, .z-palo, .z-palo::after { transition: none; } }

@@ -46,7 +46,8 @@ pruebas/balance.mjs         partidas simuladas con distintos estilos de juego
 pruebas/zombis.mjs          partidas simuladas de «zombis»
 pruebas/navegador.cjs       prueba en Chromium: la app y «carriles»
 pruebas/navegador-zombis.cjs  prueba en Chromium de «zombis»
-pruebas/servidor.cjs        servidor local que usan las dos
+pruebas/navegador-trucos.cjs  prueba en Chromium de los trucos de «zombis»
+pruebas/servidor.cjs        servidor local que usan todas
 ```
 
 **Contrato de un juego:** cada `juego.js` exporta `crear(contexto)` y devuelve `{ iniciar, pausar, reanudar, destruir }`. `contexto` trae `lienzo`, `capa` (HTML encima), `entrada`, `audio`, `vibrar`, `guardado` y `salir`. El getter `jugando` indica si hay partida corriendo: con él, el gesto «atrás» pausa en vez de salir. Un juego no importa nada de otro. Algo pasa a `js/nucleo/` cuando lo usa un segundo juego o es claramente general.
@@ -105,7 +106,7 @@ Personajes y nombres **originales** con el espíritu de ambas referencias **[Jua
 ## Probar
 - Local: `py -m http.server 8000` en la carpeta y abrir http://localhost:8000 (los módulos no funcionan con `file://`).
 - Balance: `node pruebas/balance.mjs`. Meta: partidas de 2 a 4 minutos para quien ya juega bien. Los jugadores simulados apuntan mejor que una persona.
-- Zombis: `node pruebas/zombis.mjs [partidas] [filtro]` y `node pruebas/navegador-zombis.cjs [carpeta-para-capturas]`.
+- Zombis: `node pruebas/zombis.mjs [partidas] [filtro]` y `node pruebas/navegador-zombis.cjs [carpeta-para-capturas]`; trucos: `node pruebas/navegador-trucos.cjs`. Se pueden correr a la vez.
 - Navegador: `node pruebas/navegador.cjs [carpeta-para-capturas]` (requiere Playwright). Cubre uso sin conexión, pausa, récord, actualización y que no se toquen datos de otras apps.
 - La prueba que vale es en el teléfono: instalar, jugar en modo avión y comprobar que un cambio de versión llega.
 

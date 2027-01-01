@@ -51,6 +51,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.click('#zJugar');
   await p.mouse.move(200, 600); await p.mouse.down(); await p.mouse.move(290, 600, { steps: 4 }); await p.waitForFunction(() => window.zombis.s.tiempo > 1.6, null, { timeout: 20000 });
   ok(await p.evaluate(() => window.zombis.s.x > 40 && Math.abs(window.zombis.s.y) < 15), 'arrastrar mueve al personaje'); await foto('z3-juego');
+  ok(await p.evaluate(() => { const s = window.zombis.s, b = document.querySelector('#zVida').getBoundingClientRect(), [x, y] = window.zombis.dibujo.proyectar(s.x, s.y), l = document.querySelector('#lienzo').getBoundingClientRect(); return b.width > 50 && Math.abs(b.left + b.width / 2 - l.left - x) < 6 && b.bottom < y + l.top; }), 'la barra de vida va sobre el personaje');
   await p.mouse.up(); await p.waitForTimeout(500);
   ok(await p.evaluate(() => window.zombis.s.dx === 0), 'al soltar se detiene');
   await p.goBack(); await p.waitForTimeout(150);
