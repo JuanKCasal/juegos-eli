@@ -4,7 +4,7 @@ import { crearPantalla } from '../../js/nucleo/pantalla.js';
 import { crearAzar } from '../../js/nucleo/azar.js';
 import { crearSimulacion } from './simulacion.js';
 import { crearDibujo } from './dibujo.js';
-import { ARMAS, STATS, TALLER, NIVEL_ARMA, NIVEL_STAT, precioTaller } from './balance.js';
+import { ARMAS, STATS, TALLER, NIVEL_ARMA, NIVEL_STAT, MUNDOS, ZOMBIS, BOTIN, PRECIO_NIVEL, precioTaller, premio } from './balance.js';
 import { GRUPOS, PARTES, PANDILLA, PIEL, COLORES, revisar, alAzar, iguales } from './personaje.js';
 import { icono, prepararIconos, TAMANO_ICONOS } from './iconos.js';
 
@@ -46,12 +46,20 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   let aspecto = revisar(guardado.leer('aspecto')), apodo = String(guardado.leer('apodo', '') || '').slice(0, 12);
   capa.style.setProperty('--z-cuadros', TAMANO_ICONOS);
   let armario = (Array.isArray(guardado.leer('armario')) ? guardado.leer('armario') : []).slice(0, MAX_ARMARIO).map(revisar);
-  const progreso = { v: 1, monedas: 0, taller: {}, armas: [], arma: 'nieve', ...guardado.leer('progreso') };
+  const progreso = { v: 2, monedas: 0, taller: {}, armas: [], arma: 'nieve', niveles: {}, mundos: {}, mundo: 0, ...guardado.leer('progreso') };
+  if (!(progreso.v >= 2)) { // antes había un solo mundo: quien ya lo venció conserva la victoria y abre el segundo
+    const r = guardado.leer('record'); progreso.v = 2;
+    if (r) progreso.mundos.ciudad = { segundos: Number(r.segundos) || 0, victorias: Number(r.victorias) || 0 };
+  }
+  const logro = (i) => progreso.mundos[MUNDOS[i].id] || { segundos: 0, victorias: 0 };
+  const abierto = (i) => i === 0 || logro(i - 1).victorias > 0;
+  if (!MUNDOS[progreso.mundo] || !abierto(progreso.mundo)) progreso.mundo = 0;
+  let mirando = progreso.mundo; // mundo que se ve en la portada; puede estar cerrado
   const tiene = (id) => !ARMAS[id].precio || progreso.armas.includes(id);
   if (!ARMAS[progreso.arma] || !tiene(progreso.arma)) progreso.arma = 'nieve';
   const guardar = () => guardado.escribir('progreso', progreso);
 
-  let dibujo, s = null, pausado = false, finPendiente = 0, victoriaPendiente = 0, relojAviso = 0, cobradas = 0, recordAntes = null, guardadoHasta = 0;
+  let dibujo, s = null, pausado = false, finPendiente = 0, victoriaPendiente = 0, relojAviso = 0, cobradas = 0, recordAntes = null, logroAntes = null, guardadoHasta = 0;
   const visto = {};
   const pantalla = crearPantalla(lienzo, () => { if (dibujo) { dibujo.medir(); encuadrar(true); if (s) dibujo.dibujar(s, 0); } }, { plano: false });
   try { dibujo = crearDibujo(lienzo, pantalla); } catch (e) {
@@ -61,7 +69,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     const nada = () => {};
     return { iniciar: nada, pausar: nada, reanudar: nada, jugando: false, destruir() { capa.innerHTML = ''; } };
   }
-  dibujo.vestir(aspecto);
+  dibujo.usarMundo(mirando); dibujo.vestir(aspecto);
   prepararIconos(dibujo);
   const bucle = crearBucle({ paso, dibujar });
   let dolor = 0;
@@ -147,18 +155,24 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     else if (e.t === 'cura') acorde([520, 660]);
     else if (e.t === 'golpe') { t({ f1: 170, f2: 60, dura: 0.18, volumen: 0.12, tipo: 'sawtooth' }); vibrar(45); dolor = 1; }
     else if (e.t === 'nivel') { acorde([523, 659, 784]); vibrar(20); }
-    else if (e.t === 'cofre') { acorde([392, 523, 659, 784, 1046]); avisar('¡Botín de jefe!'); vibrar(60); }
+    else if (e.t === 'cofre') { acorde([392, 523, 659, 784, 1046]); vibrar(60); }
+    else if (e.t === 'premio') { acorde([523, 659, 784, 1046]); avisar(`${e.final ? '¡Jefe vencido!' : '¡Minijefe vencido!'} +${Math.round(e.monedas * s.v.codicia)} monedas`); vibrar([60, 40, 90]); }
+    else if (e.t === 'estallido') t({ clave: 'x', f1: 150, f2: 35, dura: 0.25, volumen: 0.08, tipo: 'sawtooth', pausa: 0.08 });
+    else if (e.t === 'silba') t({ clave: 'si', f1: 1100, f2: 300, dura: 0.7, volumen: 0.025, tipo: 'sine', pausa: 0.5 });
+    else if (e.t === 'invoca') t({ f1: 200, f2: 420, dura: 0.35, volumen: 0.07, tipo: 'sawtooth' });
     else if (e.t === 'aviso') { avisar(e.texto); t({ f1: 330, f2: 250, dura: 0.35, volumen: 0.07 }); }
-    else if (e.t === 'jefe') { avisar(`¡Viene ${e.nombre.replace(/^El/, 'el')}!`); [0, 0.3].forEach((w) => t({ f1: 110, f2: 70, dura: 0.28, volumen: 0.14, tipo: 'sawtooth', espera: w })); vibrar([80, 60, 80]); }
+    else if (e.t === 'jefe') { avisar(`¡Viene ${e.nombre.replace(/^(El|La) /, (t) => t.toLowerCase())}!`); [0, 0.3].forEach((w) => t({ f1: 110, f2: 70, dura: 0.28, volumen: 0.14, tipo: 'sawtooth', espera: w })); vibrar([80, 60, 80]); }
     else if (e.t === 'revive') { avisar('¡Segunda oportunidad!'); acorde([330, 440, 554, 659]); vibrar(150); }
-    else if (e.t === 'victoria') { acorde([523, 659, 784, 1046, 1318]); vibrar([60, 40, 60, 40, 200]); victoriaPendiente = 1.6; }
+    else if (e.t === 'victoria') { acorde([523, 659, 784, 1046, 1318]); vibrar([60, 40, 60, 40, 200]); victoriaPendiente = 2.6; if (!logroAntes.victorias) s.monedas += primera(); }
     else if (e.t === 'fin') { finPendiente = 1.1; acorde([400, 300, 200], { dura: 0.28, volumen: 0.1, tipo: 'square' }); vibrar([80, 60, 160]); }
   }
+  const primera = () => premio(BOTIN.primera, s.mundo);
   /** Guarda monedas y récord de lo jugado hasta ahora; se puede llamar las veces que haga falta. */
   function asentar() {
     if (!s) return;
     guardadoHasta = s.tiempo;
     if (s.monedas > cobradas) { progreso.monedas += s.monedas - cobradas; cobradas = s.monedas; guardar(); }
+    progreso.mundos[MUNDOS[s.mundo].id] = { segundos: Math.max(logroAntes.segundos, Math.floor(s.tiempo)), victorias: logroAntes.victorias + (s.victoria ? 1 : 0) }; guardar();
     const r = recordAntes || { segundos: 0, bajas: 0, victorias: 0 };
     guardado.escribir('record', { v: 1, segundos: Math.max(r.segundos, Math.floor(s.tiempo)), bajas: Math.max(r.bajas, s.bajas), victorias: r.victorias + (s.victoria ? 1 : 0) });
   }
@@ -174,7 +188,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     const desde = performance.now(), nuevo = '<em>¡Nuevo!</em>';
     const carta = (o, i) => {
       const d = o.tipo === 'stat' ? STATS[o.id] : ARMAS[o.id] || { nombre: o.tipo === 'sopa' ? 'Sopa de lata' : 'Monedas' };
-      const evo = o.tipo === 'evo', marca = evo ? '<em class="oro">¡Evolución!</em>' : !o.nivel ? '' : o.nivel === 1 ? nuevo : puntos(o.nivel, o.tipo === 'stat' ? NIVEL_STAT : NIVEL_ARMA);
+      const evo = o.tipo === 'evo', marca = evo ? '<em class="oro">¡Evolución!</em>' : !o.nivel ? '' : (o.nueva || (o.tipo === 'stat' && o.nivel === 1) ? nuevo : '') + (o.nivel > 1 ? puntos(o.nivel, o.tipo === 'stat' ? NIVEL_STAT : NIVEL_ARMA) : '');
       // pista: qué estadística evoluciona el arma, y al revés
       const par = o.tipo === 'arma' ? `Evoluciona con ${icono(ARMAS[o.id].evo.con)}` : o.tipo === 'stat' ? s.armas.filter((a) => ARMAS[a.id].evo.con === o.id && a.nivel <= NIVEL_ARMA).map((a) => `Evoluciona ${icono(a.id)}`).join('') : '';
       return `<button type="button" class="z-carta ${o.tipo}" data-i="${i}"><span class="z-icono">${icono(o.id || o.tipo)}</span><span><b>${evo ? d.evo.nombre : d.nombre}</b>${marca}<span>${o.texto}</span>${par ? `<small>${par}</small>` : ''}</span></button>`;
@@ -198,26 +212,32 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   }
   function mostrarFin() {
     asentar();
-    const antes = recordAntes ? recordAntes.segundos : 0, nuevo = Math.floor(s.tiempo) > antes;
-    mostrar(`<h2>${s.victoria ? '¡Salvaste lo que quedaba!' : nuevo && antes ? '¡Nuevo récord!' : 'Te comieron el cerebro'}</h2>
-      <p>${apodo ? limpio(apodo) + ' aguantó' : 'Aguantaste'} ${reloj(s.tiempo)}${nuevo ? '' : ` · Récord: ${reloj(antes)}`}</p>${resumen()}
-      <button type="button" class="boton" id="zOtra">Otra vez</button>
-      <button type="button" class="boton suave" id="zInicio">Personaje y taller</button>`, { zOtra: nueva, zInicio: inicio });
+    const antes = logroAntes.segundos, nuevo = Math.floor(s.tiempo) > antes;
+    mostrar(`<h2>${s.victoria ? '¡Mundo superado!' : nuevo && antes ? '¡Nuevo récord!' : 'Te comieron el cerebro'}</h2>
+      <p>${apodo ? limpio(apodo) + ' aguantó' : 'Aguantaste'} ${reloj(s.tiempo)}${nuevo ? '' : ` · Récord: ${reloj(antes)}`}<br>${MUNDOS[s.mundo].nombre}</p>${resumen()}
+      ${botonSiguiente()}<button type="button" class="boton ${s.victoria && MUNDOS[s.mundo + 1] ? 'suave' : ''}" id="zOtra">Otra vez</button>
+      <button type="button" class="boton suave" id="zInicio">Mundos, personaje y taller</button>`, { ...siguiente(), zOtra: nueva, zInicio: inicio });
   }
   function mostrarVictoria() {
     pausado = true; bucle.detener(); asentar();
-    mostrar(`<h2>¡Salvaste lo que quedaba!</h2><p>Venciste al Basurón Supremo.</p>${resumen()}
-      <button type="button" class="boton" id="zSeguir">Seguir sin fin</button>
-      <button type="button" class="boton suave" id="zInicio">Terminar</button>`, { zSeguir: reanudar, zInicio: inicio });
+    const M = MUNDOS[s.mundo], otro = MUNDOS[s.mundo + 1], estreno = !logroAntes.victorias, jefe = ZOMBIS[M.jefes.at(-1).tipo].jefe;
+    mostrar(`<h2>${otro ? '¡Mundo superado!' : '¡Salvaste lo que quedaba!'}</h2><p>Venciste ${/^El /.test(jefe) ? 'al ' + jefe.slice(3) : 'a ' + jefe}.</p>
+      ${estreno ? `<p class="z-premio">${icono('monedas')} +${primera()} por vencerlo por primera vez</p>${otro ? `<p class="z-premio">Mundo nuevo: ${otro.nombre}</p>` : ''}` : ''}${resumen()}
+      ${botonSiguiente()}<button type="button" class="boton ${otro ? 'suave' : ''}" id="zSeguir">Seguir sin fin</button>
+      <button type="button" class="boton suave" id="zInicio">Terminar</button>`, { ...siguiente(), zSeguir: reanudar, zInicio: inicio });
   }
+  const botonSiguiente = () => (s.victoria && MUNDOS[s.mundo + 1] ? `<button type="button" class="boton" id="zSiguiente">Ir a ${MUNDOS[s.mundo + 1].nombre}</button>` : '');
+  /** Pasa a la portada del mundo que sigue, para poder gastar las monedas antes de jugarlo. */
+  const siguiente = () => (s.victoria && MUNDOS[s.mundo + 1] ? { zSiguiente: () => { progreso.mundo = s.mundo + 1; inicio(); } } : {});
   function nueva() {
     asentar();
-    recordAntes = guardado.leer('record'); cobradas = 0; guardadoHasta = 0; victoriaPendiente = 0;
-    s = crearSimulacion(crearAzar(), { arma: progreso.arma, taller: progreso.taller, vista: dibujo.vista });
+    recordAntes = guardado.leer('record'); logroAntes = { ...logro(progreso.mundo) }; cobradas = 0; guardadoHasta = 0; victoriaPendiente = 0;
+    s = crearSimulacion(crearAzar(), { arma: progreso.arma, taller: progreso.taller, niveles: progreso.niveles, mundo: progreso.mundo, vista: dibujo.vista });
+    dibujo.usarMundo(progreso.mundo);
     dibujo.limpiar(); pausado = false;
     panel.hidden = true; panel.classList.remove('z-lleno', 'z-portada', 'z-editor'); dibujo.olvidar(); $('zJuego').hidden = false;
     equipo(); marcador(); bucle.iniciar();
-    avisar('¡Arrastra el dedo para moverte!');
+    avisar(recordAntes ? MUNDOS[progreso.mundo].nombre : '¡Arrastra el dedo para moverte!');
   }
   function pausar() {
     if (!s || pausado || s.fin) return;
@@ -254,19 +274,20 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   function lleno(html, acciones, clase = '') { mostrar(html, acciones, 'z-hoja'); panel.classList.add('z-lleno'); panel.classList.toggle('z-portada', clase === 'portada'); panel.classList.toggle('z-editor', clase === 'editor'); }
   function inicio() {
     asentar(); s = null; pausado = false; dibujo.limpiar(); dibujo.olvidar();
-    $('zJuego').hidden = true; zona = 'cuerpo';
-    const r = guardado.leer('record'), d = ARMAS[progreso.arma];
+    $('zJuego').hidden = true; zona = 'cuerpo'; mirando = progreso.mundo; dibujo.usarMundo(mirando);
+    const d = ARMAS[progreso.arma];
     lleno(`<div class="z-arriba"><button type="button" class="redondo" id="zSalir" aria-label="Volver al menú">✕</button><b class="z-bolsa">${icono('monedas')} ${progreso.monedas}</b></div>
       <h1 class="z-titulo"><b>Zombis</b><span>Último recreo</span></h1>
       <div class="z-escena"></div>
       <button type="button" class="z-nombre" id="zEditar">${apodo ? limpio(apodo) : 'Tu personaje'}<em>Personalizar</em></button>
       <div class="z-base">
-      ${r ? `<p class="z-record">Récord ${reloj(Number(r.segundos))} · ${Number(r.bajas)} zombis${r.victorias ? ` · 🏆 ${Number(r.victorias)}` : ''}</p>` : '<p class="z-record">Aguanta hasta vencer al jefe final</p>'}
+      <div class="z-mundo" role="group" aria-label="Mundo"><button type="button" class="redondo" id="zAntes" aria-label="Mundo anterior">‹</button><div id="zMundo" role="status"></div><button type="button" class="redondo" id="zDespues" aria-label="Mundo siguiente">›</button></div>
       <div class="z-armas" role="group" aria-label="Arma inicial">${Object.entries(ARMAS).map(([id, a]) => `<button type="button" data-arma="${id}" aria-label="${a.nombre}" aria-pressed="${id === progreso.arma}" class="${tiene(id) ? '' : 'cerrada'}">${icono(id)}<small>${tiene(id) ? '' : a.precio}</small></button>`).join('')}</div>
       <p class="z-detalle" id="zDetalle"><b>${d.nombre}.</b> ${d.texto}</p>
       <div class="z-dos"><button type="button" class="boton suave" id="zTaller">Taller</button><button type="button" class="boton z-jugar" id="zJugar">¡A jugar!</button></div></div>`,
     { zSalir: salir, zEditar: () => editor(), zJugar: nueva, zTaller: taller }, 'portada');
-    escena(); bucle.iniciar();
+    escena(); bucle.iniciar(); pintarMundo();
+    $('zAntes').onclick = () => verMundo(-1); $('zDespues').onclick = () => verMundo(1);
     panel.querySelectorAll('[data-arma]').forEach((b) => {
       b.onclick = () => {
         const id = b.dataset.arma, a = ARMAS[id];
@@ -286,14 +307,37 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
       };
     });
   }
+  /** Ficha del mundo que se está mirando en la portada. */
+  function pintarMundo() {
+    const M = MUNDOS[mirando], l = logro(mirando), si = abierto(mirando), previo = MUNDOS[mirando - 1];
+    $('zMundo').innerHTML = `<b>${si ? '' : '🔒 '}${mirando + 1}. ${M.nombre}</b><span>${!si ? `Vence a ${ZOMBIS[previo.jefes.at(-1).tipo].jefe.replace(/^El /, 'el ')}`.replace('a el ', 'al ') : l.segundos ? `Récord ${reloj(l.segundos)}${l.victorias ? ` · 🏆 ${l.victorias}` : ''}` : `Jefe: ${ZOMBIS[M.jefes.at(-1).tipo].jefe}`}</span>`;
+    $('zAntes').disabled = mirando === 0; $('zDespues').disabled = mirando === MUNDOS.length - 1;
+    $('zJugar').disabled = !si; $('zJugar').textContent = si ? '¡A jugar!' : 'Cerrado';
+  }
+  function verMundo(d) {
+    mirando = Math.max(0, Math.min(MUNDOS.length - 1, mirando + d));
+    if (abierto(mirando)) { progreso.mundo = mirando; guardar(); }
+    dibujo.usarMundo(mirando); pintarMundo();
+  }
   function taller() {
     const fila = ([id, t]) => {
       const n = progreso.taller[id] || 0, p = precioTaller(id, n), todo = n >= t.max;
       return `<div class="z-fila"><span class="z-icono">${icono('t_' + id)}</span><span><b>${t.nombre}</b>${puntos(n, t.max)}<span>${t.texto}</span></span>
         <button type="button" class="boton z-chico" data-id="${id}" ${todo || p > progreso.monedas ? 'disabled' : ''}>${todo ? 'Listo' : `${icono('monedas')} ${p}`}</button></div>`;
     };
+    const filaArma = ([id, a]) => {
+      const n = progreso.niveles[id] || 0, p = PRECIO_NIVEL[n], todo = n >= PRECIO_NIVEL.length;
+      return `<div class="z-fila"><span class="z-icono">${icono(id)}</span><span><b>${a.nombre}</b>${puntos(n + 1, NIVEL_ARMA)}<span>${todo ? `Aparece en nivel ${n + 1}, el máximo` : `Aparece en nivel ${n + 1}. Siguiente: nivel ${n + 2}`}</span></span>
+        <button type="button" class="boton z-chico" data-nivel="${id}" aria-label="Mejorar ${a.nombre}" ${todo || p > progreso.monedas ? 'disabled' : ''}>${todo ? 'Listo' : `${icono('monedas')} ${p}`}</button></div>`;
+    };
     lleno(`<div class="z-arriba"><button type="button" class="redondo" id="zVolver" aria-label="Volver">←</button><b class="z-bolsa">${icono('monedas')} ${progreso.monedas}</b></div>
-      <h1>Taller</h1><p class="z-record">Mejoras para siempre. Las monedas salen de los zombis y los jefes.</p>${Object.entries(TALLER).map(fila).join('')}`, { zVolver: inicio });
+      <h1>Taller</h1><p class="z-record">Mejoras para siempre. Los jefes son los que más monedas dan.</p><h3>Armas</h3>${Object.entries(ARMAS).map(filaArma).join('')}<h3>Tu personaje</h3>${Object.entries(TALLER).map(fila).join('')}`, { zVolver: inicio });
+    panel.querySelectorAll('[data-nivel]').forEach((b) => {
+      b.onclick = () => {
+        const id = b.dataset.nivel, n = progreso.niveles[id] || 0, y = panel.scrollTop;
+        progreso.monedas -= PRECIO_NIVEL[n]; progreso.niveles[id] = n + 1; guardar(); acorde([523, 784]); taller(); panel.scrollTop = y;
+      };
+    });
     panel.querySelectorAll('[data-id]').forEach((b) => {
       b.onclick = () => {
         const id = b.dataset.id, n = progreso.taller[id] || 0, y = panel.scrollTop;
