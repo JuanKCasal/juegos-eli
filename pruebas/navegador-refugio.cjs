@@ -32,6 +32,12 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   // salir y volver conserva la base
   await p.click('#rPausa'); await p.click('#rSalir'); ok((await p.textContent('main')).includes('base 1 · 4 %'), 'el menú muestra el avance');
   await p.click('[href="#/j/refugio"]'); await p.waitForSelector('#rJugar'); ok(await p.evaluate(() => window.refugio.s.hecha('gallina2') && window.refugio.s.nivel('mochila') === 1), 'al volver sigue la misma base');
+  // al volver tras un rato con la app cerrada, los ayudantes vendieron
+  await p.evaluate(() => { location.hash = '#/'; }); await p.waitForSelector('.ficha');
+  await p.evaluate(() => { const q = JSON.parse(localStorage.getItem('je:refugio:partida')); Object.assign(q, { obras: ['gallina2', 'cajero'], ritmo: 2, hora: Date.now() - 3600e3, caja: 0 }); localStorage.setItem('je:refugio:partida', JSON.stringify(q)); });
+  await p.click('[href="#/j/refugio"]'); await p.waitForSelector('#rJugar');
+  ok(await p.evaluate(() => window.refugio.s.p.caja === 1200) && /ayudantes vendieron/.test(await p.textContent('#rPanel')), 'al volver cobra lo que vendieron los ayudantes, con tope de 10 minutos'); await foto('volver');
+  await p.click('#rSalir'); await p.click('[href="#/j/refugio"]'); await p.waitForSelector('#rJugar'); ok(await p.evaluate(() => window.refugio.s.p.caja === 1200), 'y lo cobra una sola vez');
   await p.click('#rJugar');
   // toda la base y una horda con jefe, dibujando un cuadro cada tanto
   await p.evaluate(() => { const { s, dibujo } = window.refugio; let i = 0; const avanza = (n) => { while (n--) { s.paso(1 / 60); for (const e of s.tomarEventos()) dibujo.evento(e, s); if (++i % 90 === 0) dibujo.dibujar(s, 0.1, true); } };

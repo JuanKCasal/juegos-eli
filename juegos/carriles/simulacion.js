@@ -11,7 +11,7 @@ export function puesto(i) {
 export function crearSimulacion(azar) {
   const s = {
     x: 0, meta: 0, tiempo: 0, vidas: HEROE.vidas, companeros: COMPANEROS.inicio,
-    nivel: 0, extra: 0, oleada: 0, mundo: 0, puntos: 0, fin: false,
+    nivel: 0, extra: 0, oleada: 0, mundo: 0, cruzados: 0, bajas: 0, puntos: 0, fin: false,
     enemigos: [], cofres: [], zonas: [], disparos: [], eventos: []
   };
   const libres = []; // disparos ya usados, para no crear objetos en cada tiro
@@ -89,12 +89,12 @@ export function crearSimulacion(azar) {
   }
 
   function vencer(e) {
-    s.puntos += ENEMIGOS[e.tipo].puntos;
+    s.puntos += ENEMIGOS[e.tipo].puntos; s.bajas++;
     evento('muere', { x: e.x, z: e.z, tipo: e.tipo, e });
     if (e.tipo === 'jefe') avanzar();
   }
   /** Se fue el jefe: empieza el mundo siguiente. */
-  function avanzar() { s.mundo = (s.mundo + 1) % MUNDOS.length; evento('mundo', { n: s.mundo }); }
+  function avanzar() { s.cruzados++; s.mundo = (s.mundo + 1) % MUNDOS.length; evento('mundo', { n: s.mundo }); }
 
   function recibir(e) {
     if (gracia > 0 && e.tipo !== 'jefe' && e.tipo !== 'bola') return;
@@ -111,20 +111,23 @@ export function crearSimulacion(azar) {
     if (s.vidas <= 0) { s.vidas = 0; s.fin = true; evento('fin'); }
   }
 
+  /** Segundos de aviso en la oleada n. */
+  const avisoDe = (n) => Math.max(PELIGRO.avisoMinimo, PELIGRO.aviso - PELIGRO.avisoMenos * (n - PELIGRO.desde));
   /** Cosas que caen sobre el carril del héroe. */
   function caidas(dt) {
     const P = PELIGRO, n = s.oleada;
     if (n >= P.desde && s.tiempo >= sigCaida) {
       if (sigCaida) {
-        s.zonas.push({ x: s.x, t: 0, mundo: s.mundo });
-        if (n >= P.dobleDesde) s.zonas.push({ x: azar.entre(-1, 1), t: 0, mundo: s.mundo });
+        const aviso = avisoDe(n);
+        s.zonas.push({ x: s.x, t: 0, aviso, mundo: s.mundo });
+        if (n >= P.dobleDesde) s.zonas.push({ x: azar.entre(-1, 1), t: 0, aviso, mundo: s.mundo });
         evento('aviso');
       }
       sigCaida = s.tiempo + Math.max(P.cadaMinimo, P.cada - P.cadaMenos * (n - P.desde)) * azar.entre(0.8, 1.2);
     }
     for (let i = s.zonas.length - 1; i >= 0; i--) {
       const o = s.zonas[i];
-      if ((o.t += dt) < P.aviso) continue;
+      if ((o.t += dt) < o.aviso) continue;
       s.zonas.splice(i, 1); evento('cae', { x: o.x, mundo: o.mundo });
       if (Math.abs(s.x - o.x) < P.radio && gracia <= 0) { herir(P.golpe + Math.floor((n - P.desde) / P.golpeMasCada), o.x, null); if (s.fin) return; }
     }

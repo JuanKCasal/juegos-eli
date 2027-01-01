@@ -23,7 +23,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     vista, mundo: nMundo, tiempo: 0, fin: false, victoria: false,
     x: 0, y: 0, dx: 0, dy: 0, mira: 1, vida: 0, gracia: 0, revivir: comprado('revivir'),
     nivel: 1, xp: 0, xpMeta: xpPara(1), pendientes: 0, opciones: null, cambios: JUGADOR.cambios + mejora('cambios'),
-    bajas: 0, monedas: 0, armas: [], stats: {}, v: {}, jefe: null,
+    bajas: 0, monedas: 0, monedasTiempo: 0, armas: [], stats: {}, v: {}, jefe: null,
     zombis: [], balas: [], escupitajos: [], zonas: [], cosas: [], angulo: 0,
     mover, paso, elegir, cambiar, tomarEventos, ajustar, truco, usarTrucos(t) { trucos = t; }
   };
@@ -239,7 +239,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     if (z.d.xp) soltar('xp', z.x, z.y, z.d.xp);
     if (z.d.estalla) zona(z.x, z.y, z.d.estalla.radio, z.d.estalla.dano * M.golpe, z.d.estalla.espera, 'bomba');
     const alr = () => azar.entre(-14, 14);
-    if (azar.n() < BOTIN.moneda) soltar('moneda', z.x + alr(), z.y + alr());
+    if (azar.n() < BOTIN.moneda) soltar('moneda', z.x + alr(), z.y + alr(), 1 + BOTIN.porMundo * nMundo);
     if (azar.n() < BOTIN.sopa) soltar('sopa', z.x + alr(), z.y + alr());
     if (azar.n() < BOTIN.iman) soltar('iman', z.x + alr(), z.y + alr());
     if (z.d.jefe) {
@@ -265,7 +265,6 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
       return;
     }
     s.vida = 0; s.fin = true;
-    s.monedas += Math.floor(minuto() * BOTIN.monedasPorMinuto);
     ev('fin');
   }
 
@@ -472,7 +471,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
       if (l > 14) continue;
       c.tomada = true;
       if (c.tipo === 'xp') { ganarXp(c.n); ev('xp'); }
-      else if (c.tipo === 'moneda') { ganarMonedas(1); ev('moneda'); }
+      else if (c.tipo === 'moneda') { ganarMonedas(c.n); ev('moneda'); }
       else if (c.tipo === 'sopa') { curar(BOTIN.cura); ev('cura'); }
       else if (c.tipo === 'iman') { iman = true; ev('cura'); }
       else { s.pendientes += c.n; ev('cofre'); }
@@ -497,6 +496,8 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     if (s.fin || s.opciones) return;
     s.tiempo += dt; s.gracia -= dt;
     curar(s.v.cura * dt);
+    const porTiempo = Math.floor(minuto() * BOTIN.monedasPorMinuto * (1 + BOTIN.porMundo * nMundo));
+    if (porTiempo > s.monedasTiempo) { s.monedas += porTiempo - s.monedasTiempo; s.monedasTiempo = porTiempo; }
     s.dx = dirX; s.dy = dirY;
     s.x += dirX * s.v.velocidad * dt; s.y += dirY * s.v.velocidad * dt;
     if (Math.abs(dirX) > 0.08) s.mira = dirX < 0 ? -1 : 1;

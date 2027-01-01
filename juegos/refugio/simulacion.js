@@ -1,17 +1,17 @@
 // Reglas de «El refugio», sin pantalla. El suelo es x, z; `paso(dt)` avanza y `tomarEventos` cuenta lo que pasó.
-import { HEROE, AYUDANTE, CLIENTE, CAMINO, TOPE, PRODUCTOS, MEJORAS, HORDA, PORTON, TORRE, ZOMBIS, LADO_OBRA, plano, subida } from './balance.js';
+import { AUSENCIA, HEROE, AYUDANTE, CLIENTE, CAMINO, TOPE, PRODUCTOS, MEJORAS, HORDA, PORTON, TORRE, ZOMBIS, LADO_OBRA, plano, subida } from './balance.js';
 
 const { hypot, min, max, floor, round, abs, sign } = Math;
 const CELDA = 20, X0 = -460, Z0 = -490, NX = 39, NZ = 49, MEDIO_PORTON = 42;
 
 /** Partida nueva. Las mejoras y los billetes que se pasen vienen de la base anterior. */
-export const partidaNueva = (mundo = 0, mejoras = {}, extra = {}) => ({ v: 1, mundo, dinero: 0, caja: 0, obras: [], pagado: {}, mejoras, hordas: 0, tiempo: 0, existencias: {}, ganado: 0, ...extra });
+export const partidaNueva = (mundo = 0, mejoras = {}, extra = {}) => ({ v: 1, mundo, dinero: 0, caja: 0, obras: [], pagado: {}, mejoras, hordas: 0, tiempo: 0, existencias: {}, ganado: 0, ritmo: 0, ...extra });
 /** Deja solo valores conocidos en lo leído del teléfono. */
 export function revisarPartida(p) {
   const num = (v, tope = 1e12) => min(tope, max(0, floor(Number(v)) || 0));
   if (!p || typeof p !== 'object' || !(p.v >= 1)) return partidaNueva();
   const mundo = num(p.mundo, 999), t = plano(mundo), r = partidaNueva(mundo);
-  for (const k of ['dinero', 'caja', 'hordas', 'tiempo', 'ganado']) r[k] = num(p[k]);
+  for (const k of ['dinero', 'caja', 'hordas', 'tiempo', 'ganado']) r[k] = num(p[k]); r.ritmo = min(1e9, max(0, Number(p.ritmo) || 0));
   for (const k in MEJORAS) { const n = num(p.mejoras?.[k], MEJORAS[k].max); if (n) r.mejoras[k] = n; }
   // se respeta el orden: una obra solo vale si existe lo que pide
   const hechas = new Set(Array.isArray(p.obras) ? p.obras : []);
@@ -32,7 +32,7 @@ export function crearSimulacion(partida, azar) {
     p, plano: T, tiempo: 0, estaciones: {}, mostrador: {}, zonas: ['patio'], cajas: [], clientes: [], ayudantes: [], zombis: [], balas: [], torres: [], ganada: false,
     heroe: { x: 150, z: 20 * T.espejo, giro: 0.8, vx: 0, vz: 0, marcha: 0, carga: [], quieto: 0, aturdido: 0, gracia: 0, recarga: 0, mano: 0 },
     porton: { x: -100, vida: 1, total: 1, roto: false, golpe: 0 }, horda: { falta: HORDA.primera, activa: false, n: p.hordas, porSalir: [], jefe: null },
-    costo, venta, hecha, nivel, precioMejora, paso, mover, comprar, guia, disponibles, exportar, campo, rumbo, tomarEventos: () => eventos.splice(0),
+    costo, venta, hecha, nivel, precioMejora, paso, mover, comprar, volver, guia, disponibles, exportar, campo, rumbo, tomarEventos: () => eventos.splice(0),
     get capacidad() { return HEROE.carga + 2 * nivel('mochila'); },
     get avance() { return p.obras.length / Object.keys(T.obras).length; }
   };
@@ -102,6 +102,13 @@ export function crearSimulacion(partida, azar) {
     }
   }
 
+  /** Devuelve adentro a quien haya quedado al otro lado de la cerca (un empujón podía atravesarla). */
+  function encerrar(o, radio) {
+    let mejor = null, d = 1e9;
+    for (const k of s.zonas) { const q = T.zonas[k]; if (o.x >= q[0] && o.x <= q[1] && o.z >= q[2] && o.z <= q[3]) return; const x = max(q[0] + radio, min(q[1] - radio, o.x)), z = max(q[2] + radio, min(q[3] - radio, o.z)), l = hypot(x - o.x, z - o.z); if (l < d) { d = l; mejor = [x, z]; } }
+    [o.x, o.z] = mejor;
+  }
+
   /* ---------- Obras ---------- */
   function poner(id, e = {}) { const q = T.estaciones[id]; s.estaciones[id] = { id, ...q, nivel: 1, n: e.n || 0, dentro: Object.fromEntries((q.usa || []).map((k) => [k, e[k] || 0])), reloj: 0, marcha: false }; }
   function aplicar(id, nueva) {
@@ -120,6 +127,13 @@ export function crearSimulacion(partida, azar) {
     p.dinero -= c; p.mejoras[id] = nivel(id) + 1; if (id === 'porton') { const q = s.porton; q.total += PORTON.nivel; if (!q.roto) q.vida += PORTON.nivel; }
     avisa('mejora', { id }); return true;
   }
+  /** Lo que los ayudantes vendieron mientras la app estaba cerrada: queda en la caja. Necesita cajero. */
+  function volver(segundos) {
+    if (!(segundos >= AUSENCIA.minimo) || !hecha('cajero')) return 0;
+    const n = floor(p.ritmo * min(AUSENCIA.tope, segundos)); p.caja += n; p.ganado += n; return n;
+  }
+  // si una obra ahora cuesta menos de lo que ya se había pagado, se devuelve la diferencia
+  for (const id in p.pagado) { const sobra = p.pagado[id] - costo(id); if (sobra > 0) { p.dinero += sobra; p.pagado[id] -= sobra; } }
   poner('corral', p.existencias.corral || { n: 4 }); for (const q in PRODUCTOS) s.mostrador[q] = min(TOPE.mostrador, p.existencias.mostrador?.[q] || 0);
   for (const id of p.obras) aplicar(id, false); repararPorton(); terreno();
   s.ganada = hecha('autobus');
@@ -140,7 +154,7 @@ export function crearSimulacion(partida, azar) {
   }
   const lugar = (a, q) => (a === 'mostrador' ? TOPE.mostrador - s.mostrador[q] : TOPE.entrada - (s.estaciones[a]?.dentro[q] ?? TOPE.entrada));
   const punto = (a) => (a === 'mostrador' ? T.mostrador.vende : s.estaciones[a].entra);
-  function dejar(quien, i, a) { const q = quien.carga.splice(i, 1)[0]; if (a === 'mostrador') s.mostrador[q]++; else s.estaciones[a].dentro[q]++; avisa('mueve', { q, de: [quien.x, quien.z], a, quien: quien === H ? 'heroe' : 'ayudante' }); }
+  function dejar(quien, i, a) { const q = quien.carga.splice(i, 1)[0]; if (a === 'mostrador') s.mostrador[q]++; else s.estaciones[a].dentro[q]++; if (quien !== H && a === 'mostrador') p.ritmo += venta(q) / AUSENCIA.memoria; avisa('mueve', { q, de: [quien.x, quien.z], a, quien: quien === H ? 'heroe' : 'ayudante' }); }
   function tomar(quien, e) { e.n--; quien.carga.push(e.da); avisa('mueve', { q: e.da, de: e.sale, a: quien, quien: quien === H ? 'heroe' : 'ayudante' }); }
   const enVenta = (o) => abs(o.x - T.mostrador.vende[0]) < 48 && abs(o.z - T.mostrador.vende[1]) < 66;
 
@@ -152,7 +166,7 @@ export function crearSimulacion(partida, azar) {
     H.gracia = max(0, H.gracia - dt); H.aturdido = max(0, H.aturdido - dt);
     const v = HEROE.velocidad * (1 + 0.08 * nivel('zapatillas')), l = hypot(...pide), va = l > 0.15 && !H.aturdido;
     H.marcha = va ? min(1, l) : 0; if (va) { H.x += pide[0] * v * dt; H.z += pide[1] * v * dt; H.giro = Math.atan2(pide[0], pide[1]); }
-    H.quieto = va ? 0 : H.quieto + dt; empujar(H, HEROE.radio);
+    H.quieto = va ? 0 : H.quieto + dt; empujar(H, HEROE.radio); encerrar(H, HEROE.radio + 6);
     // manos: deja antes de tomar, de a una cosa
     if ((H.mano -= dt) <= 0 && !H.aturdido) {
       H.mano = HEROE.mano; let listo = false; const cerca = ([x, z]) => hypot(H.x - x, H.z - z) < HEROE.alcance;
@@ -220,7 +234,7 @@ export function crearSimulacion(partida, azar) {
       }
       const r = meta && rumbo(a.x, a.z, meta, radio); a.marcha = r ? 1 : 0;
       if (r) { a.dx = (a.dx ?? r[0]) + (r[0] - (a.dx ?? 0)) * min(1, dt * 10); a.dz = (a.dz ?? r[1]) + (r[1] - (a.dz ?? 0)) * min(1, dt * 10); const l = hypot(a.dx, a.dz) || 1; a.x += a.dx / l * v * dt; a.z += a.dz / l * v * dt; a.giro = Math.atan2(a.dx, a.dz); }
-      empujar(a, AYUDANTE.radio - 2);
+      empujar(a, AYUDANTE.radio - 2); encerrar(a, AYUDANTE.radio + 6);
     }
   }
 
@@ -228,7 +242,7 @@ export function crearSimulacion(partida, azar) {
   function blanco(o, alcance) { let m = null, d = alcance; for (const e of s.zombis) { if (e.vida <= 0) continue; const l = hypot(e.x - o.x, e.z - o.z); if (l < d) { d = l; m = e; } } return m; }
   function disparar(o, e, dano, v) { const l = hypot(e.x - o.x, e.z - o.z) || 1; s.balas.push({ x: o.x, z: o.z, e, dano, v, vx: (e.x - o.x) / l, vz: (e.z - o.z) / l, t: 1.4, torre: o !== H }); avisa('disparo', { x: o.x, z: o.z, torre: o !== H }); }
   function llamarHorda() {
-    const h = s.horda; h.n = ++p.hordas; h.activa = true; h.jefe = null; const n = min(HORDA.maximo, round(HORDA.base + h.n * HORDA.crece)), tipos = Object.keys(ZOMBIS).filter((k) => k !== 'jefe' && (ZOMBIS[k].desde || 0) <= h.n + p.mundo * 2);
+    const h = s.horda; h.n = ++p.hordas; h.activa = true; h.intacto = true; h.jefe = null; const n = min(HORDA.maximo, round(HORDA.base + h.n * HORDA.crece)), tipos = Object.keys(ZOMBIS).filter((k) => k !== 'jefe' && (ZOMBIS[k].desde || 0) <= h.n + p.mundo * 2);
     h.porSalir = Array.from({ length: n }, (_, i) => ({ tipo: azar.n() < 0.55 ? 'comun' : tipos[floor(azar.n() * tipos.length)], t: i * 0.7 })); if (h.n % HORDA.jefeCada === 0) h.porSalir.push({ tipo: 'jefe', t: n * 0.4 });
     h.porRobar = Math.ceil(p.caja * HORDA.roba) + 5; h.reloj = 0; h.total = h.porSalir.length; avisa('horda', { n: h.n, jefe: h.n % HORDA.jefeCada === 0 });
   }
@@ -240,27 +254,27 @@ export function crearSimulacion(partida, azar) {
     for (const e of s.zombis) {
       const z = ZOMBIS[e.tipo], radio = e.tipo === 'jefe' ? 26 : 11; e.golpe = max(0, e.golpe - dt); e.muerde -= dt; let d = null; e.marcha = 1;
       if (e.x < q.x + 16) { // todavía afuera
-        if (!q.roto && e.x > q.x - 20 - radio) { e.marcha = 0.2; if (e.muerde <= 0) { e.muerde = 0.9; q.vida -= z.dano; q.golpe = 0.2; avisa('golpePorton', { x: q.x, z: e.z }); if (q.vida <= 0) { q.roto = true; avisa('roto', { x: q.x, z: 0 }); } } }
+        if (!q.roto && e.x > q.x - 20 - radio) { e.marcha = 0.2; if (e.muerde <= 0) { e.muerde = 0.9; q.vida -= z.dano * K.golpe; q.golpe = 0.2; avisa('golpePorton', { x: q.x, z: e.z }); if (q.vida <= 0) { q.roto = true; h.intacto = false; avisa('roto', { x: q.x, z: 0 }); } } }
         else { const a = q.roto || e.x < q.x - 90 ? q.x + 30 : q.x, b = e.x < q.x - 240 ? e.carril * 2 : e.carril, l = hypot(a - e.x, b - e.z) || 1; d = [(a - e.x) / l, (b - e.z) / l]; }
       } else {
         const hx = H.x - e.x, hz = H.z - e.z, l = hypot(hx, hz);
-        if (l < radio + 20 && !H.gracia) { H.aturdido = HEROE.aturde; H.gracia = HEROE.gracia; const c = H.carga.splice(max(0, H.carga.length - 3)); avisa('muerde', { x: H.x, z: H.z, caen: c }); H.x += hx / (l || 1) * 26; H.z += hz / (l || 1) * 26; }
+        if (l < radio + 20 && !H.gracia) { H.aturdido = HEROE.aturde; H.gracia = HEROE.gracia; const c = H.carga.splice(max(0, H.carga.length - 3)); avisa('muerde', { x: H.x, z: H.z, caen: c }); H.x += hx / (l || 1) * 26; H.z += hz / (l || 1) * 26; encerrar(H, HEROE.radio + 6); }
         if (l < 130 || p.caja <= 0 || h.porRobar <= 0) d = l > radio + 14 ? [hx / l, hz / l] : null;
         else { d = rumbo(e.x, e.z, T.caja, 38); if (!d && e.muerde <= 0) { e.muerde = 0.8; const n = min(p.caja, h.porRobar, max(1, Math.ceil(h.porRobar * 0.06))); h.porRobar -= n; p.caja -= n; if (n) avisa('roba', { n, x: e.x, z: e.z }); } }
       }
       if (d) { const v = z.velocidad * dt; e.x += d[0] * v; e.z += d[1] * v; e.giro += Math.atan2(Math.sin(Math.atan2(d[0], d[1]) - e.giro), Math.cos(Math.atan2(d[0], d[1]) - e.giro)) * min(1, dt * 6); }
-      if (e.x > q.x + 16) empujar(e, min(radio, 12), (c) => c.tipo === 'porton');
+      if (e.x > q.x + 16) { empujar(e, min(radio, 12), (c) => c.tipo === 'porton'); encerrar(e, 18); }
     }
     const separa = s.zombis; for (let i = 0; i < separa.length; i++) for (let j = i + 1; j < separa.length; j++) { const a = separa[i], b = separa[j], dx = b.x - a.x, dz = b.z - a.z, l = hypot(dx, dz), m = a.tipo === 'jefe' || b.tipo === 'jefe' ? 34 : 19; if (l < m && l > 0.01) { const k = (m - l) / 2 / l * 0.3; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; } }
     s.zombis = s.zombis.filter((e) => e.vida > 0);
-    if (!h.porSalir.length && !s.zombis.length) { h.activa = false; h.falta = HORDA.cada; const n = round(valor() * (3 + h.n * 0.5)); p.dinero += n; p.ganado += n; repararPorton(); avisa('hordaFin', { n, jefe: !!h.jefe }); }
+    if (!h.porSalir.length && !s.zombis.length) { h.activa = false; h.falta = HORDA.cada; const P = HORDA.premio, n = round(valor() * (P.base + min(P.tope, h.n) * P.crece) * (h.jefe ? P.jefe : 1) * (h.intacto ? 1 : P.roto)); p.dinero += n; p.ganado += n; repararPorton(); avisa('hordaFin', { n, jefe: !!h.jefe, intacto: h.intacto }); }
   }
   /** Lo que vale una venta de ahora: con eso se calculan los premios. */
   const valor = () => max(...vendibles().map(venta)) * 0.7;
   function balas(dt) {
     s.torres.forEach((t) => { t.recarga -= dt; t.tiro = max(0, t.tiro - dt); const e = blanco(t, TORRE.alcance); if (e) { t.giro = Math.atan2(e.x - t.x, e.z - t.z); if (t.recarga <= 0) { t.recarga = TORRE.cada; t.tiro = 0.12; disparar(t, e, TORRE.dano * (1 + 0.35 * nivel('arma')) * K.zombi, TORRE.bala); } } });
     for (const b of s.balas) {
-      b.t -= dt; const e = b.e; if (e.vida > 0) { const dx = e.x - b.x, dz = e.z - b.z, l = hypot(dx, dz) || 1; b.vx = dx / l; b.vz = dz / l; if (l < b.v * dt + 9) { b.t = 0; e.vida -= b.dano; e.golpe = 0.1; if (e.vida <= 0) { const n = max(1, round(ZOMBIS[e.tipo].botin * valor() * 0.3)); p.dinero += n; p.ganado += n; avisa('muere', { e, x: e.x, z: e.z, n }); } else avisa('golpe', { x: e.x, z: e.z }); } }
+      b.t -= dt; const e = b.e; if (e.vida > 0) { const dx = e.x - b.x, dz = e.z - b.z, l = hypot(dx, dz) || 1; b.vx = dx / l; b.vz = dz / l; if (l < b.v * dt + 9) { b.t = 0; e.vida -= b.dano; e.golpe = 0.1; if (e.vida <= 0) { const n = max(1, round(ZOMBIS[e.tipo].botin * valor() * HORDA.botin)); p.dinero += n; p.ganado += n; avisa('muere', { e, x: e.x, z: e.z, n }); } else avisa('golpe', { x: e.x, z: e.z }); } }
       b.x += b.vx * b.v * dt; b.z += b.vz * b.v * dt;
     }
     s.balas = s.balas.filter((b) => b.t > 0);
@@ -280,11 +294,11 @@ export function crearSimulacion(partida, azar) {
     return m ? { en: m.sale, texto: `Junta ${PRODUCTOS[m.da].nombre}` } : null;
   }
 
-  function paso(dt) { s.tiempo += dt; p.tiempo += dt; producir(dt); heroe(dt); ayudantes(dt); clientes(dt); hordas(dt); balas(dt); }
+  function paso(dt) { s.tiempo += dt; p.tiempo += dt; p.ritmo *= 1 - dt / AUSENCIA.memoria; producir(dt); heroe(dt); ayudantes(dt); clientes(dt); hordas(dt); balas(dt); }
   /** Lo que se guarda en el teléfono. */
   function exportar() {
     const e = { mostrador: { ...s.mostrador } }; for (const k in s.estaciones) e[k] = { n: s.estaciones[k].n, ...s.estaciones[k].dentro };
-    return { ...p, obras: [...p.obras], pagado: { ...p.pagado }, mejoras: { ...p.mejoras }, tiempo: floor(p.tiempo), existencias: e };
+    return { ...p, obras: [...p.obras], pagado: { ...p.pagado }, mejoras: { ...p.mejoras }, tiempo: floor(p.tiempo), ritmo: round(p.ritmo * 100) / 100, existencias: e };
   }
   return s;
 }

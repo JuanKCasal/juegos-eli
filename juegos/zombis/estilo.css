@@ -22,6 +22,10 @@
 .z-jefe > div { height: 14px; margin-top: 5px; padding: 2px; border-radius: 9px; overflow: hidden; background: rgba(20,10,30,.82); } .z-jefe div div { border-radius: 6px; background: linear-gradient(90deg, #ff3b5c, #ff8a3d); }
 #zAviso { font-size: 1.7rem; top: 24%; padding: 0 16px; text-shadow: 0 3px 10px #1c0a22, 0 0 3px #1c0a22; }
 
+.z-logro { position: absolute; z-index: 2; top: calc(84px + env(safe-area-inset-top)); left: 50%; width: max-content; max-width: 92%; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 18px; background: #3b2450; border: 2px solid var(--z-luz); box-shadow: 0 10px 30px rgba(0,0,0,.45); transform: translate(-50%, -24px); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+.z-logro.ver { opacity: 1; transform: translate(-50%, 0); } .z-logro small { display: block; color: var(--z-luz); font-weight: 800; } .z-logro .z-icono { width: 42px; height: 42px; border-radius: 13px; } .z-logro .z-icono .z-ico { width: 36px; height: 36px; }
+.z-hecho { opacity: .78; } .z-hecho.si { opacity: 1; border-color: var(--z-luz); } .z-hecho > b { white-space: nowrap; }
+
 /* ---------- Paneles ---------- */
 #zPanel { overflow-y: auto; color: var(--z-texto); background: rgba(18,8,28,.66); }
 #zPanel .tarjeta { background: #291a35; color: var(--z-texto); border: 1.5px solid rgba(255,255,255,.12); border-radius: 26px; box-shadow: 0 18px 50px rgba(0,0,0,.5); animation: z-entra .22s ease-out; }

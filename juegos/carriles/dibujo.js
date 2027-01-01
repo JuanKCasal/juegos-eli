@@ -202,7 +202,7 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
   /** Círculo que se llena en el suelo y lo que cae sobre él. */
   function caidas(s) {
     for (const o of s.zonas) {
-      const x = X(o.x), k = min(1, o.t / PELIGRO.aviso), r = PELIGRO.radio * CARRIL;
+      const x = X(o.x), k = min(1, o.t / o.aviso), r = PELIGRO.radio * CARRIL;
       estampas.suelo.poner(CELDA.aro, x, 2.2, 0, r * 2.66, C.rojo, 1); estampas.suelo.poner(CELDA.humo, x, 2, 0, r * 2.3, C.negro, 0.35); estampas.suelo.poner(CELDA.humo, x, 2.1, 0, r * 2.25 * k, C.rojo, 0.45 + 0.2 * sin(o.t * 24));
       const alto = (1 - k) ** 1.3 * 620; de.caida(o.mundo).poner(x, 16 + alto, 0, reloj * 3 + o.x * 9, 2.3, P(0, 0, 0, 0, 0)); estampas.mundo.poner(CELDA.brillo, x, 16 + alto, 0, 130, C.fuego, 0.5, 0, 1);
     }

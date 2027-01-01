@@ -4,7 +4,7 @@
 export function crearPantalla(lienzo, alCambiar, { plano = true } = {}) {
   const ctx = plano ? lienzo.getContext('2d', { alpha: false }) : null;
   let limite = 2;
-  const p = { ctx, ancho: 0, alto: 0, densidad: 1, limitar(n) { limite = n; medir(); }, destruir: () => obs.disconnect() };
+  const p = { lienzo, ctx, ancho: 0, alto: 0, densidad: 1, limitar(n) { limite = n; medir(); }, destruir: () => obs.disconnect() };
   function medir() {
     const r = lienzo.getBoundingClientRect();
     const d = p.densidad = Math.min(limite, window.devicePixelRatio || 1);

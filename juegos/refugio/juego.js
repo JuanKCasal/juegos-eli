@@ -50,12 +50,15 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     return { iniciar: nada, pausar: nada, reanudar: nada, jugando: false, destruir() { capa.innerHTML = ''; } };
   }
   const cuidarFluidez = crearFluidez(guardado, dibujo, pantalla, crearGuardado('zombis').leer('fluidez', 0));
-  cargar(revisarPartida(guardado.leer('partida')));
+  const previa = guardado.leer('partida');
+  cargar(revisarPartida(previa));
+  const vendido = s.volver((Date.now() - Number(previa?.hora)) / 1000);
+  if (vendido) guardar(); // anota la hora: la ausencia se cobra una sola vez
   prepararIconos(dibujo);
 
   function cargar(p) { s = crearSimulacion(p, crearAzar()); dibujo.limpiar(); dibujo.usarMundo(p.mundo); mira = null; final = s.ganada ? 0.1 : 0; }
   function guardar() {
-    const p = s.exportar(); guardado.escribir('partida', p);
+    const p = s.exportar(); guardado.escribir('partida', { ...p, hora: Date.now() });
     const r = guardado.leer('record'), n = { v: 1, base: p.mundo + 1, parte: Math.floor(p.obras.length / TOTAL * 100) };
     if (!r || n.base > r.base || (n.base === r.base && n.parte > r.parte)) guardado.escribir('record', n);
   }
@@ -104,7 +107,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     else if (e.t === 'roto') { avisar('¡Rompieron el portón!'); t({ f1: 160, f2: 40, dura: 0.5, volumen: 0.15, tipo: 'sawtooth' }); vibrar(120); }
     else if (e.t === 'muerde') { dolor = 1; t({ f1: 180, f2: 60, dura: 0.25, volumen: 0.13, tipo: 'sawtooth' }); vibrar(90); }
     else if (e.t === 'roba') t({ clave: 'r', f1: 500, f2: 200, dura: 0.12, volumen: 0.06, pausa: 0.3 });
-    else if (e.t === 'hordaFin') { avisar(`¡Base a salvo! +${dibujo.corto(e.n)}`); acorde([392, 523, 659]); }
+    else if (e.t === 'hordaFin') { avisar(e.intacto ? `¡Portón intacto! Premio: +${dibujo.corto(e.n)}` : `Se fueron. +${dibujo.corto(e.n)}`, 2200); acorde([392, 523, 659]); }
     else if (e.t === 'mejora') acorde([660, 880]);
     else if (e.t === 'final') { final = 3; avisar('¡El autobús está listo!', 2800); acorde([523, 659, 784, 1047, 1319], { dura: 0.3 }); vibrar([80, 60, 160]); }
   }
@@ -131,14 +134,15 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
       rViajar() { cargar(partidaNueva(sig, { ...s.p.mejoras }, { ganado: s.p.ganado })); guardar(); seguir(); marcador(); avisar(BASES[sig % BASES.length].nombre, 2400); },
       rQuedar() { final = 0; seguir(); } });
   }
+  let enCaja = true; // el aviso de lo vendido se da una sola vez
   function portada() {
     enPortada = true; $('rJuego').hidden = true; const p = s.p, nueva = !p.obras.length && !p.ganado;
     mostrarPanel(`<button type="button" class="redondo" id="rSalir" aria-label="Volver al menú">✕</button>
       <h1>El refugio<span>${BASES[p.mundo % BASES.length].nombre}</span></h1>
-      <div class="r-abajo"><p>${nueva ? 'Junta huevos, véndelos y usa los billetes para levantar tu base. Mueve el dedo para caminar: lo demás se hace solo.' : `Base ${p.mundo + 1}: ${p.obras.length} de ${TOTAL} obras`}</p>
+      <div class="r-abajo"><p>${nueva ? 'Junta huevos, véndelos y usa los billetes para levantar tu base. Mueve el dedo para caminar: lo demás se hace solo.' : `Base ${p.mundo + 1}: ${p.obras.length} de ${TOTAL} obras`}</p>${vendido && enCaja ? `<p class="r-vendido">Mientras no estabas, tus ayudantes vendieron. En la caja hay <b>+${dibujo.corto(vendido)}</b>.</p>` : ''}
       <button type="button" class="boton" id="rJugar">${nueva ? '¡A construir!' : 'Seguir construyendo'}</button>
       <button type="button" class="boton suave" id="rPersonaje">Cambiar personaje en Zombis</button></div>`,
-    { rSalir: salir, rJugar() { enPortada = false; $('rJuego').hidden = false; dineroVisto = s.p.dinero; marcador(); seguir(); }, rPersonaje: () => { location.hash = '#/j/zombis'; } }, 'r-portada');
+    { rSalir: salir, rJugar() { enPortada = enCaja = false; $('rJuego').hidden = false; dineroVisto = s.p.dinero; cuidarFluidez.partida(); marcador(); seguir(); }, rPersonaje: () => { location.hash = '#/j/zombis'; } }, 'r-portada');
     bucle.iniciar();
   }
   function pausar() {

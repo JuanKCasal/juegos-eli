@@ -112,12 +112,17 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     panel.hidden = false;
     for (const [id, f] of Object.entries(acciones)) $(id).onclick = f;
   }
+  /** Nombre del mundo al que se llega tras cruzar n; al dar la vuelta se cuenta. */
+  const mundoDe = (n) => MUNDOS[n % MUNDOS.length].nombre + (n >= MUNDOS.length ? ` (vuelta ${Math.floor(n / MUNDOS.length) + 1})` : '');
   function mostrarFin() {
-    const antes = guardado.leer('record', { v: 1, puntos: 0, oleada: 0 });
+    const antes = { puntos: 0, oleada: 0, ...guardado.leer('record') }, mejor = (k) => Math.max(Number(antes[k]) || 0, s[k]);
     const nuevo = s.puntos > antes.puntos;
-    if (nuevo) guardado.escribir('record', { v: 1, puntos: s.puntos, oleada: s.oleada });
+    // el récord es el de puntos; los mundos y los zombis guardan su propia mejor marca
+    guardado.escribir('record', { ...antes, v: 1, ...(nuevo ? { puntos: s.puntos, oleada: s.oleada } : {}), cruzados: mejor('cruzados'), bajas: mejor('bajas') });
+    const lejos = s.cruzados > (Number(antes.cruzados) || 0);
     mostrarPanel(`<h2>${nuevo ? '¡Nuevo récord!' : 'Cayó el puente'}</h2>
       <p class="grande">${s.puntos}</p><p>Llegaste a la oleada ${s.oleada}${nuevo ? '' : ` · Récord: ${antes.puntos}`}</p>
+      <ul class="c-datos"><li><b>${s.bajas}</b>zombis vencidos</li><li><b>${s.cruzados}</b>${s.cruzados === 1 ? 'mundo cruzado' : 'mundos cruzados'}</li><li class="c-ancho">${lejos ? '¡Nunca habías llegado tan lejos! ' : 'Llegaste a: '}<strong>${mundoDe(s.cruzados)}</strong></li><li class="c-ancho">Arma: <strong>${ARMAS[s.nivel].nombre}${s.extra ? ` +${s.extra}` : ''}</strong></li></ul>
       <button type="button" class="boton" id="cOtra">Otra vez</button>
       <button type="button" class="boton suave" id="cSalir">Volver al menú</button>`, { cOtra: nueva, cSalir: salir });
   }
@@ -127,7 +132,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     mostrarPanel(`<button type="button" class="redondo" id="cSalir" aria-label="Volver al menú">✕</button>
       <h1>Carriles<span>Defiende el puente</span></h1>
       <div class="c-abajo"><p>Arrastra el dedo: a la izquierda, armas; al centro, zombis; a la derecha, amigos.</p>
-      ${r ? `<p class="c-record">Récord: ${Number(r.puntos)} · oleada ${Number(r.oleada)}</p>` : ''}
+      ${r ? `<p class="c-record">Récord: ${Number(r.puntos)} · oleada ${Number(r.oleada)}${r.cruzados ? `<br>Más lejos: ${mundoDe(Number(r.cruzados))}` : ''}</p>` : ''}
       <button type="button" class="boton" id="cJugar">¡A jugar!</button>
       <button type="button" class="boton suave" id="cPersonaje">Cambiar personaje en Zombis</button></div>`,
     { cSalir: salir, cJugar: nueva, cPersonaje: () => { location.hash = '#/j/zombis'; } });
@@ -136,7 +141,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
   function nueva() {
     enPortada = false; $('cJuego').hidden = false; $('cGuia').hidden = false; dolor = 0; $('cGolpe').style.opacity = 0;
     s = crearSimulacion(crearAzar());
-    dibujo.limpiar(); entrada.tomarArrastre();
+    dibujo.limpiar(); entrada.tomarArrastre(); cuidarFluidez.partida();
     panel.hidden = true; pausado = false;
     marcador(); bucle.iniciar();
   }

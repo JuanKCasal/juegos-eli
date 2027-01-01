@@ -69,8 +69,9 @@ export function crearDibujo(lienzo, pantalla) {
   // lo que depende del mundo lleva «@» en la clave y se descarta al cambiar de mundo
   const deZombi = (z) => { const f = HORDA3[z.tipo]; if (f) return f(); if (z.tipo === 'comun') { const i = z.n % VECINOS.length; return grupo('comun@' + i, () => persona(vestirHorda(VECINOS[i], i, tema), { zombi: true, detalle: DET }), 40, false); } return grupo('@' + z.tipo, () => persona(['blindado', 'bomba'].includes(z.tipo) ? { ...TIPOS[z.tipo], pielHex: tema.viste?.pieles[0] } : vestirHorda(TIPOS[z.tipo], 5, tema), { zombi: true, detalle: DET }), 40, false); };
   const de = { bala: (k) => grupo('b_' + k, BALAS[k], 40, false), cosa: (k) => grupo('c_' + k, COSAS[k], 60, false), adorno: (k) => grupo('a@' + k, ADORNOS[k], 10), chico: (k) => grupo('m@' + k, MENUDENCIAS[k], 60, false), gato: () => grupo('gato', gato, 1) };
-  // Se adelanta el modelado mientras la portada está abierta, de a uno por cuadro, para que no haya tirones al jugar.
-  const espera = [];
+  // Se adelanta el modelado de a uno: rápido en la portada y sin prisa durante la partida, para que no haya tirones.
+  const espera = []; let prepara = 0;
+  function modelar() { espera.shift()(); if (!espera.length) r.compile(mundo, camara); }
   function usarMundo(i) {
     const t = TEMAS[i] || TEMAS[0]; if (t === tema && fondo) return;
     tema = t; usarTema(t); suelo.pintar(t); sueloP.pintar(t); cielo.pintar(t); comunes.contra.value.set(t.contra);
@@ -261,6 +262,7 @@ export function crearDibujo(lienzo, pantalla) {
   function iluminar(d, x, z, lado, mapa, dx, dy, dz) { const q = lado * 2 / mapa * 4; x = Math.round(x / q) * q; z = Math.round(z / q) * q; d.position.set(x + dx, dy, z + dz); d.target.position.set(x, 0, z); d.target.updateMatrixWorld(); }
   function partida(s, dt) {
     ult.x = s.x; ult.y = s.y;
+    if (espera.length && (prepara += dt) >= 0.13) { prepara = 0; modelar(); }
     for (const g of grupos.values()) g.vaciar();
     silueta.vaciar(); heroe.vaciar(); if (animal) animal.vaciar();
     estampas.mundo.vaciar(); estampas.encima.vaciar(); estampas.suelo.vaciar();
@@ -295,7 +297,7 @@ export function crearDibujo(lienzo, pantalla) {
   const girar = (px) => { mano += px * 0.012; manoV = px * 0.012 * 60; };
   const saltar = () => { saludo = 1; };
   function vitrina(dt) {
-    if (listoSuelo++ > 6 && espera.length) { espera.shift()(); if (!espera.length) r.compile(mundo, camara); }
+    if (listoSuelo++ > 6 && espera.length) modelar();
     const k = min(1, dt * 9);
     for (const q of ['y', 'a', 'cx', 'cy', 'alto']) foco[q] += (meta[q] - foco[q]) * k;
     foco.giro += atan2(sin(meta.giro - foco.giro), cos(meta.giro - foco.giro)) * k;

@@ -43,6 +43,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.evaluate(() => { const { s } = window.carriles; s.vidas = 1; s.companeros = 0; });
   await p.waitForSelector('#cOtra', { timeout: 90000 }); await foto('fin');
   ok(!!(await p.evaluate(() => localStorage.getItem('je:carriles:record'))), 'al perder guarda el récord');
+  ok(await p.evaluate(() => { const r = JSON.parse(localStorage.getItem('je:carriles:record')), { s } = window.carriles; return r.cruzados === s.cruzados && r.cruzados >= 4 && r.bajas === s.bajas; }) && /mundos cruzados/.test(await p.textContent('#cPanel')), 'el final muestra zombis, mundos y arma, y guarda la mejor marca');
   await p.click('#cOtra'); await p.waitForTimeout(400);
   ok(await p.isHidden('#cPanel'), '«Otra vez» reinicia');
   await ctx.setOffline(false);
@@ -57,6 +58,15 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   ok(true, 'al actualizar queda la versión nueva');
   ok(await p.evaluate(async () => localStorage.getItem('fm:rec:1') === 'ajeno' && caches.has('formularios-merex-prueba')), 'no toca datos de otras apps');
   ok(await p.evaluate((z) => Object.keys(z).every((k) => localStorage.getItem(k) === z[k]), deZombis), 'no cambia el personaje ni el progreso de «Zombis»');
+  // calidad gráfica y contador de cuadros
+  for (const [calidad, densidad, fps] of [['alta', 2, true], ['media', 1.5, false], ['baja', 1, true], ['auto', 1, false]]) { // en automática manda el nivel guardado, que aquí es el mínimo
+    await p.goto(url + '#/'); await p.waitForSelector('[data-op="calidad"]'); await p.selectOption('[data-op="calidad"]', calidad); await p.setChecked('[data-op="fps"]', fps); if (calidad === 'alta') await foto('ajustes');
+    await p.click('[href="#/j/carriles"]'); await p.waitForSelector('#cJugar');
+    const d = await p.evaluate(() => { const l = document.querySelector('#lienzo'); return l.width / l.clientWidth; });
+    await p.click('#cJugar'); if (fps) await p.waitForFunction(() => /^\d+ cps/.test(document.querySelector('#cuadros')?.textContent || ''), null, { timeout: 30000 }); else await p.waitForTimeout(700);
+    ok(Math.abs(d - densidad) < 0.02 && (await p.locator('#cuadros').count() === 1) === fps, `calidad ${calidad}: densidad ${d.toFixed(2)}, contador ${fps ? 'visible' : 'apagado'}`); if (calidad === 'baja') await foto('contador');
+    await p.click('#cPausa'); await p.click('#cSalir');
+  }
   ok(!errores.length, 'sin errores de consola ' + errores.join(' | '));
   await nav.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

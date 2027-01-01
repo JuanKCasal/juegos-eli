@@ -1,11 +1,17 @@
 // Sonidos sintetizados: no hay archivos que descargar. El navegador exige un toque antes del primer sonido.
 export function crearAudio(activo) {
-  let ac = null;
+  let ac = null, salida = null;
   const ultimo = {};
   function despertar() {
     if (!activo()) return;
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        // limitador: muchos tonos a la vez no saturan el altavoz del teléfono
+        const limite = ac.createDynamicsCompressor(); salida = ac.createGain(); salida.gain.value = 0.9;
+        limite.threshold.value = -14; limite.knee.value = 8; limite.ratio.value = 12; limite.attack.value = 0.003; limite.release.value = 0.15;
+        salida.connect(limite).connect(ac.destination);
+      }
       if (ac.state === 'suspended') ac.resume();
     } catch { ac = null; }
   }
@@ -23,7 +29,7 @@ export function crearAudio(activo) {
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dura);
     g.gain.setValueAtTime(volumen, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
-    o.connect(g).connect(ac.destination);
+    o.connect(g).connect(salida);
     o.start(t); o.stop(t + dura);
   }
   return { tono };
