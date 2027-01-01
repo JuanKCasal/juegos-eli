@@ -1,12 +1,13 @@
 // Juego «Zombis»: une simulación, dibujo 3D, sonido y pantallas. Contrato: iniciar, pausar, reanudar, destruir.
 import { crearBucle } from '../../js/nucleo/bucle.js';
 import { crearPantalla } from '../../js/nucleo/pantalla.js';
+import { crearFluidez } from '../../js/nucleo/fluidez.js';
 import { crearAzar } from '../../js/nucleo/azar.js';
 import { crearSimulacion } from './simulacion.js';
 import { crearDibujo } from './dibujo.js';
 import { ARMAS, STATS, TALLER, NIVEL_ARMA, NIVEL_STAT, MUNDOS, ZOMBIS, BOTIN, PRECIO_NIVEL, precioTaller, premio } from './balance.js';
-import { GRUPOS, PARTES, PANDILLA, PIEL, COLORES, revisar, alAzar, iguales } from './personaje.js';
-import { icono, prepararIconos, TAMANO_ICONOS } from './iconos.js';
+import { GRUPOS, PARTES, PANDILLA, PIEL, COLORES, revisar, alAzar, iguales } from '../../js/arte/personaje.js';
+import { icono, prepararIconos, TAMANO_ICONOS } from '../../js/arte/iconos.js';
 
 // La hoja de estilo viaja con el juego: se espera para que nada aparezca sin formato.
 if (!document.getElementById('z-estilo')) {
@@ -93,18 +94,7 @@ export function crear({ lienzo, capa, entrada, audio, guardado, vibrar, salir })
     }
     if (f.hidden === ver) f.hidden = !ver;
   }
-  // Si el teléfono no llega a unos 45 cuadros por segundo, baja la nitidez por pasos y al final quita las sombras.
-  // El nivel elegido se recuerda para la próxima partida.
-  const NIVELES = [[2, true], [1.5, true], [1.5, false], [1.2, false], [1, false]];
-  const ritmo = { media: 1 / 60, espera: 3, nivel: Math.min(NIVELES.length - 1, Math.max(0, Number(guardado.leer('fluidez', 0)) || 0)) };
-  function aplicarNivel() { const [d, so] = NIVELES[ritmo.nivel]; dibujo.sombras(so); pantalla.limitar(d); }
-  if (ritmo.nivel) aplicarNivel();
-  function cuidarFluidez(dt) {
-    const r = ritmo;
-    r.media += (dt - r.media) * 0.03;
-    if ((r.espera -= dt) > 0 || r.media < 0.0222 || r.nivel >= NIVELES.length - 1) return;
-    r.nivel++; r.espera = 3; r.media = 1 / 60; guardado.escribir('fluidez', r.nivel); aplicarNivel();
-  }
+  const cuidarFluidez = crearFluidez(guardado, dibujo, pantalla);
   const congelado = () => !!s && (!!s.opciones || pausado);
 
   /* ---------- Partida ---------- */

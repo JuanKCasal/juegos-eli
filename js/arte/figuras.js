@@ -35,6 +35,13 @@ export function persona(a, { zombi = false, detalle = 1 } = {}) {
   return m.cerrar({ sombra: cadera + 10 });
 }
 
+/** Persona muy simple: solo sirve para que la horda dé sombra con poco trabajo. */
+export function siluetaPersona() {
+  const m = modelo({ detalle: 0.3 }), op = { nu: 7, nv: 5 };
+  m.elip('#fff', [0, 78, 0], [30, 26, 27], op); m.elip('#fff', [0, 38, 0], [20, 20, 15], op); for (const x of [-10, 10]) m.caja('#fff', [x, 11, 0], [13, 22, 15], { canto: 1 }); m.caja('#fff', [0, 46, 18], [34, 7, 26], { canto: 1 });
+  return m.cerrar({ sombra: 0 });
+}
+
 /* ---------- Piernas y zapatos ---------- */
 function piernas({ m, a, zombi, piel, pant, w, cadera, detalle }) {
   const x = 9.4 * w, r = 8.6 * w, f = a.piernas, corta = f === 'corto' || f === 'falda' || f === 'tutú' || f === 'calzoncillos';

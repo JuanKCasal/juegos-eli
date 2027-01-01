@@ -1,6 +1,6 @@
 // Reglas del juego, sin pantalla ni sonido: así se pueden probar con Node.
 // x: -1 izquierda (armas), 0 centro (enemigos), 1 derecha (compañeros). z: 0 = línea del héroe, LARGO = fondo.
-import { LARGO, HEROE, COMPANEROS, ARMAS, ARMA_EXTRA, DISPARO, ENEMIGOS, OLEADAS, COFRES } from './balance.js';
+import { LARGO, HEROE, COMPANEROS, ARMAS, ARMA_EXTRA, DISPARO, ENEMIGOS, OLEADAS, COFRES, MUNDOS } from './balance.js';
 
 /** Lugar de cada compañero respecto del héroe; todos caben en un carril. */
 export function puesto(i) {
@@ -11,15 +11,15 @@ export function puesto(i) {
 export function crearSimulacion(azar) {
   const s = {
     x: 0, meta: 0, tiempo: 0, vidas: HEROE.vidas, companeros: COMPANEROS.inicio,
-    nivel: 0, extra: 0, oleada: 0, puntos: 0, fin: false,
+    nivel: 0, extra: 0, oleada: 0, mundo: 0, puntos: 0, fin: false,
     enemigos: [], cofres: [], disparos: [], eventos: []
   };
   const libres = []; // disparos ya usados, para no crear objetos en cada tiro
   const cola = [];   // enemigos por salir: { t, tipo, x }
-  let sigOleada = 1.2, gracia = 0, recargaHeroe = 0, recargaGrupo = 0;
+  let cuenta = 0, sigOleada = 1.2, gracia = 0, recargaHeroe = 0, recargaGrupo = 0;
   const sigCofre = { arma: COFRES.arma.primera, companeros: COFRES.companeros.primera };
 
-  const evento = (t, datos) => s.eventos.push({ t, ...datos });
+  const evento = (t, datos) => s.eventos.push({ ...datos, t });
   const arma = () => ARMAS[s.nivel];
   const danoArma = () => arma().dano * ARMA_EXTRA ** s.extra;
 
@@ -29,17 +29,17 @@ export function crearSimulacion(azar) {
     const paso = Math.min(0.75, (OLEADAS.duracion - 4) / total);
     for (let i = 0; i < total; i++) {
       const r = azar.n();
-      const tipo = n >= 4 && r < 0.16 ? 'slime' : n >= 2 && r < 0.5 ? 'esqueleto' : 'duende';
+      const tipo = n >= 4 && r < 0.16 ? 'gordo' : n >= 2 && r < 0.5 ? 'blindado' : 'comun';
       cola.push({ t: s.tiempo + i * paso, tipo, x: azar.entre(-0.33, 0.33) });
     }
-    if (n % OLEADAS.jefeCada === 0) cola.push({ t: s.tiempo + 2, tipo: 'dragon', x: 0 });
+    if (n % OLEADAS.jefeCada === 0) cola.push({ t: s.tiempo + 2, tipo: 'jefe', x: 0 });
     else if (n % OLEADAS.bolaCada === 0) cola.push({ t: s.tiempo + 3, tipo: 'bola', x: 0 });
     evento('oleada', { n, jefe: n % OLEADAS.jefeCada === 0 });
   }
 
   function sacarEnemigo({ tipo, x }) {
     const e = ENEMIGOS[tipo], vida = Math.ceil(e.vida * OLEADAS.crecimiento ** (s.oleada - 1));
-    s.enemigos.push({ tipo, x, z: LARGO, vida, total: vida, radio: e.radio, golpe: 0, fase: azar.n() * 6 });
+    s.enemigos.push({ tipo, n: cuenta++, mundo: s.mundo, x, z: LARGO, vida, total: vida, radio: e.radio, golpe: 0, fase: azar.n() * 6 });
   }
 
   function sacarCofre(clase) {
@@ -55,7 +55,7 @@ export function crearSimulacion(azar) {
     for (let i = 0; i < a.tiros; i++) {
       const d = libres.pop() || { tocados: [] };
       d.x = x + (i - (a.tiros - 1) / 2) * 0.13; d.z = z; d.dano = dano; d.quedan = a.atraviesa;
-      d.grande = deHeroe; d.color = a.color; d.tocados.length = 0;
+      d.grande = deHeroe; d.nivel = s.nivel; d.tocados.length = 0;
       s.disparos.push(d);
     }
   }
@@ -80,7 +80,7 @@ export function crearSimulacion(azar) {
       if (o.vida <= 0 || o.z < zAntes - 1.5 || o.z > d.z + 0.5 || Math.abs(o.x - d.x) > o.radio + DISPARO.radio) continue;
       if (d.tocados.includes(o)) continue;
       o.vida -= d.dano; o.golpe = 0.1;
-      evento('golpe', { x: d.x, z: o.z });
+      evento('golpe', { x: d.x, z: o.z, n: d.dano });
       if (o.vida <= 0) { lista.splice(i, 1); alCaer(o); }
       if (d.quedan-- <= 0) return true;
       d.tocados.push(o);
@@ -90,19 +90,22 @@ export function crearSimulacion(azar) {
 
   function vencer(e) {
     s.puntos += ENEMIGOS[e.tipo].puntos;
-    evento('muere', { x: e.x, z: e.z, tipo: e.tipo });
+    evento('muere', { x: e.x, z: e.z, tipo: e.tipo, e });
+    if (e.tipo === 'jefe') avanzar();
   }
+  /** Se fue el jefe: empieza el mundo siguiente. */
+  function avanzar() { s.mundo = (s.mundo + 1) % MUNDOS.length; evento('mundo', { n: s.mundo }); }
 
   function recibir(e) {
-    if (gracia > 0 && e.tipo !== 'dragon' && e.tipo !== 'bola') return;
+    if (gracia > 0 && e.tipo !== 'jefe' && e.tipo !== 'bola') return;
     gracia = HEROE.gracia;
     let g = ENEMIGOS[e.tipo].golpe;
     const caen = Math.min(g, s.companeros);
     s.companeros -= caen; g -= caen;
     // al héroe le llega como mucho un golpe por enemigo
     if (g > 0) s.vidas--;
-    evento('pierde', { x: e.x, caen, heroe: g > 0 });
-    if (s.vidas <= 0) { s.vidas = 0; s.fin = true; evento('fin'); }
+    evento('pierde', { x: e.x, caen, heroe: g > 0, e });
+    if (s.vidas <= 0) { s.vidas = 0; s.fin = true; evento('fin'); } else if (e.tipo === 'jefe') avanzar();
   }
 
   s.mover = (dx) => { s.meta = Math.max(-HEROE.limite, Math.min(HEROE.limite, s.meta + dx)); };

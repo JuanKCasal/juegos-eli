@@ -12,9 +12,8 @@ export const JUEGOS = [
   {
     id: 'carriles',
     nombre: 'Carriles',
-    descripcion: 'Defiende el puente, mejora tu arma y reúne compañeros.',
-    etiqueta: 'Prototipo',
-    icono: '⚔️',
+    descripcion: 'Defiende el puente con tu personaje: consigue armas, suma amigos y cruza cinco mundos.',
+    icono: '🌉',
     cargar: () => import('../juegos/carriles/juego.js')
   }
 ];

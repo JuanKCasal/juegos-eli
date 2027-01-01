@@ -36,7 +36,7 @@ const cristal = (col, k) => hacer((m) => { m.acabado(0.42, 1); m.torno([tono(col
 
 export const BALAS = {
   nieve: hacer((m) => tuerca(m, '#d5dde0', '#4b4650'), 0.7), nieve2: hacer((m) => tuerca(m, '#ffbf3d', '#7a4a16'), 0.7),
-  palomita: hacer(palomita, 0.6), pizza: hacer(pizza, 0.8), refresco: hacer(cohete, 0.7), sarten: hacer((m) => sarten(m, false), 0.9), sarten2: hacer((m) => sarten(m, true), 0.9),
+  palomita: hacer(palomita, 0.6), calcetin: hacer((m) => m.en({ p: [-4, -9, 0], e: 0.5 }, () => calcetin(m)), 0.5), pizza: hacer(pizza, 0.8), refresco: hacer(cohete, 0.7), sarten: hacer((m) => sarten(m, false), 0.9), sarten2: hacer((m) => sarten(m, true), 0.9),
   acido: hacer((m) => { m.acabado(0.5, 1); m.elip('#c6ff3d', [0, 0, 0], [10, 10, 10], { nu: 10, nv: 7 }); m.elip('#eaffb0', [0, 5, 4], [4, 3, 3]); }, 1),
   basura: hacer((m) => { m.acabado(0.35, 0.7); m.elip('#ff6ad0', [0, 0, 0], [9, 9, 9]); for (let i = 0; i < 6; i++) m.elip('#ffb0ec', [sin(i * 2.4) * 7, cos(i * 1.7) * 7, cos(i * 2.4) * 7], [3.6, 3.6, 3.6], { nu: 7, nv: 5 }); }, 1),
   bola: hacer((m) => { m.acabado(0.3, 0.4); m.elip(['#ffffff', '#a9d4f5'], [0, 0, 0], [10, 10, 10], { nu: 9, nv: 6 }); m.elip('#ffffff', [5, 5, 4], [4, 4, 4]); }, 1),

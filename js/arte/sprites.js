@@ -1,6 +1,6 @@
 // Estampas que siempre miran a la cámara: números de daño, humo, confeti, brillos y estelas.
 // Todas salen de una sola imagen dibujada al abrir el juego y se pintan en una sola orden.
-import { InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, ShaderMaterial, Mesh, CanvasTexture, DynamicDrawUsage, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, NoColorSpace } from '../../js/lib/three.min.js';
+import { InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, ShaderMaterial, Mesh, CanvasTexture, DynamicDrawUsage, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor, NoColorSpace } from '../lib/three.min.js';
 
 const LADO = 8, PX = 128;
 /** Celda de cada dibujo; las cifras 0 a 9 ocupan las primeras diez. */

@@ -2,15 +2,14 @@
 // En la simulación el suelo es (x, y); aquí es (x, z) y la altura es y.
 import { WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, DirectionalLight, HemisphereLight, Vector3, NeutralToneMapping, PCFShadowMap } from '../../js/lib/three.min.js';
 import { VISTA, ZOMBIS, NIVEL_ARMA, MUNDOS } from './balance.js';
-import { VECINOS, TIPOS, COLORES } from './personaje.js';
-import { persona, gallina, basuron, gato, mascota } from './figuras.js';
-import { modelo } from './modelar.js';
-import { nevado, cactus, peluche, dragon } from './jefes.js';
-import { TEMAS, vestir as vestirHorda } from './mundos.js';
-import { BALAS, COSAS, ADORNOS, MENUDENCIAS, LUCES, iconoGeometria } from './objetos.js';
-import { comunes, materialFigura, materialSombra, crearCopias } from './materiales.js';
-import { crearEstampas, CELDA, rgb } from './sprites.js';
-import { CASILLA, CASILLITA, adornoEn, menudenciaEn, usarTema, crearSuelo, paisaje, crearCielo } from './escenario.js';
+import { VECINOS, TIPOS, COLORES } from '../../js/arte/personaje.js';
+import { persona, siluetaPersona, gallina, basuron, gato, mascota } from '../../js/arte/figuras.js';
+import { nevado, cactus, peluche, dragon } from '../../js/arte/jefes.js';
+import { TEMAS, vestir as vestirHorda } from '../../js/arte/mundos.js';
+import { BALAS, COSAS, ADORNOS, MENUDENCIAS, LUCES, iconoGeometria } from '../../js/arte/objetos.js';
+import { comunes, materialFigura, materialSombra, crearCopias } from '../../js/arte/materiales.js';
+import { crearEstampas, CELDA, rgb } from '../../js/arte/sprites.js';
+import { CASILLA, CASILLITA, adornoEn, menudenciaEn, usarTema, crearSuelo, paisaje, crearCielo } from '../../js/arte/escenario.js';
 
 const { sin, cos, abs, min, max, atan2, hypot, PI, random, floor } = Math, TAU = PI * 2;
 const CONFETI = ['#e2473f', '#ffd23f', '#57b85a', '#3d7de0', '#ee6fb1', '#a9c878'].map(rgb);
@@ -61,11 +60,7 @@ export function crearDibujo(lienzo, pantalla) {
   const DET = 0.3;
   // La sombra de la horda sale de una silueta simple e invisible: la mitad de trabajo para el teléfono.
   const oculto = materialFigura({ borde: 0 }); oculto.colorWrite = oculto.depthWrite = false;
-  const silueta = (() => {
-    const m = modelo({ detalle: 0.3 }), op = { nu: 7, nv: 5 };
-    m.elip('#fff', [0, 78, 0], [30, 26, 27], op); m.elip('#fff', [0, 38, 0], [20, 20, 15], op); for (const x of [-10, 10]) m.caja('#fff', [x, 11, 0], [13, 22, 15], { canto: 1 }); m.caja('#fff', [0, 46, 18], [34, 7, 26], { canto: 1 });
-    return crearCopias(m.cerrar({ sombra: 0 }), oculto, sombraMat, 64).agregar(mundo);
-  })();
+  const silueta = crearCopias(siluetaPersona(), oculto, sombraMat, 64).agregar(mundo);
   const HORDA3 = {
     nevado: () => grupo('nevado', nevado, 2), cactus: () => grupo('cactus', cactus, 2), peluche: () => grupo('peluche', peluche, 2), dragon: () => grupo('dragon', dragon, 2),
     gallina: () => grupo('gallina', gallina, 40), basuron: () => grupo('basuron', basuron, 2),

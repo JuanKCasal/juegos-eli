@@ -1,5 +1,5 @@
 // El mundo en ruinas: suelo con calles, dónde va cada adorno y el paisaje de la portada.
-import { MeshLambertMaterial, Vector3, PlaneGeometry, Mesh, CanvasTexture, RepeatWrapping, NoColorSpace, ShaderMaterial } from '../../js/lib/three.min.js';
+import { MeshLambertMaterial, Vector3, PlaneGeometry, Mesh, CanvasTexture, RepeatWrapping, NoColorSpace, ShaderMaterial } from '../lib/three.min.js';
 import { modelo, tono } from './modelar.js';
 import { TEMAS } from './mundos.js';
 
@@ -39,7 +39,7 @@ export function menudenciaEn(i, j) {
 
 /* ---------- Suelo ---------- */
 /** Textura que se repite: r manchas, g grano, b grietas. */
-function texturaSuelo() {
+export function texturaSuelo() {
   const n = 256, l = document.createElement('canvas'), c = l.getContext('2d'), im = c.createImageData(n, n), d = im.data; l.width = l.height = n;
   const ruido = (x, y, p, k) => { const u = x / n * p, v = y / n * p, i = Math.floor(u), j = Math.floor(v), s = (t) => t * t * (3 - 2 * t), a = s(u - i), b = s(v - j), h = (q, w) => azarDe(mod(q, p), mod(w, p), k); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
   const celdas = Array.from({ length: 26 }, (_, i) => [azarDe(i, 1, 51) * n, azarDe(i, 2, 52) * n]);

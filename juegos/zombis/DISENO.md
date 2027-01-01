@@ -46,6 +46,7 @@
 Lo que cae del cielo avisa con un círculo rojo que se llena.
 
 ## Archivos
+Los que dibujan figuras, objetos y mundos están en `js/arte/` y los comparten otros juegos: `modelar.js`, `materiales.js`, `figuras.js`, `objetos.js`, `jefes.js`, `mundos.js`, `escenario.js`, `sprites.js`, `iconos.js` y `personaje.js`. El resto está en esta carpeta.
 - `modelar.js`: herramientas para construir figuras por código. `materiales.js`: luz, animación de brazos y piernas en la tarjeta gráfica, y copias. `figuras.js`: personas, jefes, gallina y mascotas. `objetos.js`: balas, botín, adornos e iconos.
 - `jefes.js`: los cuatro jefes que no son personas. `mundos.js`: aspecto de cada mundo; sus números están en `MUNDOS` (`balance.js`), en el mismo orden.
 - `dibujo.js`: escena, cámara, luces, efectos, portada y miniaturas. `escenario.js`: suelo y dónde va cada adorno. `sprites.js`: números, humo y brillos. `iconos.js`: retrata los objetos en una sola imagen para el HTML.
