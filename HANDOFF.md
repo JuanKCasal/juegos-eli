@@ -3,12 +3,12 @@
 Última actualización: 2027-01-01
 
 ## Punto de partida exacto
-- **«Carriles» en 3D** con los mismos recursos que «Zombis» (detalle en `juegos/carriles/DISENO.md`). En una rama, con PR abierto; se publica cuando Juan dé el visto bueno.
+- **«Carriles» en 3D** con los mismos recursos que «Zombis» (detalle en `juegos/carriles/DISENO.md`). Publicado en la v0.6.0, desde `main`, el 2027-01-01 con el visto bueno de Juan (PR 5).
 - Los modelos, materiales y mundos pasaron de `juegos/zombis/` a `js/arte/`, para compartirlos entre juegos.
 - El balance de «Carriles» es el del prototipo. El guardado de «Zombis» no cambia: «Carriles» solo lee el personaje.
 - «Zombis»: cinco mundos, jefes y taller ampliado, publicado en la v0.5.0.
 - Probado en Chromium sin tarjeta gráfica y con partidas simuladas. **Falta un teléfono real**, sobre todo la fluidez.
-- **Lo siguiente:** publicar «Carriles» 3D y ajustar según lo que digan Juan y Eli. Después, el tercer juego que pidió Juan (mejorar una base), con los recursos de `js/arte/`.
+- **Lo siguiente:** ajustar «Carriles» según lo que digan Juan y Eli, y empezar el tercer juego que pidió Juan (mejorar una base), con los recursos de `js/arte/`.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -52,8 +52,9 @@ Revisado en GitHub el 2026-12-31:
 **Se toma Merex como modelo:** repo propio, publicación más simple y no recarga sola, lo que cortaría una partida. De ahí se pueden copiar `sw.js`, el manifiesto, `index.html` y, de `js/app.js`, la instalación y el aviso de versión nueva.
 
 ## Próxima sesión
-- **Modelo: Opus.** Lo pendiente es claro: corregir lo que digan Juan y Eli y ajustar números.
-- Pasar a Fable solo si el juego va lento en el teléfono incluso con la calidad mínima y resiste varios intentos.
+- **Ajustes de «Carriles» y «Zombis»: Opus.** Es corregir lo que digan Juan y Eli y mover números.
+- **Tercer juego (mejorar una base): Opus también.** La referencia y los recursos ya están; si al definir su economía quedan dudas de fondo, hacer solo ese diseño con Fable y programarlo con Opus.
+- Fluidez: pasar a Fable solo si va lento en el teléfono incluso con la calidad mínima y resiste varios intentos.
 
 ## Historial
 - **2026-12-31:** contexto inicial (`CLAUDE.md` y `HANDOFF.md`).
