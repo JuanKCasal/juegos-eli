@@ -54,7 +54,7 @@ pruebas/servidor.cjs        servidor local que usan las dos
 **Agregar un juego:** crear `juegos/<id>/`, registrarlo en `js/juegos.js`, sumar sus archivos a `ASSETS` de `sw.js`, subir la versión y describir su diseño (como la sección siguiente; si este archivo crece mucho, mover cada diseño a `juegos/<id>/DISENO.md`).
 
 ## Juego 2: zombis (el que se desarrolla ahora)
-Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juegos/zombis/DISENO.md`. Tema postapocalíptico **[Juan, 2026-12-31]**; gráficos 3D de aspecto moderno y mucha personalización **[Juan, 2026-12-31]**. Personajes originales, igual que en carriles: se usa la técnica, sin copiar personajes ni trajes de la serie.
+Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juegos/zombis/DISENO.md`. Tema postapocalíptico **[Juan, 2026-12-31]**; gráficos 3D de aspecto moderno y mucha personalización **[Juan, 2026-12-31]**. Mundos que se abren al vencer al jefe del anterior **[Juan, 2027-01-01]**. Personajes originales, igual que en carriles: se usa la técnica, sin copiar personajes ni trajes de la serie.
 
 ## Juego 1: carriles [nombre por definir]
 **Se queda como está [Juan, 2026-12-31]:** Eli prefirió el de zombis. No cambiarlo salvo que Juan lo pida.

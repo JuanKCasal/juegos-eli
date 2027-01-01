@@ -1,19 +1,24 @@
 // Dibuja el juego en 3D: la partida vista desde arriba, la portada con el personaje y las miniaturas del editor.
 // En la simulación el suelo es (x, y); aquí es (x, z) y la altura es y.
 import { WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, DirectionalLight, HemisphereLight, Vector3, NeutralToneMapping, PCFShadowMap } from '../../js/lib/three.min.js';
-import { VISTA, ZOMBIS, NIVEL_ARMA } from './balance.js';
+import { VISTA, ZOMBIS, NIVEL_ARMA, MUNDOS } from './balance.js';
 import { VECINOS, TIPOS, COLORES } from './personaje.js';
 import { persona, gallina, basuron, gato, mascota } from './figuras.js';
 import { modelo } from './modelar.js';
-import { BALAS, COSAS, ADORNOS, MENUDENCIAS, iconoGeometria } from './objetos.js';
+import { nevado, cactus, peluche, dragon } from './jefes.js';
+import { TEMAS, vestir as vestirHorda } from './mundos.js';
+import { BALAS, COSAS, ADORNOS, MENUDENCIAS, LUCES, iconoGeometria } from './objetos.js';
 import { comunes, materialFigura, materialSombra, crearCopias } from './materiales.js';
 import { crearEstampas, CELDA, rgb } from './sprites.js';
-import { CASILLA, CASILLITA, adornoEn, menudenciaEn, crearSuelo, ciudad, crearCielo } from './escenario.js';
+import { CASILLA, CASILLITA, adornoEn, menudenciaEn, usarTema, crearSuelo, paisaje, crearCielo } from './escenario.js';
 
 const { sin, cos, abs, min, max, atan2, hypot, PI, random, floor } = Math, TAU = PI * 2;
 const CONFETI = ['#e2473f', '#ffd23f', '#57b85a', '#3d7de0', '#ee6fb1', '#a9c878'].map(rgb);
 const C = { blanco: [1, 1, 1], oro: rgb('#ffd23f'), fuego: rgb('#ff7a20'), brasa: rgb('#ffb347'), polvo: rgb('#d9bd9a'), negro: [0.06, 0.03, 0.07], rojo: rgb('#ff3b4e'), acido: rgb('#c6ff3d'), nube: rgb('#8fd03a'), nube2: rgb('#b45ae0'), cian: rgb('#7fe8ff') };
 const EFECTOS = { chispas: CELDA.chispa, corazones: CELDA.corazon, estrellas: CELDA.estrella, fuego: CELDA.humo, burbujas: CELDA.burbuja, hojas: CELDA.hoja, notas: CELDA.nota, humo: CELDA.humo, 'arcoíris': CELDA.brillo };
+/** Con qué dispara cada uno: [figura, color del brillo, escala]. */
+const TIROS = { escupe: ['acido', C.acido, 1], cartero: ['carta', C.rojo, 1], basuron: ['basura', rgb('#ff7ad9'), 1], nevado: ['bola', C.cian, 1], sheriff: ['balin', C.oro, 0.9], cactus: ['espina', C.acido, 1], payaso: ['boton', rgb('#ff7ad9'), 1], peluche: ['boton', rgb('#ff7ad9'), 0.95], chef: ['llamita', C.fuego, 1], dragon: ['llamita', C.fuego, 1.15] };
+const LUZ = Object.fromEntries(Object.entries(LUCES).map(([k, [y, c, t, f, q]]) => [k, { y, c: rgb(c), t, f, q }]));
 const INCLINA = 66 * PI / 180, LEJOS = 1780, ANCHO = 352; // cámara de la partida
 const TUMBO = -0.5, GRANDE = 1.14;                        // las figuras se echan atrás para que se les vea la cara
 /** Qué mira la cámara del editor: centro y mitad de la altura, y hacia dónde gira el personaje. */
@@ -25,13 +30,13 @@ export function crearDibujo(lienzo, pantalla) {
   r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.autoClear = true; r.setClearColor('#2a1a2c', 1);
   let W = 1, H = 1, reloj = 0, temblor = 0, sombras = true, aspecto = null, listoSuelo = 0;
   const vista = { ancho: VISTA, alto: VISTA * 2 };
-  const material = materialFigura(), materialHeroe = materialFigura({ adelanta: 170 }), sombraMat = materialSombra(), estampas = crearEstampas(), suelo = crearSuelo();
+  const material = materialFigura(), sombraMat = materialSombra(), estampas = crearEstampas(), suelo = crearSuelo();
 
   /* ---------- Escenas y luces ---------- */
   const mundo = new Scene(), portada = new Scene(), mini = new Scene();
   const camara = new PerspectiveCamera(24, 1, 200, 3200), camaraP = new PerspectiveCamera(26, 1, 20, 4000), camaraM = new OrthographicCamera(-1, 1, 1, -1, 1, 1200);
   function sol(escena, color, fuerza, cielo, tierra, ambiente) {
-    const d = new DirectionalLight(color, fuerza); escena.add(d, d.target, new HemisphereLight(cielo, tierra, ambiente)); return d;
+    const d = new DirectionalLight(color, fuerza), a = new HemisphereLight(cielo, tierra, ambiente); escena.add(d, d.target, a); d.ambiente = a; return d;
   }
   const luz = sol(mundo, '#ffe0b8', 2.7, '#c9c4ff', '#8a5040', 1.55), luzP = sol(portada, '#ffe6cc', 2.5, '#d8b8ff', '#b0604a', 1.45), luzM = sol(mini, '#fff0dc', 2.6, '#dfe4ff', '#8a5a4a', 1.7);
   luzM.position.set(-1, 1.6, 1.8);
@@ -43,7 +48,7 @@ export function crearDibujo(lienzo, pantalla) {
   mundo.add(suelo.malla, estampas.mundo.malla, estampas.encima.malla, estampas.suelo.malla);
   const sueloP = crearSuelo(); sueloP.malla.position.set(X0, 0, Z0 - 200); sueloP.medir(1400, 900);
   const cielo = crearCielo(); cielo.malla.position.x = X0;
-  const fondo = crearCopias(ciudad(), material, null, 1).agregar(portada); fondo.poner(X0, 0, Z0 + 20); fondo.listo();
+  let tema = TEMAS[0], fondo = null;
   portada.add(cielo.malla, sueloP.malla);
 
   /* ---------- Figuras: cada una se modela la primera vez que hace falta ---------- */
@@ -62,21 +67,35 @@ export function crearDibujo(lienzo, pantalla) {
     return crearCopias(m.cerrar({ sombra: 0 }), oculto, sombraMat, 64).agregar(mundo);
   })();
   const HORDA3 = {
+    nevado: () => grupo('nevado', nevado, 2), cactus: () => grupo('cactus', cactus, 2), peluche: () => grupo('peluche', peluche, 2), dragon: () => grupo('dragon', dragon, 2),
     gallina: () => grupo('gallina', gallina, 40), basuron: () => grupo('basuron', basuron, 2),
-    director: () => grupo('director', () => persona(TIPOS.director, { zombi: true, detalle: 0.85 }), 2), cartero: () => grupo('cartero', () => persona(TIPOS.cartero, { zombi: true, detalle: 0.85 }), 2)
+    ...Object.fromEntries(['director', 'cartero', 'sheriff', 'payaso', 'chef'].map((t) => [t, () => grupo(t, () => persona(TIPOS[t], { zombi: true, detalle: 0.85 }), 2)]))
   };
-  const deZombi = (z) => { const f = HORDA3[z.tipo]; if (f) return f(); if (z.tipo === 'comun') { const i = z.n % VECINOS.length; return grupo('comun' + i, () => persona(VECINOS[i], { zombi: true, detalle: DET }), 40, false); } return grupo(z.tipo, () => persona(TIPOS[z.tipo], { zombi: true, detalle: DET }), 40, false); };
-  const de = { bala: (k) => grupo('b_' + k, BALAS[k], 40, false), cosa: (k) => grupo('c_' + k, COSAS[k], 60, false), adorno: (k) => grupo('a_' + k, ADORNOS[k], 10), chico: (k) => grupo('m_' + k, MENUDENCIAS[k], 60, false), gato: () => grupo('gato', gato, 1) };
+  // lo que depende del mundo lleva «@» en la clave y se descarta al cambiar de mundo
+  const deZombi = (z) => { const f = HORDA3[z.tipo]; if (f) return f(); if (z.tipo === 'comun') { const i = z.n % VECINOS.length; return grupo('comun@' + i, () => persona(vestirHorda(VECINOS[i], i, tema), { zombi: true, detalle: DET }), 40, false); } return grupo('@' + z.tipo, () => persona(['blindado', 'bomba'].includes(z.tipo) ? { ...TIPOS[z.tipo], pielHex: tema.viste?.pieles[0] } : vestirHorda(TIPOS[z.tipo], 5, tema), { zombi: true, detalle: DET }), 40, false); };
+  const de = { bala: (k) => grupo('b_' + k, BALAS[k], 40, false), cosa: (k) => grupo('c_' + k, COSAS[k], 60, false), adorno: (k) => grupo('a@' + k, ADORNOS[k], 10), chico: (k) => grupo('m@' + k, MENUDENCIAS[k], 60, false), gato: () => grupo('gato', gato, 1) };
   // Se adelanta el modelado mientras la portada está abierta, de a uno por cuadro, para que no haya tirones al jugar.
-  const espera = [...VECINOS.map((_, i) => () => deZombi({ tipo: 'comun', n: i })), ...['corredor', 'gordo', 'escupe', 'gallina', 'director', 'cartero', 'basuron'].map((t) => () => deZombi({ tipo: t })),
-    ...Object.keys(ADORNOS).map((k) => () => de.adorno(k)), ...Object.keys(MENUDENCIAS).map((k) => () => de.chico(k)), ...Object.keys(BALAS).map((k) => () => de.bala(k)), ...Object.keys(COSAS).map((k) => () => de.cosa(k)), de.gato];
+  const espera = [];
+  function usarMundo(i) {
+    const t = TEMAS[i] || TEMAS[0]; if (t === tema && fondo) return;
+    tema = t; usarTema(t); suelo.pintar(t); sueloP.pintar(t); cielo.pintar(t); comunes.contra.value.set(t.contra);
+    for (const d of [luz, luzP]) { const k = d === luz ? 1 : 0.95; d.color.set(t.luz[0]); d.intensity = t.luz[1] * k; d.ambiente.color.set(t.luz[2]); d.ambiente.groundColor.set(t.luz[3]); d.ambiente.intensity = t.luz[4] * k; }
+    clima = [t.clima[0], CELDA[t.clima[1]], t.clima[2], rgb(t.clima[3]), rgb(t.clima[4]), ...t.clima.slice(5)];
+    for (const [k, g] of grupos) if (k.includes('@')) { g.soltar(); grupos.delete(k); }
+    fondo?.soltar(); fondo = crearCopias(paisaje(t.paisaje), material, null, 1).agregar(portada); fondo.poner(X0, 0, Z0 + 20); fondo.listo();
+    const M = MUNDOS[TEMAS.indexOf(t)], unicos = (l) => [...new Set(l)];
+    espera.length = 0; listoSuelo = 0;
+    espera.push(...VECINOS.map((_, n) => () => deZombi({ tipo: 'comun', n })), ...unicos(['corredor', 'gordo', 'escupe', 'gallina', ...Object.keys(M.mas), ...M.jefes.map((j) => j.tipo)]).map((tipo) => () => deZombi({ tipo })),
+      ...unicos([...t.pista, ...t.campo]).map((k) => () => de.adorno(k)), ...unicos([t.mata, ...t.chicos]).map((k) => () => de.chico(k)), ...Object.keys(BALAS).map((k) => () => de.bala(k)), ...Object.keys(COSAS).map((k) => () => de.cosa(k)), de.gato);
+  }
+  let clima = null;
 
   let heroe = null, heroeP = null, animal = null, animalP = null, giroHeroe = 0;
   function vestir(a) {
     aspecto = a;
     const geo = persona(a), otra = geo.clone();
     if (heroe) { heroe.cambiar(geo); heroeP.cambiar(otra); }
-    else { heroe = crearCopias(geo, materialHeroe, sombraMat, 1).agregar(mundo); heroeP = crearCopias(otra, material, sombraMat, 1).agregar(portada); }
+    else { heroe = crearCopias(geo, material, sombraMat, 1).agregar(mundo); heroeP = crearCopias(otra, material, sombraMat, 1).agregar(portada); }
     heroe.malla.castShadow = sombras; heroeP.malla.castShadow = true;
     if (animal) { animal.soltar(); animalP.soltar(); animal = animalP = null; }
     if (a.mascota !== 'ninguna') { const g = mascota(a.mascota, COLORES[a.colorMascota]); animal = crearCopias(g, material, sombraMat, 1).agregar(mundo); animalP = crearCopias(g.clone(), material, sombraMat, 1).agregar(portada); animal.malla.castShadow = sombras; }
@@ -97,6 +116,10 @@ export function crearDibujo(lienzo, pantalla) {
       if (z && caidos.length < 46) { const a = atan2(z.x - ult.x, z.y - ult.y), v = j ? 40 : 70 + random() * 70; caidos.push({ z, x: z.x, y: z.y, vx: sin(a) * v, vz: cos(a) * v, t: 0, dura: j ? 1.1 : 0.42, lado: random() < 0.5 ? -1 : 1 }); }
       confeti(e.x, j ? 40 : 18, e.y, j ? 80 : 4, j ? 230 : 95); humo(e.x, 10, e.y, j ? 16 : 1, j ? 80 : 20, undefined, j ? 34 : 15); if (j) { temblor = 0.6; estallidos.push({ x: e.x, y: e.y, r: 90, t: 0 }); }
     } else if (e.t === 'explosion') { estallidos.push({ x: e.x, y: e.y + 10, r: e.r, t: 0 }); for (let i = 0; i < 9; i++) { const a = random() * TAU, q = e.r * (0.7 + random()); bit(CELDA.humo, e.x, 12, e.y + 10, cos(a) * q, 20 + random() * 60, sin(a) * q, e.r * 0.42, i % 3 ? C.brasa : C.fuego, 0.32 + random() * 0.2, { crece: 0.8, alfa: 0.9 }); } humo(e.x, 16, e.y + 10, 5, e.r * 0.8, rgb('#5a4650'), e.r * 0.4); temblor = max(temblor, 0.14); }
+    else if (e.t === 'estallido') {
+      const col = e.tipo === 'bomba' ? C.brasa : clima[3]; estallidos.push({ x: e.x, y: e.y, r: e.r, t: 0 }); temblor = max(temblor, 0.1);
+      for (let i = 0; i < 8; i++) { const a = random() * TAU, q = e.r * (0.6 + random() * 0.8); bit(CELDA.humo, e.x, 8, e.y, cos(a) * q, 30 + random() * 70, sin(a) * q, e.r * 0.4, i % 3 ? col : e.tipo === 'bomba' ? C.fuego : clima[4], 0.35 + random() * 0.2, { crece: 0.7, alfa: 0.85 }); }
+    } else if (e.t === 'invoca') humo(e.x, 8, e.y, 12, 90, undefined, 22);
     else if (e.t === 'rayo') rayos.push({ p: e.puntos, t: 0 });
     else if (e.t === 'golpe') temblor = max(temblor, 0.22);
     else if (e.t === 'nivel' || e.t === 'evo' || e.t === 'cofre') { for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; bit(CELDA.estrella, ult.x, 20, ult.y, cos(a) * 90, 60, sin(a) * 90, 11, C.oro, 0.6, { cae: 120, suma: 0.6, gira: 5 }); } }
@@ -129,8 +152,8 @@ export function crearDibujo(lienzo, pantalla) {
       const tapa = a.y > s.y + 4 && a.y - s.y < 74 && abs(a.x - s.x) < 44;
       de.adorno(a.o).poner(a.x, 0, a.y, a.giro, a.e, P(a.x, 0, 0, tapa ? 0.62 : 0, 0));
       if (!sombras) estampas.suelo.poner(CELDA.humo, a.x + 6, 0.5, a.y, 70, C.negro, 0.4);
-      if (a.o === 'fuego') { const q = 0.8 + sin(reloj * 11 + a.x) * 0.1 + sin(reloj * 17 + a.y) * 0.08; estampas.suelo.poner(CELDA.brillo, a.x, 0.7, a.y + 4, 190, C.fuego, 0.6 * q, 0, 1); estampas.mundo.poner(CELDA.brillo, a.x, 44, a.y, 90, C.brasa, 0.5 * q, 0, 1); }
-      else if (a.o === 'barril') estampas.suelo.poner(CELDA.brillo, a.x, 0.7, a.y, 90, C.acido, 0.3, 0, 1);
+      const u = LUZ[a.o];
+      if (u) { const q = 0.8 + sin(reloj * 11 + a.x) * 0.1 + sin(reloj * 17 + a.y) * 0.08, k = u.q ? q : 1; estampas.suelo.poner(CELDA.brillo, a.x, 0.7, a.y + 4, u.t, u.c, u.f * k, 0, 1); if (u.y) estampas.mundo.poner(CELDA.brillo, a.x, u.y * a.e, a.y, u.t * 0.45, u.c, u.f * 0.8 * k, 0, 1); }
     }
     for (let i = floor(x0 / CASILLITA); i * CASILLITA < x1; i++) for (let j = floor(y0 / CASILLITA); j * CASILLITA < y1; j++) { const a = menudenciaEn(i, j); if (a) de.chico(a.o).poner(a.x, 0, a.y, a.giro, a.e, P(0, 0, 0, 0, 0)); }
   }
@@ -149,9 +172,12 @@ export function crearDibujo(lienzo, pantalla) {
       z.giro = z.giro === undefined ? meta : z.giro + atan2(sin(meta - z.giro), cos(meta - z.giro)) * min(1, dt * 8);
       const ritmo = z.tipo === 'gallina' ? 20 : z.tipo === 'corredor' ? 13 : z.d.jefe ? 6 : 8, k = z.lento > 0 ? 0.6 : 1;
       z.andar = (z.andar ?? z.fase) + ritmo * k * (z.carga > 0 ? 2.4 : 1) * dt;
-      figuraZombi(z, s, z.x + (avisa ? sin(reloj * 60) * 3 : 0), z.y, z.giro, P(z.andar, avisa ? 0.2 : 0.9, z.blanco > 0 ? (z.d.jefe ? 0.22 : 0.6) : 0, max(0, 1 - z.edad * 3), TUMBO + (z.carga > 0 ? 0.5 * cos(z.giro) : 0)));
+      // lo muy grande se vuelve traslúcido cuando queda delante del personaje
+      const cubre = z.radio > 24 && b > 4 && b < z.radio * 4.2 && abs(a) < z.radio * 1.5 ? 0.5 : 0;
+      figuraZombi(z, s, z.x + (avisa ? sin(reloj * 60) * 3 : 0), z.y, z.giro, P(z.andar, avisa ? 0.2 : 0.9, z.blanco > 0 ? (z.d.jefe ? 0.22 : 0.6) : 0, max(cubre, 1 - z.edad * 3), TUMBO + (z.carga > 0 ? 0.5 * cos(z.giro) : 0)));
       if (!sombras) estampas.suelo.poner(CELDA.humo, z.x + 3, 0.5, z.y, z.radio * 3.4, C.negro, 0.5);
       if (z.lento > 0) estampas.suelo.poner(CELDA.humo, z.x, 0.8, z.y, z.radio * 3.2, z.lento > 0.6 ? C.cian : C.acido, 0.45);
+      if (z.d.estalla) { const q = 0.55 + 0.45 * sin(reloj * 9 + z.fase); estampas.suelo.poner(CELDA.brillo, z.x, 0.9, z.y, 74, C.fuego, 0.75 * q, 0, 1); }
       if (z.d.jefe) estampas.suelo.poner(CELDA.aro, z.x, 0.9, z.y, z.radio * (3.6 + (avisa ? sin(reloj * 30) * 0.5 : 0)), C.rojo, avisa ? 1 : 0.55);
       if (avisa) for (let i = 1; i < 7; i++) estampas.suelo.poner(CELDA.brillo, z.x + sin(z.giro) * i * 26, 0.9, z.y + cos(z.giro) * i * 26, z.radio * 2.4, C.rojo, 0.75 * (1 - i / 9), 0, 1);
     }
@@ -168,7 +194,7 @@ export function crearDibujo(lienzo, pantalla) {
     if (!sombras) estampas.suelo.poner(CELDA.humo, s.x + 3, 0.6, s.y, 44, C.negro, 0.55);
     // aro de vida: que no se pierda entre la horda y se vea cuánto queda
     const vida = max(0, s.vida / s.v.vida), col = vida > 0.5 ? rgb('#6dff7a') : vida > 0.25 ? C.oro : C.rojo, n = 30;
-    if (!s.fin) for (let i = 0; i < n; i++) { const a = -PI / 2 + i / n * TAU, on = i / n < vida; estampas.suelo.poner(CELDA.humo, s.x + cos(a) * 21, 1, s.y + sin(a) * 21, on ? 6.5 : 4.5, on ? col : C.negro, on ? 0.95 : 0.5); }
+    if (!s.fin) for (let i = 0; i < n; i++) { const a = -PI / 2 + i / n * TAU, on = i / n < vida; estampas.suelo.poner(CELDA.humo, s.x + cos(a) * 21, 1, s.y + sin(a) * 21, on ? 6.5 : 4.5, on ? col : C.negro, on ? 0.95 : 0.5); if (on && i % 2) estampas.encima.poner(CELDA.humo, s.x + cos(a) * 21, 1, s.y + sin(a) * 21, 5.5, col, 0.7); } // los puntos tenues se ven aunque la horda lo tape
     if (anda && random() < dt * 9) humo(s.x, 3, s.y + 2, 1, 8, undefined, 9);
     if (!s.fin) estela(s.x, 0, s.y, dt, 1);
     if (animal) {
@@ -204,9 +230,18 @@ export function crearDibujo(lienzo, pantalla) {
       if (b.tipo === 'nieve') { const l = hypot(b.vx, b.vy) || 1; for (let i = 1; i < 4; i++) estampas.mundo.poner(CELDA.brillo, b.x - b.vx / l * i * 6, 17, z - b.vy / l * i * 6, b.radio * (3.4 - i * 0.7), b.frio ? C.oro : C.cian, 0.5 - i * 0.12, 0, 1); }
     }
     for (const e of s.escupitajos) {
-      const carta = e.tipo === 'cartero', z = e.y + 12, col = e.tipo === 'basuron' ? rgb('#ff7ad9') : carta ? C.blanco : C.acido;
-      de.bala(carta ? 'carta' : e.tipo === 'basuron' ? 'basura' : 'acido').poner(e.x, 17, z, carta ? reloj * 8 : reloj * 3, e.radio / 10 * 1.35, P(0, 0, 0, 0, -0.5));
-      estampas.mundo.poner(CELDA.brillo, e.x, 17, z, e.radio * 7, carta ? C.rojo : col, 0.6, 0, 1); estampas.suelo.poner(CELDA.humo, e.x, 0.8, z, e.radio * 2.6, C.negro, 0.45);
+      const carta = e.tipo === 'cartero', z = e.y + 12, [figura, col, k] = TIROS[e.tipo] || TIROS.escupe;
+      de.bala(figura).poner(e.x, 17, z, carta ? reloj * 8 : reloj * 3, e.radio / 10 * 1.35 * k, P(0, 0, 0, 0, -0.5));
+      estampas.mundo.poner(CELDA.brillo, e.x, 17, z, e.radio * 7, col, 0.6, 0, 1); estampas.suelo.poner(CELDA.humo, e.x, 0.8, z, e.radio * 2.6, C.negro, 0.45);
+    }
+  }
+  /** Círculos de peligro en el suelo y lo que cae sobre ellos. */
+  function zonas(s) {
+    for (const o of s.zonas) {
+      const k = min(1, o.t / o.espera), bomba = o.tipo === 'bomba', late = 0.65 + 0.35 * sin(o.t * (10 + k * 22));
+      estampas.suelo.poner(CELDA.aro, o.x, 1.1, o.y, o.r * 2.7, C.rojo, 0.95); estampas.suelo.poner(CELDA.humo, o.x, 1, o.y, o.r * 2.3, C.negro, 0.35); estampas.suelo.poner(CELDA.humo, o.x, 1.05, o.y, o.r * 2.25 * k, C.rojo, 0.3 + 0.25 * late);
+      if (bomba) estampas.mundo.poner(CELDA.brillo, o.x, 12, o.y, 60 * late + 20, C.fuego, 0.9, 0, 1);
+      else de.bala(tema.caida).poner(o.x, 8 + (1 - k) ** 1.3 * 420, o.y, reloj * 3 + o.x, o.r / 20, P(0, 0, 0, 0, 0));
     }
   }
   function efectos(s, dt) {
@@ -222,8 +257,9 @@ export function crearDibujo(lienzo, pantalla) {
         M.poner(CELDA.chispa, bx, 20, by + 13, 34 * al, C.blanco, al, reloj * 9, 0.6);
       }
     }
-    // ceniza y brasas al viento
-    for (let i = 0; i < 26; i++) { const v = 0.6 + (i * 0.37 % 1), A = 420, B = vista.alto * 1.2, x = (((i * 97.3 + reloj * 26 * v - s.x) % A) + A) % A - A / 2, z = (((i * 211.7 - reloj * 17 * v - s.y) % B) + B) % B - B / 2; M.poner(CELDA.brillo, s.x + x, 60 + (i % 5) * 16, s.y + z, i % 4 ? 5 : 9, i % 4 ? C.polvo : C.fuego, i % 4 ? 0.55 : 0.95, 0, i % 4 ? 0 : 1); }
+    // clima del mundo: ceniza, nieve, arena, luces o brasas
+    const [cuantas, celda, tam, c1, c2, vx, vz, alfa] = clima, suave = celda === CELDA.humo;
+    for (let i = 0; i < cuantas; i++) { const v = 0.6 + (i * 0.37 % 1), A = 420, B = vista.alto * 1.2, raro = i % 4 === 0, x = (((i * 97.3 + reloj * vx * v + sin(reloj + i) * 6 - s.x) % A) + A) % A - A / 2, z = (((i * 211.7 + reloj * vz * v - s.y) % B) + B) % B - B / 2; M.poner(celda, s.x + x, 60 + (i % 5) * 16, s.y + z, raro ? tam * 1.7 : tam * (0.8 + (i % 3) * 0.2), raro ? c2 : c1, raro ? min(1, alfa * 1.6) : alfa, 0, raro && !suave ? 1 : 0); }
     for (const n of numeros) { const t = n.t / 0.55, tam = (n.c ? 25 : 16) * (t < 0.15 ? 0.6 + t * 4 : 1.2 - t * 0.2), l = n.n.length, paso = tam * 0.46; for (let i = 0; i < l; i++) estampas.encima.poner(n.n.charCodeAt(i) - 48, n.x, 40 + t * 26, n.z, tam, n.c ? C.oro : C.blanco, min(1, (1 - t) * 3), 0, 0, (i - (l - 1) / 2) * paso); }
   }
   /** Coloca la luz por pasos de un punto del mapa de sombras, para que los bordes no tiemblen al caminar. */
@@ -233,7 +269,7 @@ export function crearDibujo(lienzo, pantalla) {
     for (const g of grupos.values()) g.vaciar();
     silueta.vaciar(); heroe.vaciar(); if (animal) animal.vaciar();
     estampas.mundo.vaciar(); estampas.encima.vaciar(); estampas.suelo.vaciar();
-    escenario(s); horda(s, dt); objetos(s); jugador(s, dt); efectos(s, dt);
+    escenario(s); horda(s, dt); objetos(s); zonas(s); jugador(s, dt); efectos(s, dt);
     for (const g of grupos.values()) g.listo();
     silueta.listo(); heroe.listo(); if (animal) animal.listo();
     estampas.mundo.listo(); estampas.encima.listo(); estampas.suelo.listo();
@@ -276,7 +312,8 @@ export function crearDibujo(lienzo, pantalla) {
     // partículas del efecto
     estampas.mundo.vaciar(); estela(X0, 0, Z0 + 4, dt, 2); vivos(bits, dt);
     for (const b of bits) { b.y += b.vy * dt; const q = b.t / b.dura; estampas.mundo.poner(b.celda, b.x, b.y, b.z, b.tam * max(0.05, 1 + b.crece * q), b.color, b.alfa * min(1, (1 - q) * 2.4), b.gira ? b.giro + reloj * b.gira : 0, b.suma); }
-    for (let i = 0; i < 22; i++) { const v = 0.5 + (i * 0.37 % 1), x = ((i * 61.7 + reloj * 14 * v) % 460) - 230, y = (i * 37.3 + reloj * 11 * v) % 260; estampas.mundo.poner(CELDA.brillo, X0 + x, y, Z0 - 60 + (i % 5) * 28, i % 3 ? 4 : 7, i % 3 ? C.polvo : C.fuego, 0.8, 0, i % 3 ? 0 : 1); }
+    const [cuantas, celda, tam, c1, c2, vx, vz] = clima, cae = vz > 0 ? -1 : 1;
+    for (let i = 0; i < cuantas; i++) { const v = 0.5 + (i * 0.37 % 1), mod = (a, b) => ((a % b) + b) % b, x = mod(i * 61.7 + reloj * vx * 0.5 * v, 460) - 230, y = mod(i * 37.3 + cae * reloj * (8 + abs(vz) * 0.4) * v, 260); estampas.mundo.poner(celda, X0 + x, y, Z0 - 60 + (i % 5) * 28, i % 3 ? tam * 0.7 : tam * 1.2, i % 3 ? c1 : c2, 0.8, 0, i % 3 || celda === CELDA.humo ? 0 : 1); }
     estampas.mundo.listo();
     portada.add(estampas.mundo.malla);
     const f = camaraP.fov * PI / 360, D = foco.a * H / foco.alto / Math.tan(f), pic = 0.13;
@@ -342,10 +379,10 @@ export function crearDibujo(lienzo, pantalla) {
     reloj += dt; comunes.reloj.value = reloj; temblor = max(0, temblor - dt);
     if (s) partida(s, dt); else { atender(); vitrina(dt); }
   }
-  medir();
+  medir(); usarMundo(0);
   return {
-    vista, medir, dibujar, evento, limpiar, vestir, enfocar, girar, saltar, miniatura, iconos, proyectar, sombras: ponerSombras, olvidar() { cola.length = 0; },
+    vista, usarMundo, medir, dibujar, evento, limpiar, vestir, enfocar, girar, saltar, miniatura, iconos, proyectar, sombras: ponerSombras, olvidar() { cola.length = 0; },
     get info() { return { ...r.info.render, programas: r.info.programs.length, geometrias: r.info.memory.geometries, porModelar: espera.length, miniaturas: cola.length }; },
-    soltar() { for (const g of grupos.values()) g.soltar(); fondo.soltar(); silueta.soltar(); oculto.dispose(); heroe?.soltar(); heroeP?.soltar(); animal?.soltar(); animalP?.soltar(); estampas.soltar(); suelo.soltar(); sueloP.soltar(); cielo.soltar(); material.dispose(); materialHeroe.dispose(); sombraMat.dispose(); r.dispose(); r.forceContextLoss(); }
+    soltar() { for (const g of grupos.values()) g.soltar(); fondo?.soltar(); silueta.soltar(); oculto.dispose(); heroe?.soltar(); heroeP?.soltar(); animal?.soltar(); animalP?.soltar(); estampas.soltar(); suelo.soltar(); sueloP.soltar(); cielo.soltar(); material.dispose(); sombraMat.dispose(); r.dispose(); r.forceContextLoss(); }
   };
 }

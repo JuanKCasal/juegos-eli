@@ -27,6 +27,10 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   ok(true, 'sin conexión: abre el inicio');
 
   ok(await p.evaluate(() => window.zombis.dibujo.info.triangles > 5000), 'la portada se dibuja en 3D');
+  // mundos: el segundo empieza cerrado
+  await p.click('#zDespues');
+  ok(await p.isDisabled('#zJugar') && (await p.textContent('#zMundo')).includes('Basurón'), 'el segundo mundo está cerrado y dice cómo abrirlo'); await foto('z1-cerrado');
+  await p.click('#zAntes'); ok(await p.isEnabled('#zJugar'), 'el primer mundo está abierto');
   await p.click('#zEditar');
   await p.fill('#zApodo', '<b>Eli</b>');
   await p.click('[data-grupo="cabeza"]'); await p.click('[data-parte="gorro"]'); await p.click('[data-forma="vikingo"]'); await p.click('[data-clave="colorGorro"][data-v="1"]'); await foto('z2-editor');
@@ -60,10 +64,12 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.waitForTimeout(200); await p.click('.z-carta');
   ok(await p.isHidden('#zPanel'), 'elegir una mejora sigue la partida');
 
+  // un zombi no se mete debajo de los pies del personaje
+  ok(await p.evaluate(() => { const s = window.zombis.s, z = s.zombis.find((o) => !o.d.recta); if (!z) return false; z.x = s.x + 1; z.y = s.y + 1; s.gracia = 1; s.paso(1 / 60); return Math.hypot(z.x - s.x, z.y - s.y) > 12; }), 'los zombis chocan con el personaje');
   await adelantar(190); await p.waitForTimeout(300); await p.waitForFunction(() => window.zombis.s.zombis.length > 10 || window.zombis.s.fin); await foto('z5-horda');
   ok(await p.evaluate(() => { const i = window.zombis.dibujo.info; console.log(JSON.stringify(i)); return i.calls < 90 && i.triangles < 900000; }), 'la horda se dibuja en pocas órdenes');
   // jefe final a punto de caer
-  await p.evaluate(() => { const s = window.zombis.s; s.zombis.length = 0; s.cosas.length = 0; s.jefe = null; s.opciones = null; s.pendientes = 0; s.tiempo = 450; s.gracia = 1e6; });
+  await p.evaluate(() => { const s = window.zombis.s; s.zombis.length = 0; s.cosas.length = 0; s.jefe = null; s.opciones = null; s.pendientes = 0; s.tiempo = 300; s.gracia = 1e6; });
   await p.evaluate(() => { document.querySelector('#zPanel').hidden = true; });
   // los jefes salen en orden: se vencen los que falten
   for (let i = 0; i < 6 && !(await p.evaluate(() => window.zombis.s.victoria)); i++) await p.evaluate(() => {
@@ -73,8 +79,9 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   });
   if (!(await p.evaluate(() => window.zombis.s.victoria))) console.log(await p.evaluate(() => { const s = window.zombis.s; return JSON.stringify([s.tiempo, s.fin, s.vida, s.jefe?.tipo, s.jefe?.vida, s.opciones, s.pendientes, s.armas.map((a) => a.id + a.nivel)]); }));
   ok(await p.evaluate(() => window.zombis.s.victoria), 'vencer al jefe final da la victoria');
-  await p.waitForFunction(() => { const c = document.querySelector('.z-carta'); if (c) c.click(); return /Salvaste/.test(document.querySelector('#zPanel').textContent); }, null, { polling: 320, timeout: 20000 });
+  await p.waitForFunction(() => { const c = document.querySelector('.z-carta'); if (c) c.click(); return /superado/.test(document.querySelector('#zPanel').textContent); }, null, { polling: 320, timeout: 20000 });
   await foto('z6-victoria');
+  ok(/primera vez/.test(await p.textContent('#zPanel')) && await p.isVisible('#zSiguiente'), 'la primera victoria da un premio y abre el mundo siguiente');
   await p.click('#zSeguir');
   await p.waitForFunction(() => {
     const s = window.zombis.s, c = document.querySelector('.z-carta');
@@ -83,16 +90,29 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   }, null, { polling: 320, timeout: 40000 });
   await foto('z7-fin');
   const r = await leer('record'), g = await leer('progreso');
-  ok(r.victorias === 1 && r.segundos >= 450, 'guarda récord y una sola victoria');
-  ok(g.monedas >= 80, 'guarda las monedas (' + g.monedas + ')');
+  ok(r.victorias === 1 && r.segundos >= 300, 'guarda récord y una sola victoria');
+  ok(g.monedas >= 300 && g.mundos.ciudad.victorias === 1, 'guarda las monedas (' + g.monedas + ')');
 
   await p.click('#zInicio'); await p.click('#zTaller'); await p.click('[data-id="vida"]'); await foto('z8-taller');
   const h = await leer('progreso');
   ok(h.taller.vida === 1 && h.monedas === g.monedas - 25, 'el taller cobra y guarda la mejora');
+  await p.click('[data-nivel="calcetines"]');
+  ok((await leer('progreso')).niveles.calcetines === 1, 'el taller sube el nivel inicial de un arma');
   await p.click('#zVolver'); await p.click('[data-arma="calcetines"]');
   await p.click('#zComprar'); ok((await leer('progreso')).arma === 'calcetines', 'desbloquea un arma inicial');
   await p.click('#zJugar'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => window.zombis.s.v.vida === 108 && window.zombis.s.armas[0].id === 'calcetines'), 'la partida usa el arma y las mejoras compradas');
+  ok(await p.evaluate(() => window.zombis.s.v.vida === 108 && window.zombis.s.armas[0].id === 'calcetines' && window.zombis.s.armas[0].nivel === 2), 'la partida usa el arma y las mejoras compradas');
+  await p.click('#zPausa'); await p.click('#zInicio');
+  // segundo mundo: se juega, aparece su jefe y todo sigue sin conexión
+  await p.click('#zDespues'); ok(await p.isEnabled('#zJugar'), 'el segundo mundo quedó abierto'); await p.click('#zJugar');
+  await p.evaluate(() => {
+    const s = window.zombis.s, correr = (n, f) => { for (let i = 0; i < n && !f(); i++) { s.gracia = 9; s.vida = s.v.vida; if (s.opciones) s.elegir(0); else s.paso(1 / 60); } };
+    s.tiempo = 150; correr(600, () => s.jefe); s.jefe.vida = 0.01; correr(3600, () => !s.jefe); s.tiempo = 300; correr(6000, () => s.jefe);
+    s.zombis = s.zombis.filter((z) => z === s.jefe || Math.hypot(z.x - s.x, z.y - s.y) > 120); s.jefe.x = s.x + 20; s.jefe.y = s.y - 120; s.jefe.relojL = 0.1; while (s.opciones) s.elegir(0); s.gracia = 3;
+  });
+  await p.waitForTimeout(900);
+  ok(await p.evaluate(() => window.zombis.s.mundo === 1 && window.zombis.s.jefe.tipo === 'nevado'), 'el segundo mundo trae su propio jefe'); await foto('z8-mundo2');
+  await p.evaluate(() => { const s = window.zombis.s; while (s.opciones) s.elegir(0); document.querySelector('#zPanel').hidden = true; });
   await p.click('#zPausa'); await p.click('#zInicio'); await p.click('#zSalir');
   ok((await p.textContent('.ficha')).includes('Récord'), 'el menú muestra el récord'); await foto('z9-menu');
   for (let i = 0; i < 3; i++) { await p.click('[href="#/j/zombis"]'); await p.waitForSelector('#zJugar'); await p.click('#zSalir'); await p.waitForSelector('.ficha'); }

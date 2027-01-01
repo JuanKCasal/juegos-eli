@@ -126,6 +126,10 @@ function tronco(c) {
     m.acabado(0, 0.1);
     m.pegatina(piel, [[-14, 8], [-11, 11], [-9, 8], [-5, 10], [-5, 6], [-2, 3], [-7, 2.4], [-9, -1], [-11, 3], [-15, 3]].map(([x, y]) => [x * w, y * h]), f, { alza: 0.9 }); m.pegatina(tono(ropa, -0.45), redondo(4.6, 3.2, 10 * w, 13 * h, 9), f, { alza: 0.8 });
   }
+  if (a.bomba) { // cartuchos en la panza, con lucecita
+    m.acabado(0, 0.35); for (const x of [-12, -6, 0, 6, 12]) { const q = f(x, 11 * h, 3); m.cil('#e2473f', q, 3.2, 3.2, 15, { nu: 8 }); m.cil(TINTA, [q[0], q[1] + 8, q[2]], 1, 1, 3, { nu: 5 }); }
+    banda(9.5 * h, 3, TINTA, 6.4); m.acabado(1, 0); m.elip('#ffe14a', f(0, 11 * h, 8), [3.4, 3.4, 2.4]); m.acabado(0, 0.2);
+  }
   cuelloPiezas(c, f, at);
 }
 function cuelloPiezas({ m, a, T, w }, f) {
@@ -223,7 +227,7 @@ function espalda(c) {
 }
 
 /* ================= Cabeza ================= */
-const CUBREN = new Set(['pompon', 'gorra', 'mago', 'vikingo', 'pirata', 'casco', 'olla', 'copa', 'vaquero', 'chef', 'hongo', 'tiburón', 'dinosaurio', 'astronauta', 'boina', 'hélice', 'maceta', 'balde', 'cono']);
+const CUBREN = new Set(['pompon', 'orejeras', 'gorra', 'mago', 'vikingo', 'pirata', 'casco', 'olla', 'copa', 'vaquero', 'chef', 'hongo', 'tiburón', 'dinosaurio', 'astronauta', 'boina', 'hélice', 'maceta', 'balde', 'cono']);
 function cabeza(c) {
   const { m, a, zombi, piel } = c, d = c.detalle;
   m.acabado(0, 0.22);
@@ -247,6 +251,7 @@ function orejas({ m, a, piel }) {
   });
 }
 function herida({ m, a }) {
+  if (a.bomba) { m.acabado(0, 0.3); m.tubo('#8a7a68', [[0, 26, 0], [3, 38, -2], [10, 44, 0]], [3, 2, 1.6], { nu: 6 }); m.hueso(H.llama, [10, 42, 0]).acabado(1, 0); m.elip(['#fff3a0', '#ff6a1c'], [10, 49, 0], [5, 8, 5]); m.hueso(H.cabeza, [0, -22, 0]).acabado(0, 0.22); }
   if (a.herida === 'cerebro') { m.casco('#f0a3a8', CABEZA, { borde: limite(0.86, 1, 1), extra: 2.6, bulto: (p, t) => 1.6 * sin(p * 6 + t * 9) * sin(t * 14), nu: 26, nv: 8, lustre: 0.7 }); m.aro('#8a4a4a', CABEZA, { borde: (p) => 0.92 + 0.08 * sin(p * 9), extra: 0.8, r: 1.6 }); }
   if (a.herida === 'venda') { m.aro('#ece0c4', CABEZA, { borde: (p) => 0.98 + 0.16 * sin(p), extra: 0.6, r: 1.4, alto: 4.4 }); m.aro('#d8c9a4', CABEZA, { borde: (p) => 1.04 - 0.12 * sin(p), extra: 0.8, r: 1.2, alto: 3 }); }
 }
@@ -419,18 +424,39 @@ function pelo({ m, a }) {
   if (t === 'rapado') m.casco(tono(k1, 0.1), CABEZA, { extra: 0.5, borde: limite(0.86, 1.5, 1.95), nu: 30, lustre: 0.05 });
   if (t === 'llama') { casco(0.92, 1.5, 1.95, { onda: zig(6, 0.1) }); if (!bajo) { m.hueso(H.llama, [0, 18, 0]); for (const [x, z, h] of [[0, 0, 54], [-14, 3, 40], [14, 3, 42], [-8, -13, 44], [8, -13, 42], [0, 15, 38], [-23, -4, 28], [23, -4, 29]]) mechon([[x, 16, z], [x * 1.25, 27, z * 1.2], [x * 0.95, h, z * 0.8 - 2]], [10, 8.4, 0.4], { nu: 8, n: 7 }); m.hueso(H.cabeza, [0, -22, 0]); } }
   if (t === 'ondas') { casco(0.98, 1.7, 1.9, { bulto: (p, q) => 1.8 * sin(q * 2) }); for (let i = 0; i < 9; i++) { const p = 1.15 + i / 8 * (TAU - 2.3), x = sin(p), z = cos(p), q = i % 2 ? 3 : -3; mechon([[x * 28, 8, z * 24], [x * 37 + q, -8, z * 31], [x * 31 - q, -22, z * 27], [x * 36 + q, -36, z * 30], [x * 30, -46, z * 26]], [7, 8, 7.4, 6.4, 1], { nu: 8, n: 14 }); } }
+  if (t === 'a cuchillo') { // liso, corto y con las puntas cortadas en desorden
+    casco(0.98, 1.66, 2.02, { onda: (p) => 0.1 * abs(sin(p * 5.5)) + 0.05 * sin(p * 9 + 1), bulto: (p, q) => 1.8 * sin(q * 2), lustre: 0.7 });
+    if (!bajo) { mechon([[-4, 29, -6], [8, 31, 8], [21, 22, 20]], [6, 8, 0.6], { plano: 0.5 }); mechon([[-2, 29, -6], [-10, 31, 8], [-19, 23, 21]], [5, 7, 0.6], { plano: 0.5 }); mechon([[0, 26, -16], [3, 35, -18], [9, 38, -26]], [5, 4, 0.4]); }
+    lados((s) => mechon([[s * 29, 6, 4], [s * 34, -6, 6], [s * 37, -14, 10]], [5, 5, 0.5], { plano: 0.6 }));
+  }
+  if (t === 'alborotado') { // mechones para todos lados, como recién levantado
+    casco(0.9, 1.6, 2, { onda: zig(9, 0.1) });
+    for (let i = 0; i < 34; i++) {
+      const y = 1 - (i + 0.4) / 34 * 1.25, r = sqrt(1 - y * y), q = i * 2.39996, x = sin(q) * r, z = cos(q) * r;
+      if ((z > 0.5 && y < 0.6) || (bajo && y > 0.2)) continue;
+      const g1 = sin(i * 12.9) * 9, g2 = cos(i * 7.3) * 9, l = 9 + (i * 7 % 5) * 2.2;
+      m.tubo(i % 3 === 0 ? [cla, g] : col, [[x * 27, y * 25, z * 24], [x * (31 + l * 0.5) + g1 * 0.4, y * (29 + l * 0.5) + 2, z * (28 + l * 0.5) + g2 * 0.4], [x * (31 + l) + g1, y * (29 + l) + 1, z * (28 + l) + g2]], [7.4, 5.4, 0.4], { nu: 7, n: 6 });
+    }
+  }
   if (t === 'mechón') { m.casco(k1, CABEZA, { extra: 0.4, borde: limite(0.6, 1.2, 1.6), nu: 24, lustre: 0.05 }); if (!bajo) for (const [x, y] of [[-6, 0], [0, 6], [6, 0]]) mechon([[0, 25, 4], [x * 0.8, 38 + y, 5], [x * 2.4, 43 + y, 10]], [3.4, 3.2, 0.4]); }
 }
 
 /* ---------- Gorros ---------- */
-function gorro({ m, a, piel }) {
+function gorro({ m, a, piel, detalle }) {
+  const pompon = (n, y0, R, r, f) => { if (detalle < 0.5) { m.elip(f(0), [0, y0, 0], [R + r, R + r, R + r], { nu: 9, nv: 6 }); return; } for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, k = sqrt(1 - y * y), q = i * 2.4; m.elip(f(i), [sin(q) * k * R, y0 + y * R, cos(q) * k * R], [r, r, r], { nu: 7, nv: 5 }); } }; // en la horda, una sola bola
   const t = a.gorro, col = color(a, 'colorGorro', '#e2473f'), osc = tono(col, -0.25), cla = color(a, 'colorGorro2', tono(col, 0.4)), B = CABEZA;
   if (!t || t === 'ninguno') return;
   m.acabado(0, 0.2);
   const copa = (cc, f, l, at, extra = 4.4, o) => m.casco(cc, B, { extra, borde: limite(f, l, at), nu: 28, nv: 9, ...o });
   const ribete = (cc, f, l, at, r = 3, alto = 4, extra = 4) => m.aro(cc, B, { borde: limite(f, l, at), extra, r, alto, nu: 30 });
   const ala = (cc, y, r1, r2, op) => m.torno(cc, [0, y, 0], [[r1 - 4, 2], [r2 - 2, 1.4], [r2, 0], [r2 - 2, -1.4], [r1 - 4, -1.4]], { nu: 30, e: [1, 1, 0.92], ...op });
-  if (t === 'pompon') { copa(col, 0.98, 1.2, 1.45, 5, { bulto: (p, q) => 0.5 * sin(p * 22) + 3 * (1 - q) }); ribete(cla, 1, 1.22, 1.46, 3, 4.6); for (let i = 0; i < 12; i++) { const y = 1 - (i + 0.5) / 6, r = sqrt(1 - y * y), q = i * 2.4; m.elip(cla, [sin(q) * r * 5, 41 + y * 5, cos(q) * r * 5], [5, 5, 5], { nu: 7, nv: 5 }); } }
+  if (t === 'pompon') { copa(col, 0.98, 1.2, 1.45, 5, { bulto: (p, q) => 0.5 * sin(p * 22) + 3 * (1 - q) }); ribete(cla, 1, 1.22, 1.46, 3, 4.6); pompon(12, 41, 5, 5, () => cla); }
+  if (t === 'orejeras') { // tejido, con franja de rombos, orejeras con trenza y pompón
+    copa(col, 0.94, 1.5, 1.72, 4.8, { bulto: (p, q) => 0.5 * sin(p * 24) + 4 * (1 - q) ** 2 }); ribete(cla, 0.96, 1.52, 1.74, 2.2, 2.4, 4.6);
+    if (detalle > 0.5) for (let i = 0; i < 16; i++) { const p = i / 16 * TAU, q = 0.74; m.elip(i % 2 ? cla : osc, [sin(q) * sin(p) * 36.6, cos(q) * 33.4, sin(q) * cos(p) * 32.6], [3.6, 3.6, 1.6], { r: [-(PI / 2 - q), p, 0], nu: 8, nv: 5 }); }
+    lados((s) => { m.elip(col, [s * 33, -8, 2], [4.6, 14, 11]); m.elip(cla, [s * 35.6, -8, 2], [2.8, 9, 6.6]); m.tubo((u, v) => (sin(v * 34) > 0 ? cla : osc), [[s * 34, -20, 3], [s * 34, -32, 7], [s * 31, -44, 9]], [2.6, 2.4, 2.2], { nu: 7, n: 12 }); m.elip(cla, [s * 31, -47, 9], [4, 4.6, 4]); });
+    pompon(12, 41, 4.6, 4.4, (i) => (i % 3 ? cla : osc));
+  }
   if (t === 'gorra') { copa(col, 0.98, 1.2, 1.4, 4.6, { bulto: (p, q) => 2 * sin(q * 2) }); m.elip(osc, [0, 16.4, 28], [23, 3, 19], { r: [0.16, 0, 0] }); m.elip(cla, [0, 35, 0], [3, 2, 3]); m.pegatina(cla, estrella(6.4, 0, 24), (x, y, al) => { const q = max(0, 1 - (x / 38) ** 2 - (y / 35) ** 2); return [x, y, 34 * sqrt(q) + al]; }, { centro: [0, 24], alza: 0.9 }); }
   if (t === 'gato') { m.toro(col, [0, -1, 0], 31.6, 2, { arco: 0.5, desde: -PI / 2, e: [1.04, 0.95, 1], plano: 1.7, nu: 26 }); lados((s) => { m.placa(col, [s * 19, 30, 2], [[-9, -9], [s * 3, 14], [9, -9]], 7, { r: [0, 0, -s * 0.36] }); m.placa(cla, [s * 19.4, 28.6, 5], [[-5, -6], [s * 2, 8], [5, -6]], 3, { r: [0, 0, -s * 0.36] }); }); }
   if (t === 'conejo') { m.toro(col, [0, -1, 0], 31.6, 2, { arco: 0.5, desde: -PI / 2, e: [1.04, 0.95, 1], plano: 1.7, nu: 26 }); lados((s) => { const p = s > 0 ? [[9, 27, 0], [14, 48, -1], [17, 60, 6], [21, 56, 17]] : [[-9, 27, 0], [-13, 50, -2], [-15, 74, -5]]; m.tubo(col, p, s > 0 ? [5, 8, 7.4, 3.4] : [5, 8.4, 3.6], { plano: 0.5, n: 12 }); m.tubo(cla, p.slice(0, 3).map(([x, y, z], i) => [x, y - (i === 2 ? 3 : 0), z + 2.6]), [2, 5, 2.6], { plano: 0.4 }); }); }

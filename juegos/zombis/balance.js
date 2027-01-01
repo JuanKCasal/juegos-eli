@@ -78,8 +78,17 @@ export const TALLER = {
   velocidad: { nombre: 'Trotar', texto: '+3 % de velocidad', suma: 0.03, precio: 25, max: 5 },
   iman:      { nombre: 'Bolsillos', texto: 'Recoges desde 12 % más lejos', suma: 0.12, precio: 20, max: 5 },
   codicia:   { nombre: 'Alcancía', texto: '+10 % de monedas', suma: 0.1, precio: 30, max: 5 },
+  cadencia:  { nombre: 'Café recalentado', texto: 'Armas 4 % más rápidas', suma: 0.04, precio: 45, max: 5 },
+  armadura:  { nombre: 'Casco de cartón', texto: 'Recibes 4 % menos de daño', suma: 0.04, precio: 45, max: 5 },
+  suerte:    { nombre: 'Trébol mutante', texto: '+2 % de golpes dobles', suma: 0.02, precio: 30, max: 5 },
+  curitas:   { nombre: 'Botiquín', texto: 'Recuperas 0,15 de vida por segundo', suma: 0.15, precio: 35, max: 5 },
+  saber:     { nombre: 'Apuntes prestados', texto: '+4 % de experiencia', suma: 0.04, precio: 40, max: 5 },
+  cambios:   { nombre: 'Dado extra', texto: '+1 cambio de opciones por partida', suma: 1, precio: 60, max: 3 },
+  madrugar:  { nombre: 'Madrugar', texto: 'Empiezas la partida con una mejora más para elegir', suma: 1, precio: 150, max: 2 },
   revivir:   { nombre: 'Segunda oportunidad', texto: 'Revives una vez por partida', suma: 1, precio: 300, max: 1 }
 };
+// Nivel inicial de cada arma: cada compra hace que aparezca un nivel más arriba, sea la inicial o una que salga en la partida.
+export const PRECIO_NIVEL = [70, 180, 400];
 export const precioTaller = (id, nivel) => TALLER[id].precio * (nivel + 1);
 
 // desde: segundo en que empieza a aparecer. peso: qué tan seguido sale frente a los demás.
@@ -89,9 +98,19 @@ export const ZOMBIS = {
   gordo:    { vida: 42, velocidad: 27, golpe: 18, radio: 18, xp: 5, desde: 95,  peso: 2, firme: 0.35 },
   escupe:   { vida: 18, velocidad: 32, golpe: 8,  radio: 11, xp: 2, desde: 150, peso: 2, dispara: 3.2, dano: 10 },
   gallina:  { vida: 3,  velocidad: 125, golpe: 6, radio: 8,  xp: 1, recta: true },
+  blindado: { vida: 26, velocidad: 31, golpe: 13, radio: 12, xp: 3, firme: 0.12 },
+  bomba:    { vida: 12, velocidad: 46, golpe: 10, radio: 12, xp: 2, estalla: { radio: 44, dano: 15, espera: 0.75 } },
+  // Jefes. embiste, abanico, lluvia, invoca: segundos entre un ataque y otro. tiros: proyectiles por abanico (ronda: hacia todos lados).
   director: { vida: 420,  velocidad: 40, golpe: 22, radio: 28, xp: 0, jefe: 'El Director', firme: 0.05, embiste: 4 },
-  cartero:  { vida: 950, velocidad: 38, golpe: 24, radio: 28, xp: 0, jefe: 'El Cartero Eterno', firme: 0.05, abanico: 2.6, dano: 13 },
-  basuron:  { vida: 1900, velocidad: 34, golpe: 30, radio: 38, xp: 0, jefe: 'El Basurón Supremo', firme: 0, embiste: 5.5, abanico: 3.4, ronda: true, dano: 15 }
+  basuron:  { vida: 1250, velocidad: 34, golpe: 28, radio: 38, xp: 0, jefe: 'El Basurón Supremo', firme: 0, embiste: 5.5, abanico: 3.4, tiros: 12, ronda: true, dano: 14 },
+  cartero:  { vida: 620, velocidad: 38, golpe: 22, radio: 28, xp: 0, jefe: 'El Cartero Eterno', firme: 0.05, abanico: 2.6, tiros: 5, dano: 12 },
+  nevado:   { vida: 1900, velocidad: 33, golpe: 28, radio: 38, xp: 0, jefe: 'El Abominable', firme: 0, embiste: 6, lluvia: 3.6, piedras: 5, radioLluvia: 38, dano: 15 },
+  sheriff:  { vida: 1100, velocidad: 42, golpe: 22, radio: 28, xp: 0, jefe: 'La Sheriff Podrida', firme: 0.05, abanico: 1.7, tiros: 3, rapido: 165, invoca: 9, llama: 'gallina', cuantos: 9, dano: 14 },
+  cactus:   { vida: 3000, velocidad: 28, golpe: 30, radio: 38, xp: 0, jefe: 'El Cactus Rey', firme: 0, abanico: 2.5, tiros: 16, ronda: true, lluvia: 5, piedras: 4, radioLluvia: 36, invoca: 11, llama: 'comun', cuantos: 7, dano: 16 },
+  payaso:   { vida: 1700, velocidad: 46, golpe: 23, radio: 28, xp: 0, jefe: 'El Payaso Sin Gracia', firme: 0.05, embiste: 3.6, lluvia: 3.2, piedras: 4, radioLluvia: 38, dano: 18 },
+  peluche:  { vida: 4200, velocidad: 36, golpe: 32, radio: 38, xp: 0, jefe: 'Don Peluche', firme: 0, embiste: 4.2, abanico: 4, tiros: 14, ronda: true, invoca: 9, llama: 'corredor', cuantos: 8, dano: 19 },
+  chef:     { vida: 2400, velocidad: 42, golpe: 24, radio: 28, xp: 0, jefe: 'El Chef Infernal', firme: 0.05, abanico: 2.1, tiros: 7, lluvia: 4, piedras: 5, radioLluvia: 38, dano: 20 },
+  dragon:   { vida: 6500, velocidad: 38, golpe: 34, radio: 40, xp: 0, jefe: 'El Dragón de Ultratumba', firme: 0, embiste: 5, abanico: 2.6, tiros: 9, rapido: 140, lluvia: 3.8, piedras: 7, radioLluvia: 40, dano: 22 }
 };
 
 export const HORDA = {
@@ -107,11 +126,26 @@ export const HORDA = {
   cerco: { primero: 70, cada: 75, cantidad: 16, porMinuto: 4 },
   estampida: { primero: 105, cada: 60, cantidad: 12, porMinuto: 2 }
 };
-export const JEFES = [{ t: 150, tipo: 'director' }, { t: 300, tipo: 'cartero' }, { t: 450, tipo: 'basuron', final: true }];
+/* Mundos, en orden. Cada uno se abre al vencer al jefe del anterior. El primero conserva la dificultad original.
+   vida, golpe, velocidad, grupo: multiplican a la horda. crece: cuánto más rápido se endurece con los minutos. mas: enemigos propios (desde qué segundo y qué tan seguido).
+   peligro: caen cosas del cielo cada tantos segundos. Su aspecto está en `mundos.js`. */
+const MINI = 150, JEFE = 300; // segundos en que llegan el minijefe y el jefe
+const jefes = (mini, jefe) => [{ t: MINI, tipo: mini }, { t: JEFE, tipo: jefe, final: true }];
+export const MUNDOS = [
+  { id: 'ciudad', nombre: 'Ciudad en ruinas', jefes: jefes('director', 'basuron'), vida: 1, crece: 1, golpe: 1, velocidad: 1, grupo: 1, mas: {} },
+  { id: 'nieve', nombre: 'Pueblo congelado', jefes: jefes('cartero', 'nevado'), vida: 1.3, crece: 1.2, golpe: 1.15, velocidad: 1.02, grupo: 1.08, mas: { blindado: { desde: 60, peso: 2 } } },
+  { id: 'desierto', nombre: 'Desierto del olvido', jefes: jefes('sheriff', 'cactus'), vida: 1.9, crece: 1.8, golpe: 1.5, velocidad: 1.06, grupo: 1.2, mas: { bomba: { desde: 40, peso: 2.5 } } },
+  { id: 'feria', nombre: 'Feria embrujada', jefes: jefes('payaso', 'peluche'), vida: 2.5, crece: 2.5, golpe: 1.9, velocidad: 1.1, grupo: 1.3, mas: { bomba: { desde: 30, peso: 2.5 }, blindado: { desde: 60, peso: 2 } } },
+  { id: 'volcan', nombre: 'Volcán del fin', jefes: jefes('chef', 'dragon'), vida: 3.2, crece: 3.3, golpe: 2.4, velocidad: 1.14, grupo: 1.4, mas: { bomba: { desde: 20, peso: 3 }, blindado: { desde: 40, peso: 3 } }, peligro: { desde: 50, cada: 7, piedras: 4, radio: 36, dano: 14 } }
+];
 export const SIN_FIN = { jefeCada: 90, dureza: 1.35 }; // después de ganar
 
 export const BOTIN = {
   moneda: 0.035, sopa: 0.006, iman: 0.0018, // probabilidad por zombi
-  cura: 25, monedasJefe: 20, nivelesJefe: 2, monedasPorMinuto: 4, premioFinal: 80,
+  cura: 25, monedasPorMinuto: 4,
+  // por mundo se suma otra vez `porMundo` de la cantidad. primera: solo la primera vez que se vence al jefe de ese mundo.
+  mini: { monedas: 30, niveles: 2 }, jefe: { monedas: 120, niveles: 3 }, primera: 150, porMundo: 0.5,
   maximo: 150           // cosas en el suelo; de ahí en más la experiencia se junta en las que ya están
 };
+/** Monedas de un premio según el mundo (0 es el primero). */
+export const premio = (base, mundo) => Math.round(base * (1 + BOTIN.porMundo * mundo));

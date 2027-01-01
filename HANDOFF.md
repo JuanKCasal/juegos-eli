@@ -1,13 +1,14 @@
 # HANDOFF — juegos-eli
 
-Última actualización: 2026-12-31
+Última actualización: 2027-01-01
 
 ## Punto de partida exacto
-- **v0.4.0: versión 3D de «Zombis: último recreo»**, publicada en `main` el 2026-12-31 con el visto bueno de Juan (solicitud de cambios 3).
-- La 3D reemplaza a la 2D en la misma carpeta, así se conservan récord, monedas y personaje. La 2D queda en el historial (commit a34dd65).
-- Reglas y dificultad sin cambios. Editor nuevo: 20 categorías, 9 personajes listos y 6 lugares para guardar propios.
-- Probado en Chromium sin tarjeta gráfica: partida completa, uso sin conexión, editor y paso del personaje de la v0.3.0. **Falta un teléfono real**, sobre todo la fluidez con muchos zombis.
-- **Lo siguiente:** que Eli juegue en su teléfono, medir la fluidez (sobre todo después del minuto 4) y corregir o ajustar según lo que digan.
+- **v0.5.0: mundos, jefes y taller ampliado**, en la rama `claude/project-thread-30nd11`, con solicitud de cambios hacia `main`. Publicada sigue la v0.4.0 hasta que Juan dé el visto bueno.
+- Cinco mundos (minijefe a los 2:30, jefe a los 5:00), 13 mejoras permanentes, nivel inicial de cada arma, peinados «a cuchillo» y «alborotado», y gorro «orejeras». Detalle en `juegos/zombis/DISENO.md`.
+- Corregido: los zombis que están delante se dibujan sobre el personaje y ya no se le meten debajo.
+- Se conservan monedas, récord, personaje y mejoras. Quien ya había ganado entra con el segundo mundo abierto.
+- Probado en Chromium sin tarjeta gráfica y con partidas simuladas. **Falta un teléfono real**, sobre todo la fluidez con muchos zombis y si las monedas alcanzan al ritmo esperado.
+- **Lo siguiente:** visto bueno de Juan, unir, actualizar `C:\dev\juegos-eli` y ajustar según lo que digan él y Eli.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -21,6 +22,7 @@
 - Eli pidió los trajes de los protagonistas de la serie. No se hicieron (son diseños de la serie y la página es pública); hay una pandilla original.
 - «Está perfecto» sobre la v0.3.0. Pide versión 3D de aspecto moderno y más personalización.
 - La 3D reemplaza a la 2D.
+- 2027-01-01: mundos que se abren en orden, minijefe y jefe en cada uno, más mejoras permanentes. Los peinados y el gorro inspirados en la serie son diseños propios.
 
 ### Abiertas
 | # | Pregunta | Mientras tanto |
@@ -58,3 +60,4 @@ Revisado en GitHub el 2026-12-31:
 - **2026-12-31, v0.2.0:** juego «Zombis en la nieve».
 - **2026-12-31, v0.3.0:** rediseño postapocalíptico de cartulina, «Zombis: último recreo».
 - **2026-12-31, v0.4.0:** «Zombis» en 3D y editor ampliado.
+- **2027-01-01, v0.5.0:** cinco mundos con minijefe y jefe, taller ampliado y corrección de profundidad.
