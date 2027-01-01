@@ -3,9 +3,9 @@
 Última actualización: 2027-01-01
 
 ## Punto de partida exacto
-**v0.11.0, combinaciones de armas y mejoras en «Zombis»:** lista y probada en la rama `claude/project-thread-v76pph`, **sin publicar**. Juan quiere probar una copia antes; con su visto bueno, unir el pull request a `main`. Cada mejora potencia su arma pareja desde el nivel 1, da un premio propio al nivel 5, y el marcador y la pausa muestran lo que falta para evolucionar. La dificultad se volvió a ajustar; detalle y números en `juegos/zombis/DISENO.md`. Dudoso: el jugador simulado «principiante» gana más que antes el mundo 1 (49 % frente a 28 %).
+**v0.11.0, combinaciones de armas y mejoras en «Zombis»:** publicada el 2027-01-01 con el visto bueno de Juan (PR 12). **Lo que sigue: ajustar según lo que digan Juan y Eli al jugar.** Cada mejora potencia su arma pareja desde el nivel 1, da un premio propio al nivel 5, y el marcador y la pausa muestran lo que falta para evolucionar. La dificultad se volvió a ajustar; detalle y números en `juegos/zombis/DISENO.md`. Dudoso: el jugador simulado «principiante» gana más que antes el mundo 1 (49 % frente a 28 %).
 
-### Lo anterior, ya publicado
+### Lo anterior
 **v0.10.0: ciclo 2 de mejoras de los tres juegos**, ejecutado el 2027-01-01. Con esto terminan los dos ciclos de auditoría, plan, mejoras y publicación que pidió Juan. **Lo que sigue depende de lo que digan Juan y Eli al jugar.**
 
 ### Qué cambió
@@ -28,7 +28,7 @@ Los números medidos están en el `DISENO.md` de cada juego. El progreso guardad
 2. Opinión sobre la música, las puertas de elección, el modo pesadilla y «El refugio».
 
 ### Copia de la PC
-`C:\dev\juegos-eli` está en la v0.10.0. Al publicar otra versión, para ponerla al día basta `git pull` en esa carpeta.
+`C:\dev\juegos-eli` se actualiza al publicar cada versión. Si quedó atrás, para ponerla al día basta `git pull` en esa carpeta.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -90,4 +90,4 @@ Revisado en GitHub el 2026-12-31:
 - **2027-01-01, v0.8.0:** tercer juego, «El refugio».
 - **2027-01-01, v0.9.0:** ciclo 1 de mejoras de los tres juegos.
 - **2027-01-01, v0.10.0:** ciclo 2 de mejoras de los tres juegos.
-- **2027-01-01, v0.11.0 (sin publicar):** combinaciones de armas y mejoras en «Zombis».
+- **2027-01-01, v0.11.0:** combinaciones de armas y mejoras en «Zombis».
