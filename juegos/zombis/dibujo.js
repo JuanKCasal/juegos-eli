@@ -115,11 +115,16 @@ export function crearDibujo(lienzo, pantalla) {
     else if (e.t === 'estallido') {
       const col = e.tipo === 'bomba' ? C.brasa : clima[3]; estallidos.push({ x: e.x, y: e.y, r: e.r, t: 0 }); temblor = max(temblor, 0.1);
       for (let i = 0; i < 8; i++) { const a = random() * TAU, q = e.r * (0.6 + random() * 0.8); bit(CELDA.humo, e.x, 8, e.y, cos(a) * q, 30 + random() * 70, sin(a) * q, e.r * 0.4, i % 3 ? col : e.tipo === 'bomba' ? C.fuego : clima[4], 0.35 + random() * 0.2, { crece: 0.7, alfa: 0.85 }); }
-    } else if (e.t === 'invoca') humo(e.x, 8, e.y, 12, 90, undefined, 22);
+    } else if (e.t === 'reventon') { estallidos.push({ x: e.x, y: e.y, r: e.r, t: 0 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + random(); bit(CELDA.humo, e.x, 12, e.y, cos(a) * e.r * 1.4, 30, sin(a) * e.r * 1.4, e.r * 0.45, i % 2 ? C.acido : C.brasa, 0.32, { crece: 0.7, alfa: 0.85 }); } }
+    else if (e.t === 'grito') { for (let i = 0; i < 3; i++) estallidos.push({ x: ult.x, y: ult.y, r: e.r * (1 - i * 0.27), t: 0, c: C.oro }); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; bit(CELDA.nota, ult.x, 24, ult.y, cos(a) * e.r * 2, 20, sin(a) * e.r * 2, 15, C.oro, 0.45, { suma: 0.5 }); } }
+    else if (e.t === 'escudo') { temblor = max(temblor, 0.12); estallidos.push({ x: ult.x, y: ult.y, r: 46, t: 0, c: C.cian }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; bit(CELDA.burbuja, ult.x, 22, ult.y, cos(a) * 120, 50, sin(a) * 120, 12, C.cian, 0.45, { cae: 160 }); } }
+    else if (e.t === 'tiron') for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; bit(CELDA.estrella, ult.x + cos(a) * 120, 16, ult.y + sin(a) * 120, -cos(a) * 250, 10, -sin(a) * 250, 11, C.cian, 0.45, { suma: 0.6, gira: 6 }); }
+    else if (e.t === 'pareja' || e.t === 'maximo' || e.t === 'lista') for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; bit(e.t === 'pareja' ? CELDA.corazon : CELDA.estrella, ult.x, 20, ult.y, cos(a) * 110, 70, sin(a) * 110, 12, e.t === 'pareja' ? rgb('#ff7a90') : C.oro, 0.7, { cae: 120, suma: 0.4 }); }
+    else if (e.t === 'invoca') humo(e.x, 8, e.y, 12, 90, undefined, 22);
     else if (e.t === 'rayo') rayos.push({ p: e.puntos, t: 0 });
     else if (e.t === 'golpe') temblor = max(temblor, 0.22);
     else if (e.t === 'nivel' || e.t === 'evo' || e.t === 'cofre') { for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; bit(CELDA.estrella, ult.x, 20, ult.y, cos(a) * 90, 60, sin(a) * 90, 11, C.oro, 0.6, { cae: 120, suma: 0.6, gira: 5 }); } }
-    else if (e.t === 'cura') for (let i = 0; i < 6; i++) bit(CELDA.corazon, ult.x + random() * 26 - 13, 20 + random() * 20, ult.y, 0, 46, 0, 10, rgb('#ff7a90'), 0.6);
+    else if (e.t === 'cura' || e.t === 'vendaje') for (let i = 0; i < (e.t === 'vendaje' ? 18 : 6); i++) bit(CELDA.corazon, ult.x + random() * 26 - 13, 20 + random() * 20, ult.y, 0, 46, 0, 10, rgb('#ff7a90'), 0.6);
     else if (e.t === 'revive' || e.t === 'victoria') { temblor = 0.4; confeti(ult.x, 40, ult.y, 70, 260); estallidos.push({ x: ult.x, y: ult.y, r: 130, t: 0 }); }
   }
   const ult = { x: 0, y: 0 };
@@ -200,6 +205,7 @@ export function crearDibujo(lienzo, pantalla) {
     }
     const g = s.armas.find((a) => a.id === 'gato');
     if (g && s.gx !== undefined) { const q = hypot(s.dx, s.dy); de.gato().poner(s.gx, 0, s.gy, q > 0.08 ? giroHeroe : 0.2, 0.6, P(reloj * 14, q > 0.08 ? 1 : 0, 0, 0, TUMBO)); }
+    if (s.escudo && !s.fin) estampas.encima.poner(CELDA.burbuja, s.x, 24, s.y, 74 + sin(reloj * 4) * 3, C.cian, 0.6, 0, 0.3); // coraza lista
     // nube de calcetines
     const c = s.armas.find((a) => a.id === 'calcetines');
     if (c) {
@@ -208,7 +214,8 @@ export function crearDibujo(lienzo, pantalla) {
       for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + reloj * 0.7, q = R * (0.72 + sin(reloj * 1.7 + i * 2) * 0.12); estampas.mundo.poner(CELDA.humo, s.x + cos(a) * q, 7 + sin(reloj * 2 + i) * 3, s.y + sin(a) * q, R * 0.62, col2, 0.26); }
     }
     const f = s.armas.find((a) => a.id === 'sarten');
-    if (f) for (let i = 0; i < f.v.tiros; i++) { const a = s.angulo + i / f.v.tiros * TAU, R = f.v.distancia * s.v.area, evo = f.nivel > NIVEL_ARMA, x = s.x + cos(a) * R, z = s.y + sin(a) * R; de.bala(evo ? 'sarten2' : 'sarten').poner(x, 17, z, -a - PI / 2, f.v.radio * s.v.area / 9, P(0, 0, 0, 0, 0.35, 0)); if (evo) estampas.mundo.poner(CELDA.brillo, x, 17, z, 60, C.fuego, 0.6, 0, 1); }
+    const par = s.stats.velocidad || 0; // con Zapatillas deja estela, más larga en cada nivel
+    if (f) for (let i = 0; i < f.v.tiros; i++) { const a = s.angulo + i / f.v.tiros * TAU, R = f.v.distancia * s.v.area, evo = f.nivel > NIVEL_ARMA, x = s.x + cos(a) * R, z = s.y + sin(a) * R; de.bala(evo ? 'sarten2' : 'sarten').poner(x, 17, z, -a - PI / 2, f.v.radio * s.v.area / 9, P(0, 0, 0, 0, 0.35, 0)); if (evo) estampas.mundo.poner(CELDA.brillo, x, 17, z, 60, C.fuego, 0.6, 0, 1); for (let k = 1; k <= par; k++) estampas.mundo.poner(CELDA.brillo, s.x + cos(a - k * 0.13) * R, 17, s.y + sin(a - k * 0.13) * R, 34 - k * 3, evo ? C.brasa : C.cian, 0.55 - k * 0.07, 0, 1); }
   }
   function objetos(s) {
     const mx = vista.ancho * 0.7, my = vista.alto * 0.62;
@@ -233,6 +240,10 @@ export function crearDibujo(lienzo, pantalla) {
   }
   /** Círculos de peligro en el suelo y lo que cae sobre ellos. */
   function zonas(s) {
+    for (const h of s.huellas) { // rastro de las Zapatillas al máximo
+      const k = h.t / h.dura, a = min(1, (1 - k) * 2.5), f = 0.85 + 0.15 * sin(reloj * 22 + h.x);
+      estampas.suelo.poner(CELDA.brillo, h.x, 0.9, h.y, 78, C.fuego, 0.95 * a, 0, 1); estampas.mundo.poner(CELDA.humo, h.x, 9 * f, h.y, 30 * f * (1 - k * 0.4), C.fuego, 0.9 * a, h.x); estampas.mundo.poner(CELDA.humo, h.x, 15 * f, h.y, 17 * f * (1 - k * 0.4), C.oro, 0.95 * a, h.y, 0.5);
+    }
     for (const o of s.zonas) {
       const k = min(1, o.t / o.espera), bomba = o.tipo === 'bomba', late = 0.65 + 0.35 * sin(o.t * (10 + k * 22));
       estampas.suelo.poner(CELDA.aro, o.x, 1.1, o.y, o.r * 2.7, C.rojo, 0.95); estampas.suelo.poner(CELDA.humo, o.x, 1, o.y, o.r * 2.3, C.negro, 0.35); estampas.suelo.poner(CELDA.humo, o.x, 1.05, o.y, o.r * 2.25 * k, C.rojo, 0.3 + 0.25 * late);
@@ -244,7 +255,7 @@ export function crearDibujo(lienzo, pantalla) {
     const M = estampas.mundo;
     vivos(bits, dt); vivos(numeros, dt, 0.55); vivos(rayos, dt, 0.2); vivos(estallidos, dt, 0.36);
     for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy -= b.cae * dt; b.giro += b.gira * dt; if (b.y < 1.5) { b.y = 1.5; b.vx *= 0.8; b.vz *= 0.8; } const k = b.t / b.dura; M.poner(b.celda, b.x, b.y, b.z, b.tam * max(0.05, 1 + b.crece * k), b.color, b.alfa * min(1, (1 - k) * 2.4), b.giro * (b.gira ? 1 : b.celda === CELDA.humo ? 1 : 0), b.suma); }
-    for (const o of estallidos) { const k = o.t / 0.36, R = o.r * (0.5 + k * 0.62); estampas.suelo.poner(CELDA.aro, o.x, 1.2, o.y, R * 2.7, C.brasa, (1 - k) * 0.95); estampas.suelo.poner(CELDA.humo, o.x, 1, o.y, o.r * 2.2, C.negro, 0.4 * (1 - k)); M.poner(CELDA.brillo, o.x, 22, o.y, o.r * 3.6 * (0.7 + k * 0.4), C.brasa, (1 - k), 0, 1); if (k < 0.4) M.poner(CELDA.brillo, o.x, 24, o.y, o.r * 2, C.blanco, 1 - k * 2.5, 0, 1); }
+    for (const o of estallidos) { const k = o.t / 0.36, R = o.r * (0.5 + k * 0.62); estampas.suelo.poner(CELDA.aro, o.x, 1.2, o.y, R * 2.7, o.c || C.brasa, (1 - k) * 0.95); estampas.suelo.poner(CELDA.humo, o.x, 1, o.y, o.r * 2.2, C.negro, 0.4 * (1 - k)); M.poner(CELDA.brillo, o.x, 22, o.y, o.r * 3.6 * (0.7 + k * 0.4), o.c || C.brasa, (1 - k) * (o.c ? 0.45 : 1), 0, 1); if (k < 0.4) M.poner(CELDA.brillo, o.x, 24, o.y, o.r * 2, C.blanco, 1 - k * 2.5, 0, 1); }
     for (const l of rayos) {
       const al = 1 - l.t / 0.2;
       for (let i = 2; i < l.p.length; i += 2) {

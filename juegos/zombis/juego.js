@@ -4,7 +4,7 @@ import { crearPantalla } from '../../js/nucleo/pantalla.js';
 import { crearFluidez } from '../../js/nucleo/fluidez.js';
 import { crearCuenta } from '../../js/nucleo/cuenta.js';
 import { crearAzar } from '../../js/nucleo/azar.js';
-import { crearSimulacion } from './simulacion.js';
+import { crearSimulacion, camino } from './simulacion.js';
 import { crearDibujo } from './dibujo.js';
 import { ARMAS, STATS, TALLER, NIVEL_ARMA, NIVEL_STAT, MUNDOS, ZOMBIS, BOTIN, PRECIO_NIVEL, PESADILLA, precioTaller, premio } from './balance.js';
 import { GRUPOS, PARTES, PANDILLA, PIEL, COLORES, revisar, alAzar, iguales } from '../../js/arte/personaje.js';
@@ -165,9 +165,28 @@ export function crear({ lienzo, capa, entrada, audio, musica, guardado, vibrar, 
     if ($('zJefe').hidden !== !s.jefe) $('zJefe').hidden = !s.jefe;
     if (s.jefe) { poner('zJefeNombre', s.jefe.d.jefe); barra('zJefeVida', s.jefe.vida / s.jefe.total); }
   }
+  /** Arma en pantalla: cinco marcas de nivel y su pareja, apagada mientras falte. Con todo listo, brilla. */
+  function ficha(a) {
+    const c = camino(a, s.stats);
+    if (c.hecha) return `<span class="z-arma evo">${icono(a.id)}<small>★</small></span>`;
+    return `<span class="z-arma ${c.lista ? 'lista' : ''}" role="img" aria-label="${ARMAS[a.id].nombre}: ${falta(c)}">${icono(a.id)}<i class="z-par ${c.par ? 'si' : ''}">${icono(c.con)}</i><i class="z-pasos">${Array.from({ length: NIVEL_ARMA }, (_, i) => `<i class="${i < a.nivel ? 'si' : ''}"></i>`).join('')}</i></span>`;
+  }
+  /** Lo que falta para evolucionar, en palabras. */
+  function falta(c) {
+    if (c.lista) return '¡lista! Elige su evolución al subir de nivel';
+    const l = []; if (c.faltan) l.push(c.faltan === 1 ? '1 nivel' : `${c.faltan} niveles`); if (!c.par) l.push(STATS[c.con].nombre);
+    return `falta${c.faltan > 1 || l.length > 1 ? 'n' : ''} ${l.join(' y ')}`;
+  }
+  /** Lista de la pausa: cada arma, lo que le hace su pareja y lo que falta para su forma final. */
+  function evoluciones() {
+    return `<div class="z-evos">${s.armas.map((a) => {
+      const c = camino(a, s.stats), d = ARMAS[a.id];
+      return `<div class="${c.hecha ? 'hecha' : c.lista ? 'lista' : ''}"><span>${icono(a.id)}<b>+</b><i class="z-par ${c.par ? 'si' : ''}">${icono(c.con)}</i></span><span><b>${c.hecha ? d.evo.nombre : d.nombre}</b><span>${c.hecha ? 'Evolucionada' : falta(c).replace(/^¡?./, (q) => q.toUpperCase())}</span><small>${STATS[c.con].nombre}${c.par ? ` ${c.par}/${NIVEL_STAT}` : ''}: ${d.par.txt}</small></span></div>`;
+    }).join('')}</div>`;
+  }
   function equipo() {
-    $('zEquipo').innerHTML = (s.pesadilla ? '<b class="z-marca z-roja">Pesadilla</b>' : '') + (trucos.modo ? '<b class="z-marca">Con trucos</b>' : '') + s.armas.map((a) => `<span class="${a.nivel > NIVEL_ARMA ? 'evo' : ''}">${icono(a.id)}<small>${a.nivel > NIVEL_ARMA ? '★' : a.nivel}</small></span>`).join('')
-      + Object.entries(s.stats).map(([id, n]) => `<span class="stat">${icono(id)}<small>${n}</small></span>`).join('');
+    $('zEquipo').innerHTML = (s.pesadilla ? '<b class="z-marca z-roja">Pesadilla</b>' : '') + (trucos.modo ? '<b class="z-marca">Con trucos</b>' : '') + `<div>${s.armas.map(ficha).join('')}</div>`
+      + '<div>' + Object.entries(s.stats).map(([id, n]) => `<span class="stat ${n >= NIVEL_STAT ? 'tope' : ''}">${icono(id)}<small>${n >= NIVEL_STAT ? '★' : n}</small></span>`).join('') + '</div>';
   }
   function avisar(t) {
     clearTimeout(relojAviso);
@@ -194,6 +213,12 @@ export function crear({ lienzo, capa, entrada, audio, musica, guardado, vibrar, 
     else if (e.t === 'nivel') { acorde([523, 659, 784]); vibrar(20); }
     else if (e.t === 'cofre') { acorde([392, 523, 659, 784, 1046]); vibrar(60); }
     else if (e.t === 'premio') { acorde([523, 659, 784, 1046]); avisar(`${e.final ? '¡Jefe vencido!' : '¡Minijefe vencido!'} +${Math.round(e.monedas * s.v.codicia)} monedas`); vibrar([60, 40, 90]); }
+    else if (e.t === 'escudo') { t({ f1: 620, f2: 240, dura: 0.2, volumen: 0.09, tipo: 'triangle' }); vibrar(25); }
+    else if (e.t === 'escudoListo') t({ f1: 420, f2: 840, dura: 0.16, volumen: 0.035, tipo: 'sine' });
+    else if (e.t === 'grito') t({ f1: 260, f2: 130, dura: 0.3, volumen: 0.08, tipo: 'sawtooth' });
+    else if (e.t === 'tiron') t({ f1: 300, f2: 900, dura: 0.3, volumen: 0.04, tipo: 'sine' });
+    else if (e.t === 'vendaje') { avisar('¡Vendaje de emergencia!'); acorde([392, 523, 659]); vibrar(60); }
+    else if (e.t === 'reventon') t({ clave: 'rv', f1: 190, f2: 50, dura: 0.14, volumen: 0.05, tipo: 'square', pausa: 0.09 });
     else if (e.t === 'estallido') t({ clave: 'x', f1: 150, f2: 35, dura: 0.25, volumen: 0.08, tipo: 'sawtooth', pausa: 0.08 });
     else if (e.t === 'silba') t({ clave: 'si', f1: 1100, f2: 300, dura: 0.7, volumen: 0.025, tipo: 'sine', pausa: 0.5 });
     else if (e.t === 'invoca') t({ f1: 200, f2: 420, dura: 0.35, volumen: 0.07, tipo: 'sawtooth' });
@@ -222,6 +247,12 @@ export function crear({ lienzo, capa, entrada, audio, musica, guardado, vibrar, 
     panel.hidden = false; panel.scrollTop = 0;
     for (const [id, f] of Object.entries(acciones)) $(id).onclick = f;
   }
+  function anunciarMejora(e) {
+    if (e.t === 'evo') { avisar(`¡${ARMAS[e.id].evo.nombre}!`); acorde([440, 554, 659, 880]); vibrar(80); }
+    else if (e.t === 'pareja') { avisar(`¡Combinación! ${ARMAS[e.id].par.txt.replace(/^./, (q) => q.toUpperCase())}`); acorde([494, 622, 740]); vibrar(40); }
+    else if (e.t === 'maximo') { avisar(`¡${STATS[e.id].premio.nombre}!`); acorde([440, 587, 740, 988]); vibrar(60); }
+    else if (e.t === 'lista') { avisar(`${ARMAS[e.id].nombre}: ¡lista para evolucionar!`); acorde([523, 659, 880]); vibrar(60); }
+  }
   const dado = () => trucos.modo && trucos.cambios;
   function mostrarNivel() {
     equipo();
@@ -229,9 +260,17 @@ export function crear({ lienzo, capa, entrada, audio, musica, guardado, vibrar, 
     const carta = (o, i) => {
       const d = o.tipo === 'stat' ? STATS[o.id] : ARMAS[o.id] || { nombre: o.tipo === 'sopa' ? 'Sopa de lata' : 'Monedas' };
       const evo = o.tipo === 'evo', marca = evo ? '<em class="oro">¡Evolución!</em>' : !o.nivel ? '' : (o.nueva || (o.tipo === 'stat' && o.nivel === 1) ? nuevo : '') + (o.nivel > 1 ? puntos(o.nivel, o.tipo === 'stat' ? NIVEL_STAT : NIVEL_ARMA) : '');
-      // pista: qué estadística evoluciona el arma, y al revés
-      const par = o.tipo === 'arma' ? `Evoluciona con ${icono(ARMAS[o.id].evo.con)}` : o.tipo === 'stat' ? s.armas.filter((a) => ARMAS[a.id].evo.con === o.id && a.nivel <= NIVEL_ARMA).map((a) => `Evoluciona ${icono(a.id)}`).join('') : '';
-      return `<button type="button" class="z-carta ${o.tipo}" data-i="${i}"><span class="z-icono">${icono(o.id || o.tipo)}</span><span><b>${evo ? d.evo.nombre : d.nombre}</b>${marca}<span>${o.texto}</span>${par ? `<small>${par}</small>` : ''}</span></button>`;
+      // cómo se combina: lo que le hace la estadística a su arma, y lo que falta para evolucionar
+      let par = '';
+      if (o.tipo === 'arma') {
+        const con = ARMAS[o.id].evo.con, n = s.stats[con];
+        par = n ? `<small class="si">${icono(con)} Ya la potencia: ${d.par.txt}</small>` : `<small>Combina con ${icono(con)} ${STATS[con].nombre}</small>`;
+        if (n && o.nivel === NIVEL_ARMA) par += '<small class="si">★ Quedará lista para evolucionar</small>';
+      } else if (o.tipo === 'stat') {
+        par = s.armas.filter((a) => ARMAS[a.id].evo.con === o.id).map((a) => `<small class="si">${icono(a.id)} ${ARMAS[a.id].par.txt.replace(/^./, (q) => q.toUpperCase())}</small>${o.nivel === 1 && a.nivel === NIVEL_ARMA ? '<small class="si">★ Quedará lista para evolucionar</small>' : ''}`).join('');
+        if (o.nivel === NIVEL_STAT) par += `<small class="si">★ ${d.premio.nombre}: ${d.premio.texto}</small>`;
+      }
+      return `<button type="button" class="z-carta ${o.tipo}" data-i="${i}"><span class="z-icono">${icono(o.id || o.tipo)}</span><span><b>${evo ? d.evo.nombre : d.nombre}</b>${marca}<span>${o.texto}</span>${par}</span></button>`;
     };
     mostrar(`<h2>¡Nivel ${s.nivel}!</h2><p>${s.pendientes > 1 ? `Te quedan ${s.pendientes} mejoras. ` : ''}Elige una</p>${s.opciones.map(carta).join('')}
       <button type="button" class="boton suave z-chico" id="zCambiar" ${s.cambios || dado() ? '' : 'disabled'}>🎲 Cambiar opciones (${dado() ? '∞' : s.cambios})</button>`, {
@@ -241,7 +280,7 @@ export function crear({ lienzo, capa, entrada, audio, musica, guardado, vibrar, 
       b.onclick = () => {
         if (performance.now() - desde < 280) return; // evita elegir sin querer al tocar para moverse
         s.elegir(Number(b.dataset.i));
-        for (const e of s.tomarEventos()) { dibujo.evento(e); if (e.t === 'evo') { avisar(`¡${ARMAS[e.id].evo.nombre}!`); acorde([440, 554, 659, 880]); vibrar(80); } }
+        for (const e of s.tomarEventos()) { dibujo.evento(e); anunciarMejora(e); }
         equipo(); marcador();
         if (s.opciones) mostrarNivel(); else panel.hidden = true;
       };
@@ -289,7 +328,7 @@ export function crear({ lienzo, capa, entrada, audio, musica, guardado, vibrar, 
   function mostrarPausa() {
     panel.classList.remove('z-lleno');
     mostrar(`<h2>Pausa</h2>${resumen()}
-      <button type="button" class="boton" id="zSeguir">Seguir</button>
+      <button type="button" class="boton" id="zSeguir">Seguir</button>${evoluciones()}
       <button type="button" class="boton suave" id="zOtra">Empezar de nuevo</button>
       <button type="button" class="boton suave" id="zTrucos">Trucos</button>
       <button type="button" class="boton suave" id="zInicio">Terminar partida</button>`, { zTrucos: () => menuTrucos(mostrarPausa), zSeguir: reanudar, zOtra: nueva, zInicio: inicio });

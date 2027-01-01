@@ -58,6 +58,8 @@ pruebas/zombis.mjs          partidas simuladas de «zombis»
 pruebas/navegador.cjs       prueba en Chromium: la app y «carriles»
 pruebas/navegador-zombis.cjs  prueba en Chromium de «zombis»
 pruebas/navegador-trucos.cjs  prueba en Chromium de los trucos de «zombis»
+pruebas/combinaciones.mjs   parejas de armas y premios de nivel 5 de «zombis», sin pantalla
+pruebas/navegador-combinaciones.cjs  lo mismo en Chromium: cartas, marcador y pausa
 pruebas/refugio.mjs         bases completas simuladas de «El refugio»
 pruebas/navegador-refugio.cjs  prueba en Chromium de «El refugio»
 pruebas/servidor.cjs        servidor local que usan todas
@@ -93,7 +95,7 @@ Mejorar una base: recoger, vender, construir y defender, en vista diagonal **[Ju
 ## Probar
 - Local: `py -m http.server 8000` en la carpeta y abrir http://localhost:8000 (los módulos no funcionan con `file://`).
 - Balance: `node pruebas/balance.mjs`. Meta: partidas de 2 a 4 minutos para quien ya juega bien. Los jugadores simulados apuntan mejor que una persona.
-- Zombis: `node pruebas/zombis.mjs [partidas] [filtro]` y `node pruebas/navegador-zombis.cjs [carpeta-para-capturas]`; trucos: `node pruebas/navegador-trucos.cjs`. Se pueden correr a la vez.
+- Zombis: `node pruebas/zombis.mjs [partidas] [filtro]` y `node pruebas/navegador-zombis.cjs [carpeta-para-capturas]`; trucos: `node pruebas/navegador-trucos.cjs`; combinaciones: `node pruebas/combinaciones.mjs` y `node pruebas/navegador-combinaciones.cjs`. Se pueden correr a la vez.
 - El refugio: `node pruebas/refugio.mjs [bases] [atento|tranquilo] [semilla]` (probar varias semillas: una sola engaña) y `node pruebas/navegador-refugio.cjs [carpeta-para-capturas]`.
 - Navegador: `node pruebas/navegador.cjs [carpeta-para-capturas]` (requiere Playwright). Cubre uso sin conexión, pausa, récord, actualización y que no se toquen datos de otras apps.
 - La prueba que vale es en el teléfono: instalar, jugar en modo avión y comprobar que un cambio de versión llega.
