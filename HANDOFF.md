@@ -6,7 +6,7 @@
 - **v0.7.0: barra de vida sobre el personaje y menú de trucos** en «Zombis», publicada desde `main` el 2027-01-01 con el visto bueno de Juan (PR 6). Los trucos usan una copia del progreso (`progresoTrucos`) y no tocan el récord. Detalle en `juegos/zombis/DISENO.md`.
 - **«Carriles» en 3D** con los mismos recursos que «Zombis» (detalle en `juegos/carriles/DISENO.md`). Publicado en la v0.6.0, desde `main`, el 2027-01-01 con el visto bueno de Juan (PR 5).
 - Los modelos, materiales y mundos pasaron de `juegos/zombis/` a `js/arte/`, para compartirlos entre juegos.
-- **v0.7.1: «Carriles» más difícil**, pedido por Juan: corredores, cosas que caen y mejoras más espaciadas (números en `juegos/carriles/DISENO.md`). En una rama con PR, a la espera de que Juan la pruebe.
+- **v0.7.1: «Carriles» más difícil**, pedido por Juan: corredores, cosas que caen y mejoras más espaciadas (números en `juegos/carriles/DISENO.md`). Publicada con el visto bueno de Juan. Falta su opinión y la de Eli tras jugarla; si el comienzo resulta muy duro, subir el ritmo de `COFRES`. Siguiente sesión con Opus: son ajustes claros.
 - El guardado de «Zombis» no cambia: «Carriles» solo lee el personaje.
 - «Zombis»: cinco mundos, jefes y taller ampliado, publicado en la v0.5.0.
 - Probado en Chromium sin tarjeta gráfica y con partidas simuladas. **Falta un teléfono real**, sobre todo la fluidez.
