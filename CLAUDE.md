@@ -22,7 +22,8 @@ Misma base que `formularios-merex`, que ya funciona en los teléfonos:
 
 - Sitio **estático**, sin compilación: HTML + CSS + JavaScript con módulos ES, publicado con GitHub Pages desde `main` /.
 - **Una sola app instalable con menú de juegos.** Se instala una vez; los juegos nuevos llegan con la actualización. Cada juego vive en su carpeta y se carga al abrirlo.
-- «Carriles» dibuja en **Canvas 2D**. «Zombis» dibuja en **3D con WebGL** desde la v0.4.0 **[Juan, 2026-12-31]**, con three.js en `js/lib/three.min.js` (única dependencia, licencia en `CREDITOS.md`). Las figuras se modelan por código: no hay archivos de modelos ni texturas.
+- Los dos juegos dibujan en **3D con WebGL** («Zombis» desde la v0.4.0 **[Juan, 2026-12-31]**, «Carriles» desde la versión 3D **[Juan, 2027-01-01]**), con three.js en `js/lib/three.min.js` (única dependencia, licencia en `CREDITOS.md`). Las figuras se modelan por código: no hay archivos de modelos ni texturas.
+- **Lo que se ve es compartido:** personajes, zombis, jefes, objetos, adornos y aspecto de los mundos viven en `js/arte/` y los usan todos los juegos. Un cambio ahí se ve en todos: probar todos.
 - Rutas con `#`: `#/` (menú), `#/j/<juego>`, `#/ajustes`.
 
 Estructura:
@@ -33,15 +34,21 @@ icons/                      192, 512, maskable-512, apple-touch, favicon
 js/app.js                   menú, ajustes, instalación, aviso de actualización
 js/config.js                APP_VERSION
 js/juegos.js                registro de juegos (id, nombre, icono, carga)
-js/lib/three.min.js         gráficos 3D; solo lo carga «zombis»
+js/lib/three.min.js         gráficos 3D; se carga al abrir un juego
+js/arte/                    lo que se ve, común a los juegos en 3D:
+  modelar.js, materiales.js herramientas para construir figuras y repetirlas
+  personaje.js, figuras.js  opciones del editor (datos) y personas, gallina, mascotas
+  jefes.js, objetos.js      jefes; balas, botín, adornos e iconos
+  mundos.js, escenario.js   aspecto de los cinco mundos; suelo, paisaje y cielo
+  sprites.js, iconos.js     números, humo y brillos; iconos para el HTML
 js/nucleo/                  lo que comparten los juegos:
   bucle.js                  paso fijo de simulación + dibujo, pausa
   entrada.js                toque, arrastre y teclado (para probar en la PC)
   pantalla.js               tamaño y densidad de píxeles (`plano: false` para juegos en 3D)
   audio.js, guardado.js, azar.js
+  fluidez.js                baja la calidad 3D si el teléfono no alcanza
 juegos/zombis/              juego principal; ver su DISENO.md (reglas, estilo y archivos)
-juegos/carriles/            juego.js (paneles, sonido), simulacion.js (reglas, sin pantalla),
-                            dibujo.js (figuras), balance.js (todos los números)
+juegos/carriles/            ver su DISENO.md (reglas, mundos y archivos)
 pruebas/balance.mjs         partidas simuladas con distintos estilos de juego
 pruebas/zombis.mjs          partidas simuladas de «zombis»
 pruebas/navegador.cjs       prueba en Chromium: la app y «carriles»
@@ -50,7 +57,7 @@ pruebas/navegador-trucos.cjs  prueba en Chromium de los trucos de «zombis»
 pruebas/servidor.cjs        servidor local que usan todas
 ```
 
-**Contrato de un juego:** cada `juego.js` exporta `crear(contexto)` y devuelve `{ iniciar, pausar, reanudar, destruir }`. `contexto` trae `lienzo`, `capa` (HTML encima), `entrada`, `audio`, `vibrar`, `guardado` y `salir`. El getter `jugando` indica si hay partida corriendo: con él, el gesto «atrás» pausa en vez de salir. Un juego no importa nada de otro. Algo pasa a `js/nucleo/` cuando lo usa un segundo juego o es claramente general.
+**Contrato de un juego:** cada `juego.js` exporta `crear(contexto)` y devuelve `{ iniciar, pausar, reanudar, destruir }`. `contexto` trae `lienzo`, `capa` (HTML encima), `entrada`, `audio`, `vibrar`, `guardado` y `salir`. El getter `jugando` indica si hay partida corriendo: con él, el gesto «atrás» pausa en vez de salir. Un juego no importa nada de otro; lo común está en `js/arte/` y `js/nucleo/`. Puede **leer** lo guardado por otro (Carriles usa el personaje creado en Zombis), nunca escribirlo. Algo pasa a `js/nucleo/` cuando lo usa un segundo juego o es claramente general.
 
 **Agregar un juego:** crear `juegos/<id>/`, registrarlo en `js/juegos.js`, sumar sus archivos a `ASSETS` de `sw.js`, subir la versión y describir su diseño (como la sección siguiente; si este archivo crece mucho, mover cada diseño a `juegos/<id>/DISENO.md`).
 
@@ -58,36 +65,7 @@ pruebas/servidor.cjs        servidor local que usan todas
 Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juegos/zombis/DISENO.md`. Tema postapocalíptico **[Juan, 2026-12-31]**; gráficos 3D de aspecto moderno y mucha personalización **[Juan, 2026-12-31]**. Mundos que se abren al vencer al jefe del anterior **[Juan, 2027-01-01]**. Personajes originales, igual que en carriles: se usa la técnica, sin copiar personajes ni trajes de la serie.
 
 ## Juego 1: carriles [nombre por definir]
-**Se queda como está [Juan, 2026-12-31]:** Eli prefirió el de zombis. No cambiarlo salvo que Juan lo pida.
-
-### Lo que pidió Juan
-Una plataforma con **tres carriles**: por uno vienen **mejoras del arma**, por otro **compañeros** y por **el del medio, enemigos**. Se mejora a medida que el juego se hace más difícil. Temática pedida por Eli: **South Park + Calabozos y Dragones**.
-
-### Imagen de referencia
-Es de otro juego y no se sube al repo. Muestra:
-- Vista vertical desde atrás y arriba: un puente de losas de piedra con muros a los lados, nieve y pinos al fondo.
-- Abajo, el héroe de espaldas con un círculo verde a los pies, disparando hacia arriba.
-- Dos puertas translúcidas, azul a la izquierda (lanzacohetes) y roja a la derecha (dos revólveres), separadas por postes.
-- Al fondo, grupos de enemigos iguales con casco rojo que bajan hacia el jugador, y una bola de nieve gigante con el número **245**, que parece ser la vida que le queda.
-
-La foto tiene dos puertas y un camino ancho; los tres carriles son la versión de Juan y mandan sobre la foto.
-
-### Reglas [Propuesta]
-- **Control:** un dedo; arrastrar a los lados mueve al grupo. El disparo es automático y va recto por el carril donde se está.
-- **Carriles:** izquierda, mejoras de arma; centro, enemigos; derecha, compañeros.
-- **La decisión del juego:** ir a un costado da poder, pero deja el centro sin defensa. Todo el balance debe cuidar esa tensión.
-- **Mejoras y compañeros:** llegan en cofres con un número. Se rompen a disparos y, al llegar a cero, se recogen solos. Si pasan de largo, se pierden.
-- **Compañeros:** caminan con el héroe, disparan también y hacen de vida. Si un enemigo cruza la línea, cae uno o más según el enemigo; sin compañeros, el héroe pierde uno de sus tres corazones. Con el grupo lleno, el cofre cura un corazón.
-- **Enemigos:** oleadas cada vez más numerosas y resistentes, un obstáculo grande con número (como la bola 245) y un jefe cada cierto número de oleadas.
-- **Partidas cortas**, de 2 a 4 minutos, con botón de reintentar inmediato y mejor puntaje guardado.
-- Todos los números (vida, daño, ritmo, tamaño de oleadas) van en `balance.js`, nunca sueltos en la lógica.
-
-### Tema (el prototipo aún usa figuras simples)
-Personajes y nombres **originales** con el espíritu de ambas referencias **[Juan, 2026-12-31]**, porque el juego queda publicado y las dos son marcas de terceros. Los detalles que siguen son **[Propuesta]**:
-- De South Park, el aire: recortes de papel, cabezas grandes, pueblo nevado, movimiento a saltitos, humor absurdo. Sin usar sus personajes, nombres, voces ni logo.
-- De Calabozos y Dragones, la fantasía clásica: clases (guerrera, maga, arquera, clérigo, pícaro), dado de 20 caras, cofres, esqueletos, duendes, slimes y dragones. Sin usar su nombre, logo ni criaturas propias (por ejemplo, el contemplador o el azotamentes).
-- Armas de fantasía en vez de las de fuego: ballesta, varita, hacha giratoria, bastón de rayos.
-- Humor irreverente y absurdo, sin sangre ni groserías fuertes; los enemigos se deshacen en confeti. El reto es de verdad: no hacerlo infantil ni demasiado fácil.
+Puente de tres carriles: armas, zombis y amigos. Diseño en `juegos/carriles/DISENO.md`. **[Juan, 2027-01-01]** En 3D y con los mismos recursos que «Zombis»; reemplaza el pedido anterior de dejar el prototipo como estaba.
 
 ## Reglas al cambiar código
 - **Versión:** en cada cambio publicable, subir `VERSION` en `sw.js` **y** `APP_VERSION` en `js/config.js`. Si no, los teléfonos siguen con la versión guardada.

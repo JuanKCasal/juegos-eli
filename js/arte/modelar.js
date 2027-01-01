@@ -1,7 +1,7 @@
 // Taller de modelado: arma figuras 3D sumando piezas suaves (elipsoides, tubos, cajas, calcomanías).
 // Cada pieza es una rejilla de puntos; todas quedan en una sola geometría con color por vértice.
 // Ejes de una figura: x a su izquierda en pantalla, y hacia arriba, z hacia su frente.
-import { BufferGeometry, BufferAttribute, Color, Matrix4, Vector3 } from '../../js/lib/three.min.js';
+import { BufferGeometry, BufferAttribute, Color, Matrix4, Vector3 } from '../lib/three.min.js';
 
 export const TAU = Math.PI * 2;
 const { sin, cos, sqrt, max, min, abs, sign } = Math;

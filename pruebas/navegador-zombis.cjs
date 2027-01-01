@@ -92,7 +92,8 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await foto('z7-fin');
   const r = await leer('record'), g = await leer('progreso');
   ok(r.victorias === 1 && r.segundos >= 300, 'guarda récord y una sola victoria');
-  ok(g.monedas >= 300 && g.mundos.ciudad.victorias === 1, 'guarda las monedas (' + g.monedas + ')');
+  // 30 + 120 + 150 menos las 16 que salta cada jefe, que pueden quedar sin recoger
+  ok(g.monedas >= 268 && g.mundos.ciudad.victorias === 1, 'guarda las monedas (' + g.monedas + ')');
 
   await p.click('#zInicio'); await p.click('#zTaller'); await p.click('[data-id="vida"]'); await foto('z8-taller');
   const h = await leer('progreso');
