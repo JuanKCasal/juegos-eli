@@ -1,5 +1,5 @@
 // Reglas de «El refugio», sin pantalla. El suelo es x, z; `paso(dt)` avanza y `tomarEventos` cuenta lo que pasó.
-import { AUSENCIA, HEROE, AYUDANTE, CLIENTE, CAMINO, TOPE, PRODUCTOS, MEJORAS, HORDA, PORTON, TORRE, ZOMBIS, LADO_OBRA, plano, subida } from './balance.js';
+import { AUSENCIA, HEROE, AYUDANTE, CLIENTE, PEDIDO, CAMINO, TOPE, PRODUCTOS, MEJORAS, HORDA, PORTON, TORRE, ZOMBIS, LADO_OBRA, plano, subida } from './balance.js';
 
 const { hypot, min, max, floor, round, abs, sign } = Math;
 const CELDA = 20, X0 = -460, Z0 = -490, NX = 39, NZ = 49, MEDIO_PORTON = 42;
@@ -32,11 +32,13 @@ export function crearSimulacion(partida, azar) {
     p, plano: T, tiempo: 0, estaciones: {}, mostrador: {}, zonas: ['patio'], cajas: [], clientes: [], ayudantes: [], zombis: [], balas: [], torres: [], ganada: false,
     heroe: { x: 150, z: 20 * T.espejo, giro: 0.8, vx: 0, vz: 0, marcha: 0, carga: [], quieto: 0, aturdido: 0, gracia: 0, recarga: 0, mano: 0 },
     porton: { x: -100, vida: 1, total: 1, roto: false, golpe: 0 }, horda: { falta: HORDA.primera, activa: false, n: p.hordas, porSalir: [], jefe: null },
+    pedido: null, // cliente especial: { q, pide, falta, queda, estado: llega, espera o va }
     costo, venta, hecha, nivel, precioMejora, paso, mover, comprar, volver, guia, disponibles, exportar, campo, rumbo, tomarEventos: () => eventos.splice(0),
     get capacidad() { return HEROE.carga + 2 * nivel('mochila'); },
     get avance() { return p.obras.length / Object.keys(T.obras).length; }
   };
   const H = s.heroe;
+  let pedidoFalta = PEDIDO.cada[0];
   let clienteFalta = 1.5, entrega = 0, serie = 0, cobro = 0;
 
   /* ---------- Terreno ---------- */
@@ -154,7 +156,7 @@ export function crearSimulacion(partida, azar) {
   }
   const lugar = (a, q) => (a === 'mostrador' ? TOPE.mostrador - s.mostrador[q] : TOPE.entrada - (s.estaciones[a]?.dentro[q] ?? TOPE.entrada));
   const punto = (a) => (a === 'mostrador' ? T.mostrador.vende : s.estaciones[a].entra);
-  function dejar(quien, i, a) { const q = quien.carga.splice(i, 1)[0]; if (a === 'mostrador') s.mostrador[q]++; else s.estaciones[a].dentro[q]++; if (quien !== H && a === 'mostrador') p.ritmo += venta(q) / AUSENCIA.memoria; avisa('mueve', { q, de: [quien.x, quien.z], a, quien: quien === H ? 'heroe' : 'ayudante' }); }
+  function dejar(quien, i, a) { const q = quien.carga.splice(i, 1)[0]; if (a === 'pedido') cumplir(q); else if (a === 'mostrador') s.mostrador[q]++; else s.estaciones[a].dentro[q]++; if (quien !== H && a === 'mostrador') p.ritmo += venta(q) / AUSENCIA.memoria; avisa('mueve', { q, de: [quien.x, quien.z], a, quien: quien === H ? 'heroe' : 'ayudante' }); }
   function tomar(quien, e) { e.n--; quien.carga.push(e.da); avisa('mueve', { q: e.da, de: e.sale, a: quien, quien: quien === H ? 'heroe' : 'ayudante' }); }
   const enVenta = (o) => abs(o.x - T.mostrador.vende[0]) < 48 && abs(o.z - T.mostrador.vende[1]) < 66;
 
@@ -169,7 +171,8 @@ export function crearSimulacion(partida, azar) {
     H.quieto = va ? 0 : H.quieto + dt; empujar(H, HEROE.radio); encerrar(H, HEROE.radio + 6);
     // manos: deja antes de tomar, de a una cosa
     if ((H.mano -= dt) <= 0 && !H.aturdido) {
-      H.mano = HEROE.mano; let listo = false; const cerca = ([x, z]) => hypot(H.x - x, H.z - z) < HEROE.alcance;
+      H.mano = HEROE.mano; let listo = false; const cerca = ([x, z]) => hypot(H.x - x, H.z - z) < HEROE.alcance, o = s.pedido;
+      if (o?.estado === 'espera' && cerca(T.pedidos)) { const i = H.carga.lastIndexOf(o.q); if (i >= 0) { dejar(H, i, 'pedido'); listo = true; } }
       for (const e of Object.values(s.estaciones)) if (!listo && e.entra && cerca(e.entra)) { const i = H.carga.findLastIndex((q) => e.usa.includes(q) && lugar(e.id, q) > 0); if (i >= 0) { dejar(H, i, e.id); listo = true; } }
       if (!listo && enVenta(H)) { const i = H.carga.findLastIndex((q) => !PRODUCTOS[q].crudo && lugar('mostrador', q) > 0); if (i >= 0) { dejar(H, i, 'mostrador'); listo = true; } }
       for (const e of Object.values(s.estaciones)) if (!listo && e.n > 0 && H.carga.length < s.capacidad && cerca(e.sale) && usado(e.da)) { tomar(H, e); listo = true; }
@@ -207,6 +210,26 @@ export function crearSimulacion(partida, azar) {
     }
     if (mano && entrega <= 0) { const c = s.clientes.filter((q) => q.estado === 'espera' && s.mostrador[q.q] > 0).sort((a, b) => a.n - b.n)[0]; if (c) { entrega = CLIENTE.entrega; s.mostrador[c.q]--; c.falta--; c.espera = 0; const n = venta(c.q); p.caja += n; p.ganado += n; avisa('vende', { q: c.q, n, x: c.x, z: c.z }); if (!c.falta) { c.estado = 'va'; c.feliz = true; } } }
     s.clientes = s.clientes.filter((c) => !c.fuera);
+  }
+
+  /* ---------- Pedidos especiales ---------- */
+  function cumplir(q) { // se paga cada unidad al entregarla: lo llevado a medias no se pierde
+    const o = s.pedido, n = venta(q) * PEDIDO.paga; o.falta--; o.pago += n; p.dinero += n; p.ganado += n; avisa('pedidoPaga', { n, x: o.x, z: o.z });
+    if (!o.falta) { o.estado = 'va'; o.feliz = true; avisa('pedidoListo', { n: o.pago, q, x: o.x, z: o.z }); }
+  }
+  function pedidos(dt) {
+    const o = s.pedido, [, pz] = T.pedidos, px = 340, h = s.horda; if (hecha(PEDIDO.desde)) pedidoFalta -= dt;
+    if (!o) {
+      if (!hecha(PEDIDO.desde) || s.ganada || pedidoFalta > 0) return;
+      // lo más nuevo y caro se pide más seguido
+      if (h.activa || (hecha(HORDA.desde) && h.falta < HORDA.aviso + 8)) return; // espera a que pase la horda
+      const vale = vendibles(), q = vale[floor(vale.length * azar.n() ** 0.5)], pide = PEDIDO.minimo + floor(azar.n() * (PEDIDO.maximo - PEDIDO.minimo + 1)), lado = sign(pz);
+      pedidoFalta = azar.entre(...PEDIDO.cada); s.pedido = { n: serie++, q, pide, falta: pide, queda: PEDIDO.espera, pago: 0, estado: 'llega', x: CAMINO, z: lado * 420, lado, giro: 0, marcha: 1 };
+      avisa('pedido', { q, n: pide }); return;
+    }
+    if (o.estado === 'espera') { o.marcha = 0; o.giro = -Math.PI / 2; if ((o.queda -= dt) <= 0) { o.estado = 'va'; avisa('pedidoSeVa'); } return; }
+    const meta = o.estado === 'llega' ? (abs(o.z - pz) > 6 && o.x > px + 30 ? [CAMINO, pz] : [px, pz]) : o.x < CAMINO - 6 ? [CAMINO, o.z] : [CAMINO, o.lado * 460], dx = meta[0] - o.x, dz = meta[1] - o.z, l = hypot(dx, dz), v = CLIENTE.velocidad * 1.3 * dt;
+    if (l > v) { o.x += dx / l * v; o.z += dz / l * v; o.giro = Math.atan2(dx, dz); o.marcha = 1; } else { o.x = meta[0]; o.z = meta[1]; if (o.estado === 'llega' && o.x === px) o.estado = 'espera'; else if (o.estado === 'va' && abs(o.z) > 455) s.pedido = null; }
   }
 
   /* ---------- Ayudantes ---------- */
@@ -282,6 +305,11 @@ export function crearSimulacion(partida, azar) {
 
   /* ---------- Guía: a dónde conviene ir ahora ---------- */
   function guia() {
+    const o = s.pedido; // un pedido especial va primero, porque tiene tiempo
+    if (o && o.estado !== 'va') {
+      const lleva = H.carga.filter((q) => q === o.q).length, e = Object.values(s.estaciones).find((q) => q.da === o.q), t = `Pedido: ${PRODUCTOS[o.q].nombre} ×${o.falta} · ${Math.ceil(o.queda)} s`;
+      return { en: lleva && (lleva >= o.falta || H.carga.length >= s.capacidad || !e.n) ? T.pedidos : e.sale, texto: t, pedido: true };
+    }
     const falta = (k) => costo(k) - (p.pagado[k] || 0), d = disponibles().sort((a, b) => falta(a) - falta(b)), paga = d.find((k) => p.dinero >= falta(k));
     if (paga) return { en: T.obras[paga].en, texto: `Construye: ${T.obras[paga].nombre}`, obra: paga };
     if (p.obras.length > 5 && !['cocina', 'prensa', 'horno', 'embotelladora'].includes(p.obras.at(-1))) return null; // ya sabe jugar
@@ -294,7 +322,7 @@ export function crearSimulacion(partida, azar) {
     return m ? { en: m.sale, texto: `Junta ${PRODUCTOS[m.da].nombre}` } : null;
   }
 
-  function paso(dt) { s.tiempo += dt; p.tiempo += dt; p.ritmo *= 1 - dt / AUSENCIA.memoria; producir(dt); heroe(dt); ayudantes(dt); clientes(dt); hordas(dt); balas(dt); }
+  function paso(dt) { s.tiempo += dt; p.tiempo += dt; p.ritmo *= 1 - dt / AUSENCIA.memoria; producir(dt); heroe(dt); ayudantes(dt); clientes(dt); pedidos(dt); hordas(dt); balas(dt); }
   /** Lo que se guarda en el teléfono. */
   function exportar() {
     const e = { mostrador: { ...s.mostrador } }; for (const k in s.estaciones) e[k] = { n: s.estaciones[k].n, ...s.estaciones[k].dentro };

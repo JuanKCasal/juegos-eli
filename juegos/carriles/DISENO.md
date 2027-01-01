@@ -20,10 +20,12 @@ La foto tiene dos puertas y un camino ancho; los tres carriles son la versión d
 - **Puertas:** traen un arma o amigos y un número. Se rompen a disparos y, al llegar a cero, el premio se recoge solo. Si pasan de largo, se pierden.
 - **Amigos:** corren con el héroe, disparan y hacen de vida. Si un zombi cruza la línea, cae uno o más; sin amigos, el héroe pierde uno de sus tres corazones. Con el grupo lleno (12), la puerta trae una sopa que cura un corazón.
 - **Personaje y amigos:** el héroe es el personaje creado en «Zombis», con su mascota. Los amigos son los personajes guardados en «Mis personajes» y, después, la Pandilla. Solo se leen.
-- **Oleadas:** cada 12 segundos. Cada 3, una bola gigante que empuja el minijefe del mundo; cada 4, el jefe, que llama corredores.
+- **Oleadas:** la primera sale a los 5 segundos, para que dé tiempo a abrir antes una puerta de armas; después, cada 12. Cada 3, una bola gigante que empuja el minijefe del mundo; cada 4, el jefe, que llama corredores.
 - **Caídas:** desde la oleada 3 cae algo del cielo sobre el héroe. Un círculo rojo avisa antes (1 segundo al empezar, cada vez menos); quien no se aparta pierde un amigo (más adelante, varios).
 - **Mundos:** cuando el jefe cae (o cruza la línea) el puente entra al mundo siguiente; tras el quinto vuelve el primero. Solo cambia el aspecto: la dificultad la ponen las oleadas.
-- **Partidas** de 2 a 4 minutos, con reintento inmediato y récord guardado (`je:carriles:record`). Al final se ven zombis vencidos, mundos cruzados y arma; `cruzados` y `bajas` guardan su propia mejor marca.
+- **Puertas de elección [Propuesta]:** al entrar a cada mundo aparecen dos puertas juntas, azul y roja, con un premio distinto cada una. No se rompen a tiros: se elige pasando por una. Los premios se acumulan durante la partida (un tiro más, disparo veloz, amigos fuertes, atraviesa más) o valen una vez (escudo, corazón). Están en `ELECCION`. Cambian la regla de «solo armas y amigos»: si no gustan, se quitan sin tocar lo demás.
+- **Después de la pausa** hay una cuenta de 3, 2, 1.
+- **Partidas** de 2 a 4 minutos, con reintento inmediato y récord guardado (`je:carriles:record`). Al final se ven zombis vencidos, mundos cruzados y arma, más los premios elegidos y, si la partida duró menos de un minuto con el arma inicial, un consejo; `cruzados` y `bajas` guardan su propia mejor marca.
 
 | Arma, en orden | Tiros | Atraviesa |
 |---|---|---|
@@ -59,7 +61,15 @@ El jugador simulado esquivaba mal cuando caían dos cosas a la vez; se corrigió
 | Normal | 225 s | 195 s |
 | Experto | 227 s | 261 s |
 
-Quedarse en un solo carril dura menos de 45 s. El principiante sigue partido en dos: cerca de la mitad cae en las oleadas 4 y 5, y el resto pasa de los 100 s. Meta: 2 a 4 minutos para quien ya juega bien.
+**v0.10.0, comienzo justo y finales distintos.** El principiante caía pronto porque los zombis llegaban antes que la primera puerta. Ahora la puerta llega primero. Además, las puertas de elección hacen que cada partida sea distinta; para que esa diferencia se note al final, la vida de los zombis crece 22 % por oleada y el aviso de lo que cae no baja de 0,68 s. Con 200 partidas, décima parte peor / mediana / décima mejor:
+
+| Jugador | v0.9.0 | v0.10.0 | Cae antes de 60 s |
+|---|---|---|---|
+| Principiante | 41 / 100 / 126 s | 105 / 113 / 125 s | 1 % (antes 37 %) |
+| Normal | 184 / 195 / 201 s | 185 / 210 / 244 s | 0 % |
+| Experto | 248 / 261 / 297 s | 257 / 279 / 349 s | 0 % |
+
+Quedarse en un solo carril dura menos de 45 s. Meta: 2 a 4 minutos para quien ya juega bien.
 
 Si hay que ajustar: presión que se esquiva, `PELIGRO`; comienzo más duro o suave, vida de `COFRES.arma`; final, `OLEADAS.crecimiento`.
 

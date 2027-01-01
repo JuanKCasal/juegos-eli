@@ -1,6 +1,6 @@
 // Dibuja «El refugio» en 3D con vista en diagonal. La pantalla mira hacia -x -z: a la derecha queda +x -z.
 import { WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, DirectionalLight, HemisphereLight, Fog, Color, Vector3, NeutralToneMapping, PCFShadowMap } from '../../js/lib/three.min.js';
-import { VECINOS, TIPOS, COLORES, alAzar } from '../../js/arte/personaje.js';
+import { VECINOS, TIPOS, COLORES, alAzar, revisar } from '../../js/arte/personaje.js';
 import { persona, siluetaPersona, gallina, mascota, basuron } from '../../js/arte/figuras.js';
 import { nevado, cactus, peluche, dragon } from '../../js/arte/jefes.js';
 import { TEMAS, vestir } from '../../js/arte/mundos.js';
@@ -9,7 +9,7 @@ import { comunes, materialFigura, materialSombra, crearCopias } from '../../js/a
 import { crearEstampas, CELDA, rgb } from '../../js/arte/sprites.js';
 import { azarDe } from '../../js/arte/escenario.js';
 import { crearAzar } from '../../js/nucleo/azar.js';
-import { PRODUCTOS, OBRAS, BASES, CAMINO, TOPE, LADO_OBRA } from './balance.js';
+import { PRODUCTOS, PEDIDO, OBRAS, BASES, CAMINO, TOPE, LADO_OBRA } from './balance.js';
 import { ESTACION, MUEBLE, PRODUCTO, autobus, globo } from './modelos.js';
 import { crearPiso, crearLetrero, marcoObra } from './piso.js';
 
@@ -50,7 +50,9 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
   const silueta = crearCopias(siluetaPersona(), oculto, sombraMat, 64).agregar(escena); // sombra de la horda, con poco trabajo
   const zombi = (a) => persona(a, { zombi: true, detalle: 0.34 });
   const gente = Array.from({ length: CLIENTES }, (_, i) => { const z = crearAzar(40 + i * 7); return { ...alAzar(z.n), extra: i % 3 ? 'ninguno' : 'mochila', efecto: 'ninguno', mascota: 'ninguna' }; });
+  const ESPECIAL = revisar({ v: 2, piel: 3, pelo: 'melena', colorPelo: 11, gorro: 'corona', colorGorro: 2, ojos: 'estrellas', colorOjos: 2, cubre: 'mostacho', colorCubre: 11, ropa: 'héroe', colorRopa: 4, colorRopa2: 2, extra: 'capa', colorExtra: 4, mascota: 'ninguna' }); // quien trae los pedidos especiales
   const de = {
+    especial: () => grupo('especial', () => persona(ESPECIAL, { detalle: 0.5 }), 1),
     heroe: () => grupo('heroe', () => persona(aspecto), 1), mascota: () => grupo('mascota', () => mascota(aspecto.mascota, COLORES[aspecto.colorMascota]), 1),
     amigo: (i) => grupo('amigo' + i % elenco.length, () => persona(elenco[i % elenco.length], { detalle: 0.5 }), 2),
     cliente: (n) => grupo('cliente' + n % CLIENTES, () => persona(gente[n % CLIENTES], { detalle: 0.42 }), 3),
@@ -94,10 +96,11 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
 
   /* ---------- Letreros ---------- */
   const letreros = Array.from({ length: 5 }, () => { const l = crearLetrero(LADO_OBRA + 6, LADO_OBRA + 6); l.clave = ''; escena.add(l.malla); return l; });
-  const vender = crearLetrero(124, 86), cobrar = crearLetrero(70, 70); escena.add(vender.malla, cobrar.malla);
+  const vender = crearLetrero(124, 86), cobrar = crearLetrero(70, 70), pedir = crearLetrero(76, 62); escena.add(vender.malla, cobrar.malla, pedir.malla);
   const marco = (c, w, h, col, guion) => { c.beginPath(); c.roundRect(3, 3, w - 6, h - 6, 15); c.fillStyle = 'rgba(40,190,200,.3)'; c.fill(); c.setLineDash(guion ? [17, 9] : []); c.lineWidth = 4; c.strokeStyle = col; c.stroke(); c.setLineDash([]); };
   vender.dibujar((c, w, h) => { marco(c, w, h, '#5ff0ff', true); c.font = '900 27px system-ui, sans-serif'; c.lineWidth = 5; c.strokeStyle = '#17495c'; c.strokeText('VENDER', w / 2, h * 0.5); c.fillStyle = '#fff'; c.fillText('VENDER', w / 2, h * 0.5); });
   cobrar.dibujar((c, w, h) => marco(c, w, h, '#8dffb4', false));
+  pedir.dibujar((c, w, h) => { marco(c, w, h, '#ffd23f', true); c.font = '900 17px system-ui, sans-serif'; c.lineWidth = 4; c.strokeStyle = '#5a3a00'; c.strokeText('PEDIDO', w / 2, h * 0.5); c.fillStyle = '#ffe79a'; c.fillText('PEDIDO', w / 2, h * 0.5); });
   const corto = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '').replace('.', ',') + ' M' : n >= 1e4 ? Math.floor(n / 100) / 10 + ' k' : String(n)).replace(/(\d)\.(\d)/, '$1,$2');
 
   /* ---------- Efectos ---------- */
@@ -107,7 +110,7 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
   function humo(x, y, z, n, v, tam = 18) { for (let i = 0; i < n; i++) { const a = random() * TAU; bit(CELDA.humo, x, y, z, cos(a) * v, 14 + random() * 26, sin(a) * v, tam * (0.7 + random() * 0.6), C.polvo, 0.4 + random() * 0.3, { crece: 1.2, alfa: 0.6 }); } }
   const vivos = (l, dt) => { let n = 0; for (const o of l) { o.t += dt; if (o.t < o.dura) l[n++] = o; } l.length = n; };
   const texto = (t, x, y, z, color, tam = 18) => { if (textos.length < 24) textos.push({ t, x, y, z, color, tam, dura: 0.9, t0: 0 }); };
-  const lugarDe = (a, s, q) => (a === 'mostrador' ? [s.plano.mostrador.c[0] - 4, 44, puestoEn(q)] : a === 'basurero' ? [s.plano.basurero[0], 34, s.plano.basurero[1]] : typeof a === 'string' ? [s.estaciones[a].entra[0], 24, s.estaciones[a].entra[1]] : null);
+  const lugarDe = (a, s, q) => (a === 'mostrador' ? [s.plano.mostrador.c[0] - 4, 44, puestoEn(q)] : a === 'basurero' ? [s.plano.basurero[0], 34, s.plano.basurero[1]] : a === 'pedido' ? [s.pedido?.x ?? s.plano.pedidos[0], 30, s.plano.pedidos[1]] : typeof a === 'string' ? [s.estaciones[a].entra[0], 24, s.estaciones[a].entra[1]] : null);
 
   function evento(e, s) {
     if (e.t === 'mueve') { if (vuelos.length < 40) vuelos.push({ q: e.q, de: [e.de[0], 26, e.de[1]], a: lugarDe(e.a, s, e.q), quien: typeof e.a === 'object' ? e.a : null, t: 0, dura: 0.2 }); }
@@ -115,6 +118,8 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
     else if (e.t === 'paga') { if (cuadro % 3 === 0) { const o = s.plano.obras[e.id].en; vuelos.push({ billete: 1, de: [s.heroe.x, 34, s.heroe.z], a: [o[0] + random() * 36 - 18, 2, o[1] + random() * 36 - 18], t: 0, dura: 0.3 }); } }
     else if (e.t === 'vende') { texto(e.n, e.x - 6, 64, e.z, C.billete, 17); const k = s.plano.caja; vuelos.push({ billete: 1, de: [e.x, 30, e.z], a: [k[0], 14, k[1]], t: 0, dura: 0.45 }); }
     else if (e.t === 'obra') { const o = s.plano.obras[e.id]; nacio.set(o.pone || o.sube || e.id, reloj); confeti(e.x, 30, e.z, 46, 230); humo(e.x, 10, e.z, 14, 90, 34); ondas.push({ x: e.x, z: e.z, r: 110, color: C.oro, t: 0, dura: 0.5 }); temblor = 0.18; if (e.zona) { zonaNueva = { q: s.plano.zonas[e.zona], t: 0 }; temblor = 0.4; } if (o.final) feliz = 4; }
+    else if (e.t === 'pedidoPaga') texto(e.n, e.x - 14, 66, e.z, C.oro, 20);
+    else if (e.t === 'pedidoListo') { confeti(e.x - 20, 40, e.z, 40, 230, [C.oro, C.billete, C.blanco]); ondas.push({ x: e.x, z: e.z, r: 80, color: C.oro, t: 0, dura: 0.5 }); }
     else if (e.t === 'muere') { const j = e.e.tipo === 'jefe'; if (caidos.length < 30) caidos.push({ o: e.e, x: e.x, z: e.z, t: 0, dura: j ? 1.1 : 0.5 }); humo(e.x, 12, e.z, j ? 16 : 2, j ? 110 : 30, j ? 42 : 18); confeti(e.x, 30, e.z, j ? 70 : 6, j ? 260 : 110, j ? CONFETI : [C.billete, C.verde]); texto(e.n, e.x, j ? 90 : 56, e.z, C.billete, j ? 34 : 17); if (j) temblor = 0.5; }
     else if (e.t === 'golpe') bit(CELDA.chispa, e.x, 30, e.z, 0, 20, 0, 20, C.oro, 0.12, { crece: 0.8, suma: 0.8 });
     else if (e.t === 'golpePorton') { bit(CELDA.chispa, e.x - 8, 30, e.z, -40, 40, 0, 20, C.blanco, 0.2, { suma: 0.6 }); }
@@ -204,6 +209,15 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
       if (c.estado === 'espera') { const y = 78 + (c.puesto % 2) * 25, t = c.espera > 15 ? abs(sin(reloj * 7)) * 0.12 : 0, a = ASPECTO[c.q]; de.globo().poner(c.x, y, c.z, 0, 1 + t, P()); uno(c.q, c.x + 1, y - 4 - (c.q === 'huevo' ? 2 : 0), c.z + 7, PI / 4, a[2] > 12 ? 1 : 1.1); numero(c.falta, c.x + 14, y - 5, c.z - 2, 18); }
     }
   }
+  /** Cliente de un pedido especial: qué pide, cuánto falta y el tiempo que queda. */
+  function pedido(s, dt) {
+    const o = s.pedido; if (o && o.estado !== 'va') pedir.en(...s.plano.pedidos, 1 + sin(reloj * 5) * 0.03); else pedir.malla.visible = false;
+    if (!o) return; o.gv = giro(o.gv ?? o.giro, o.giro, min(1, dt * 8));
+    de.especial().poner(o.x, o.feliz ? abs(sin(reloj * 10)) * 8 : 0, o.z, o.gv, PERSONA * 1.05, P(fase(o, 10 * max(0.1, o.marcha), dt), o.marcha)); sombra(o.x, o.z, 52); estampas.suelo.poner(CELDA.aro, o.x, 1.8, o.z, 66 + sin(reloj * 5) * 4, C.oro, 0.9);
+    if (o.estado === 'va') return;
+    const y = 92, apura = o.queda < 12 ? abs(sin(reloj * 8)) * 0.14 : 0, a = ASPECTO[o.q]; de.globo().poner(o.x, y, o.z, 0, 1.3 + apura, P()); uno(o.q, o.x + 1, y - 4 - (o.q === 'huevo' ? 2 : 0), o.z + 9, PI / 4, a[2] > 12 ? 1.25 : 1.4); numero(o.falta, o.x + 18, y - 6, o.z - 2, 23, C.oro);
+    barra(o.x, y + 27, o.z, o.queda / PEDIDO.espera, 46, o.queda < 12 ? C.rojo : C.oro);
+  }
   function horda(s, dt) {
     for (const e of s.zombis) {
       const jefe = e.tipo === 'jefe', k = jefe ? 1.05 : ESCALA[e.tipo], f = fase(e, e.tipo === 'corredor' ? 13 : 8, dt), b = e.golpe > 0 ? 0.6 : 0; de.zombi(e.tipo, e.n).poner(e.x, 0, e.z, e.giro, k, P(f, 0.3 + 0.65 * e.marcha, b)); sombra(e.x, e.z, jefe ? 150 : 48);
@@ -237,8 +251,8 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
     if (espera.length && cuadro % 6 === 0) { espera.shift()(); if (!espera.length) r.compile(escena, camara); }
     for (const g of grupos.values()) g.vaciar(); silueta.vaciar(); flechaSuelo.vaciar(); flechaSuelo.listo(); estampas.mundo.vaciar(); estampas.encima.vaciar(); estampas.suelo.vaciar();
     trazar(s); encuadrar(s, dt, enPartida, mira); const guia = enPartida && !mira ? s.guia() : null;
-    terreno(s, dt); estaciones(s); tienda(s); obras(s, guia); todos(s, dt); horda(s, dt); efectos(s, dt); if (s.ganada) { const o = s.plano.obras.autobus.en; de.autobus().poner(o[0], 0, o[1], 0, nace('autobus') * 0.98, P()); }
-    if (!enPartida) for (const l of letreros) l.malla.visible = false;
+    terreno(s, dt); estaciones(s); tienda(s); obras(s, guia); todos(s, dt); pedido(s, dt); horda(s, dt); efectos(s, dt); if (s.ganada) { const o = s.plano.obras.autobus.en; de.autobus().poner(o[0], 0, o[1], 0, nace('autobus') * 0.98, P()); }
+    if (!enPartida) for (const l of [...letreros, pedir]) l.malla.visible = false;
     for (const g of grupos.values()) g.listo(); silueta.listo(); estampas.mundo.listo(); estampas.encima.listo(); estampas.suelo.listo();
     r.setClearColor(niebla.color, 1); r.render(escena, camara);
   }
@@ -256,7 +270,7 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
   return {
     medir, dibujar, evento, limpiar, iconos, usarMundo, corto, sombras: grupoSombras,
     get info() { return { ...r.info.render, programas: r.info.programs.length, geometrias: r.info.memory.geometries, porModelar: espera.length }; },
-    soltar() { for (const g of grupos.values()) g.soltar(); silueta.soltar(); flechaSuelo.soltar(); oculto.dispose(); estampas.soltar(); piso.soltar(); for (const l of [...letreros, vender, cobrar]) l.soltar(); material.dispose(); sombraMat.dispose(); r.dispose(); r.forceContextLoss(); }
+    soltar() { for (const g of grupos.values()) g.soltar(); silueta.soltar(); flechaSuelo.soltar(); oculto.dispose(); estampas.soltar(); piso.soltar(); for (const l of [...letreros, vender, cobrar, pedir]) l.soltar(); material.dispose(); sombraMat.dispose(); r.dispose(); r.forceContextLoss(); }
   };
 }
 export { OBRAS, TOPE };

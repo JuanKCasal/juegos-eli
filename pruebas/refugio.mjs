@@ -7,7 +7,7 @@ import { MEJORAS, PRODUCTOS } from '../juegos/refugio/balance.js';
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function jugar(mundo, mejoras, estilo, semilla, { ver = false, tope = 5400, previa } = {}) {
   const azar = crearAzar(semilla), s = crearSimulacion(previa || partidaNueva(mundo, mejoras), azar), T = s.plano, H = s.heroe, DT = 1 / 30;
-  let pausa = 0, meta = null, pensar = 0, ultimo = 0, hueco = 0, antesDe = '', robado = 0, deHordas = 0, rotos = 0, mordidas = 0, atasco = 0, ax = H.x, az = H.z;
+  let pausa = 0, meta = null, pensar = 0, ultimo = 0, hueco = 0, antesDe = '', robado = 0, deHordas = 0, rotos = 0, mordidas = 0, pedidos = 0, cumplidos = 0, dePedidos = 0, atasco = 0, ax = H.x, az = H.z;
   const marcas = [];
   while (!s.ganada && s.tiempo < tope) {
     const p = s.p;
@@ -18,7 +18,11 @@ function jugar(mundo, mejoras, estilo, semilla, { ver = false, tope = 5400, prev
       for (const k in MEJORAS) if ((p.mejoras[k] || 0) < MEJORAS[k].max && s.precioMejora(k) < p.dinero && s.precioMejora(k) < falta(d[0]) * 0.5) s.comprar(k);
       const obra = d.find((k) => falta(k) <= p.dinero), carga = H.carga.length, E = Object.values(s.estaciones);
       const destino = (q) => { const m = E.find((e) => e.usa?.includes(q) && e.dentro[q] < 8); return PRODUCTOS[q].crudo ? m?.entra : s.mostrador[q] < 10 ? T.mostrador.vende : m?.entra; };
-      if (obra) meta = [T.obras[obra].en, 20];
+      const o = s.pedido, vaPedido = estilo.pedidos && o && o.estado !== 'va', fuente = vaPedido && E.find((e) => e.da === o.q), lleva = vaPedido ? H.carga.filter((q) => q === o.q).length : 0;
+      if (vaPedido && !(obra && o.queda > 20) && (lleva || fuente.n > 0 || H.carga.length >= s.capacidad)) { // salvo una obra que ya se puede pagar, el pedido manda: junta lo que falta y lo lleva; si está cargado de otra cosa, primero la deja
+        const otra = H.carga.find((q) => q !== o.q), lleno = H.carga.length >= s.capacidad;
+        meta = lleva && (lleva >= o.falta || lleno || fuente.n < 1) ? [T.pedidos, 34] : lleno ? [destino(otra) || T.basurero, 34] : [fuente.sale, 40];
+      } else if (obra) meta = [T.obras[obra].en, 20];
       else if (p.caja > 0 && (p.caja + p.dinero >= falta(d[0]) || p.caja > falta(d[0]) * 0.3)) meta = [T.caja, 36];
       else if (carga && (carga >= s.capacidad || (pensar > 0 && !E.some((e) => e.n > 2 && Math.hypot(e.sale[0] - H.x, e.sale[1] - H.z) < 60)))) { const q = destino(H.carga.at(-1)); meta = q ? [q, 34] : [T.basurero, 34]; }
       else if (!s.hecha('cajero') && s.clientes.some((c) => c.estado === 'espera' && s.mostrador[c.q] > 0)) meta = [T.mostrador.vende, 30];
@@ -34,20 +38,20 @@ function jugar(mundo, mejoras, estilo, semilla, { ver = false, tope = 5400, prev
     s.paso(DT);
     for (const e of s.tomarEventos()) {
       if (e.t === 'obra') { if (s.tiempo - ultimo > hueco) { hueco = s.tiempo - ultimo; antesDe = e.id; } marcas.push(`${mmss(s.tiempo)} ${e.id}`); ultimo = s.tiempo; }
-      if (e.t === 'roba') robado += e.n; if (e.t === 'hordaFin' || e.t === 'muere') deHordas += e.n; if (e.t === 'roto') rotos++; if (e.t === 'muerde') mordidas++;
+      if (e.t === 'roba') robado += e.n; if (e.t === 'hordaFin' || e.t === 'muere') deHordas += e.n; if (e.t === 'roto') rotos++; if (e.t === 'muerde') mordidas++; if (e.t === 'pedido') pedidos++; if (e.t === 'pedidoListo') cumplidos++; if (e.t === 'pedidoPaga') dePedidos += e.n;
     }
     if (!Number.isFinite(H.x + H.z + p.dinero + p.caja)) throw new Error('número inválido');
   }
   if (ver) console.log('   ' + marcas.join(' · '));
-  return { s, t: s.tiempo, hueco, antesDe, robado, deHordas, rotos, mordidas, hordas: s.p.hordas, obras: s.p.obras.length, ganado: s.p.ganado };
+  return { s, t: s.tiempo, hueco, antesDe, robado, deHordas, rotos, mordidas, pedidos, cumplidos, dePedidos, hordas: s.p.hordas, obras: s.p.obras.length, ganado: s.p.ganado };
 }
-const ESTILOS = { atento: { paso: 1, pausa: 0.01 }, tranquilo: { paso: 0.85, pausa: 0.05 } }, mundos = Number(process.argv[2]) || 2;
+const ESTILOS = { atento: { paso: 1, pausa: 0.01, pedidos: true }, tranquilo: { paso: 0.85, pausa: 0.05 } }, mundos = Number(process.argv[2]) || 2;
 for (const [nombre, estilo] of Object.entries(ESTILOS)) {
   if (process.argv[3] && process.argv[3] !== nombre) continue;
   let mejoras = {};
   for (let m = 0; m < mundos; m++) {
     const r = jugar(m, mejoras, estilo, (Number(process.argv[4]) || 7) + m, { ver: m === 0 }); mejoras = { ...r.s.p.mejoras };
-    console.log(`${nombre} base ${m + 1}: ${mmss(r.t)} ${r.s.ganada ? '' : 'SIN TERMINAR '}· ${r.obras} obras · mayor espera entre obras ${mmss(r.hueco)} (antes de ${r.antesDe}) · ${r.hordas} hordas, portón roto ${r.rotos}, mordidas ${r.mordidas}, robado ${r.robado} · hordas dieron ${r.deHordas} de ${r.ganado} (${Math.round(r.deHordas / r.ganado * 100)} %), portón roto en ${Math.round(r.rotos / r.hordas * 100)} %`);
+    console.log(`${nombre} base ${m + 1}: ${mmss(r.t)} ${r.s.ganada ? '' : 'SIN TERMINAR '}· ${r.obras} obras · mayor espera entre obras ${mmss(r.hueco)} (antes de ${r.antesDe}) · ${r.hordas} hordas, portón roto ${r.rotos}, mordidas ${r.mordidas}, robado ${r.robado} · hordas dieron ${r.deHordas} de ${r.ganado} (${Math.round(r.deHordas / r.ganado * 100)} %), portón roto en ${Math.round(r.rotos / r.hordas * 100)} % · pedidos ${r.cumplidos} de ${r.pedidos}, dieron ${Math.round(r.dePedidos / r.ganado * 100)} %`);
     if (!r.s.ganada) process.exitCode = 1;
   }
 }

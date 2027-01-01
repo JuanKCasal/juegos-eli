@@ -4,13 +4,16 @@ import { JUEGOS } from './juegos.js';
 import { crearGuardado } from './nucleo/guardado.js';
 import { crearEntrada } from './nucleo/entrada.js';
 import { crearAudio } from './nucleo/audio.js';
+import { crearMusica } from './nucleo/musica.js';
 import { CALIDADES } from './nucleo/fluidez.js';
 
 const app = document.getElementById('app');
 const ajustes = crearGuardado('app');
-const opcion = (k) => ajustes.leer(k, true);
-const audio = crearAudio(() => opcion('sonido'));
-const vibrar = (p) => { if (opcion('vibracion') && navigator.vibrate) navigator.vibrate(p); };
+const SI = {}; // ajustes de sí o no, en memoria: se consultan decenas de veces por segundo
+for (const k of ['sonido', 'musica', 'vibracion']) SI[k] = ajustes.leer(k, true) !== false;
+const audio = crearAudio(() => SI.sonido, () => SI.sonido || SI.musica);
+const musica = crearMusica(audio, () => SI.musica);
+const vibrar = (p) => { if (SI.vibracion && navigator.vibrate) navigator.vibrate(p); };
 
 let actual = null;       // { juego, entrada } abierto
 let abriendo = 0;        // descarta una carga si se cambió de pantalla antes de que terminara
@@ -21,8 +24,21 @@ const instalada = () => matchMedia('(display-mode: standalone)').matches || navi
 const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 /* ---------- Pantallas ---------- */
+/* La pantalla no se apaga mientras hay un juego abierto. El navegador suelta el bloqueo al ocultarse la página. */
+let despierta = null, quiere = false;
+async function mantener(si) {
+  quiere = si;
+  try {
+    if (!si) { const d = despierta; despierta = null; await d?.release(); return; }
+    if (despierta || document.hidden || !navigator.wakeLock) return;
+    const d = await navigator.wakeLock.request('screen');
+    if (!quiere || despierta) { await d.release(); return; } // se cerró el juego mientras se pedía
+    despierta = d; d.addEventListener('release', () => { if (despierta === d) despierta = null; });
+  } catch { /* sin permiso o con poca batería: se juega igual */ }
+}
+
 function cerrar() {
-  abriendo++;
+  abriendo++; mantener(false); musica.soltar();
   if (actual) { actual.juego.destruir(); actual.entrada.destruir(); actual = null; }
 }
 
@@ -48,14 +64,15 @@ function menu() {
       }).join('')}
       <div id="avisos"></div>
       <section class="ajustes">
-        <label><input type="checkbox" data-op="sonido" ${opcion('sonido') ? 'checked' : ''}> Sonido</label>
-        <label><input type="checkbox" data-op="vibracion" ${opcion('vibracion') ? 'checked' : ''}> Vibración</label>
+        <label><input type="checkbox" data-op="sonido" ${SI.sonido ? 'checked' : ''}> Sonido</label>
+        <label><input type="checkbox" data-op="musica" ${SI.musica ? 'checked' : ''}> Música</label>
+        <label><input type="checkbox" data-op="vibracion" ${SI.vibracion ? 'checked' : ''}> Vibración</label>
         <label>Calidad gráfica <select data-op="calidad">${Object.entries(CALIDADES).map(([k, n]) => `<option value="${k}" ${ajustes.leer('calidad', 'auto') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label><input type="checkbox" data-op="fps" ${ajustes.leer('fps', false) ? 'checked' : ''}> Mostrar cuadros por segundo</label>
       </section>
     </main>
     <footer>Versión ${APP_VERSION}</footer>`;
-  app.querySelectorAll('[data-op]').forEach((c) => { c.onchange = () => ajustes.escribir(c.dataset.op, c.type === 'checkbox' ? c.checked : c.value); });
+  app.querySelectorAll('[data-op]').forEach((c) => { c.onchange = () => { const k = c.dataset.op, v = c.type === 'checkbox' ? c.checked : c.value; ajustes.escribir(k, v); if (k in SI) SI[k] = v; }; });
   avisos();
 }
 
@@ -79,11 +96,11 @@ async function abrir(def) {
     if (turno !== abriendo) return;
     const lienzo = document.getElementById('lienzo');
     const entrada = crearEntrada(lienzo);
-    const juego = crear({ lienzo, capa: document.getElementById('capa'), entrada, audio, vibrar, guardado: crearGuardado(def.id), salir });
+    const juego = crear({ lienzo, capa: document.getElementById('capa'), entrada, audio, musica, vibrar, guardado: crearGuardado(def.id), salir });
     actual = { juego, entrada };
     // El gesto «atrás» de Android sale fácil al arrastrar cerca del borde: con esta entrada extra, solo pausa.
     if (history.state?.je !== 'juego') history.pushState({ je: 'juego' }, '');
-    juego.iniciar();
+    juego.iniciar(); mantener(true);
   } catch (e) {
     console.error(e);
     if (turno !== abriendo) return;
@@ -100,7 +117,7 @@ window.addEventListener('popstate', () => {
   }
 });
 window.addEventListener('hashchange', ruta);
-document.addEventListener('visibilitychange', () => { if (document.hidden && actual) actual.juego.pausar(); });
+document.addEventListener('visibilitychange', () => { if (!actual) return; if (document.hidden) actual.juego.pausar(); else mantener(true); });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; avisos(); });
 window.addEventListener('appinstalled', () => { instalar = null; avisos(); });
 

@@ -3,6 +3,8 @@
 export const HEROE = { velocidad: 150, radio: 13, carga: 4, mano: 0.1, alcance: 54, tiro: 200, cada: 0.42, dano: 1, aturde: 0.7, gracia: 2 };
 export const AYUDANTE = { velocidad: 88, radio: 10, carga: 2, mano: 0.22 };
 export const CLIENTE = { velocidad: 80, puestos: 5, cada: 4.2, minimo: 1.3, entrega: 0.16, maximo: 3 };
+// Pedidos especiales: un cliente distinto pide varias unidades de algo y solo el héroe se las puede llevar. Pagan `paga` veces el precio.
+export const PEDIDO = { desde: 'cocina', cada: [75, 100], espera: 45, minimo: 4, maximo: 6, paga: 5 };
 // Con la app cerrada los ayudantes siguen vendiendo un rato, al ritmo de los últimos `memoria` segundos de juego.
 export const AUSENCIA = { minimo: 60, tope: 600, memoria: 150 };
 export const CAMINO = 400;    // x del camino por donde llegan los clientes
@@ -36,7 +38,7 @@ const ESTACIONES = {
   embotelladora: { tipo: 'maquina', da: 'refresco', usa: ['residuo', 'chatarra'], c: [-214, -160], d: [84, 64], entra: [-214, -106], sale: [-150, -160], cada: 3.2, tope: 10 }
 };
 export const MOSTRADOR = { c: [304, 0], d: [48, 150], vende: [240, 0], cajero: [262, 26] };
-const CAJA = [236, -122], BASURERO = [268, 130];
+const CAJA = [236, -122], BASURERO = [268, 130], PEDIDOS = [268, -168]; // PEDIDOS: donde se entrega un pedido especial
 
 // Lo que se compra parándose encima, en orden. pide: qué debe existir antes. sube: nivel que gana una estación.
 // ayuda: un amigo y los viajes que hace, [de, a].
@@ -71,7 +73,7 @@ export const LADO_OBRA = 78; // lado del cuadro donde hay que pararse
 
 /** Terreno de una base. Las impares van en espejo, para que no se sientan iguales. */
 export function plano(mundo) {
-  const e = mundo % 2 ? -1 : 1, v = ([x, z]) => [x, z * e], r = { zonas: {}, estaciones: {}, obras: {}, mostrador: { ...MOSTRADOR, cajero: v(MOSTRADOR.cajero) }, caja: v(CAJA), basurero: v(BASURERO), espejo: e };
+  const e = mundo % 2 ? -1 : 1, v = ([x, z]) => [x, z * e], r = { zonas: {}, estaciones: {}, obras: {}, mostrador: { ...MOSTRADOR, cajero: v(MOSTRADOR.cajero) }, caja: v(CAJA), pedidos: v(PEDIDOS), basurero: v(BASURERO), espejo: e };
   for (const k in ZONAS) { const [a, b, c, d] = ZONAS[k]; r.zonas[k] = e > 0 ? [a, b, c, d] : [a, b, -d, -c]; }
   for (const k in ESTACIONES) { const q = ESTACIONES[k]; r.estaciones[k] = { ...q, c: v(q.c), sale: v(q.sale), entra: q.entra && v(q.entra) }; }
   for (const k in OBRAS) r.obras[k] = { ...OBRAS[k], en: v(OBRAS[k].en) };
@@ -95,7 +97,7 @@ export const MEJORAS = {
 export const HORDA = { primera: 45, cada: 85, aviso: 6, base: 3, crece: 0.9, maximo: 26, desde: 'cajero', jefeCada: 4, lejos: 420, roba: 0.2, botin: 0.1,
   // al terminar la horda, en ventas del momento: más con cada horda (hasta `tope`), con jefe y si el portón aguantó
   premio: { base: 2, crece: 0.15, tope: 25, jefe: 2, roto: 0.4 } };
-export const PORTON = { vida: 130, nivel: 35, torres: 72 };
+export const PORTON = { vida: 138, nivel: 35, torres: 72 };
 export const TORRE = { alcance: 215, cada: 0.6, dano: 1, bala: 420 };
 // botin: billetes que suelta, en ventas del momento por `HORDA.botin`.
 export const ZOMBIS = {
@@ -115,4 +117,5 @@ export const BASES = [
   { nombre: 'Volcán del fin', nombreJefe: 'El Dragón de Ultratumba', jefe: 'dragon' }
 ];
 /** Cuánto sube cada base: lo que cuesta, lo que paga, lo que aguantan los zombis y lo que le pegan al portón. */
-export const subida = (mundo) => ({ costo: 1 + mundo * 0.7, venta: 1 + mundo * 0.25, zombi: 1 + mundo * 0.9, golpe: 1 + mundo * 1.3 });
+// Las bases en espejo (impares aquí) se recorren más lento, así que cuestan un poco menos que las otras.
+export const subida = (mundo) => ({ costo: 1 + mundo * 0.7 + (mundo > 1 ? (mundo % 2 ? -0.08 : 0.16) : 0), venta: 1 + mundo * 0.25, zombi: 1 + mundo * 0.9, golpe: 1 + mundo });

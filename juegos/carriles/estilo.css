@@ -24,3 +24,8 @@
 .c-abajo { margin-top: auto; } .c-abajo p { line-height: 1.4; } .c-record { color: var(--c-suave); font-weight: 700; }
 #cJugar { min-height: 62px; font-size: 1.4rem; }
 .c-datos { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: .9rem; } .c-datos li { padding: 8px; border-radius: 14px; background: #3b2749; color: #ebdff0; } .c-datos b { display: block; font-size: 1.4rem; color: #fff; } .c-ancho { grid-column: 1 / -1; }
+/* Textos pegados a las puertas del puente. */
+.c-rotulo { position: absolute; left: 0; top: 0; max-width: 46%; width: max-content; padding: 5px 11px 6px; border-radius: 12px; background: var(--c-vidrio); border: 1.5px solid rgba(255,255,255,.2); font-weight: 800; font-size: .92rem; line-height: 1.15; text-align: center; pointer-events: none; will-change: transform; }
+.c-azul { background: #2449c4; } .c-roja { background: #b3213a; } .c-pista { max-width: none; white-space: nowrap; background: #ffd75a; color: #35190a; border-color: #fff3c4; }
+.c-pista i { position: absolute; left: 50%; bottom: -9px; margin-left: -8px; border: 8px solid transparent; border-bottom-width: 0; border-top-color: #ffd75a; }
+.c-consejo { padding: 9px 12px; border-radius: 14px; background: #2449c4; font-weight: 700; line-height: 1.3; }

@@ -24,7 +24,7 @@ Misma base que `formularios-merex`, que ya funciona en los teléfonos:
 - **Una sola app instalable con menú de juegos.** Se instala una vez; los juegos nuevos llegan con la actualización. Cada juego vive en su carpeta y se carga al abrirlo.
 - Los juegos dibujan en **3D con WebGL** («Zombis» desde la v0.4.0 **[Juan, 2026-12-31]**, «Carriles» desde la versión 3D **[Juan, 2027-01-01]**), con three.js en `js/lib/three.min.js` (única dependencia, licencia en `CREDITOS.md`). Las figuras se modelan por código: no hay archivos de modelos ni texturas.
 - **Lo que se ve es compartido:** personajes, zombis, jefes, objetos, adornos y aspecto de los mundos viven en `js/arte/` y los usan todos los juegos. Un cambio ahí se ve en todos: probar todos.
-- **Ajustes** (`je:app:`): `sonido`, `vibracion`, `calidad` (`auto`, `alta`, `media`, `baja`) y `fps` (contador). Un juego en 3D usa `crearFluidez` y llama a su `.partida()` al empezar cada partida.
+- **Ajustes** (`je:app:`): `sonido`, `musica`, `vibracion`, `calidad` (`auto`, `alta`, `media`, `baja`) y `fps` (contador). Un juego en 3D usa `crearFluidez` y llama a su `.partida()` al empezar cada partida.
 - Rutas con `#`: `#/` (menú), `#/j/<juego>`, `#/ajustes`.
 
 Estructura:
@@ -47,6 +47,8 @@ js/nucleo/                  lo que comparten los juegos:
   entrada.js                toque, arrastre y teclado (para probar en la PC)
   pantalla.js               tamaño y densidad de píxeles (`plano: false` para juegos en 3D)
   audio.js, guardado.js, azar.js
+  musica.js                 música por código: un tema por juego, escrito como notas
+  cuenta.js                 3, 2, 1 al volver de la pausa (juegos de reflejos)
   fluidez.js                calidad 3D (automática o fija) y contador de cuadros por segundo
 juegos/zombis/              juego principal; ver su DISENO.md (reglas, estilo y archivos)
 juegos/carriles/            ver su DISENO.md (reglas, mundos y archivos)
@@ -61,7 +63,7 @@ pruebas/navegador-refugio.cjs  prueba en Chromium de «El refugio»
 pruebas/servidor.cjs        servidor local que usan todas
 ```
 
-**Contrato de un juego:** cada `juego.js` exporta `crear(contexto)` y devuelve `{ iniciar, pausar, reanudar, destruir }`. `contexto` trae `lienzo`, `capa` (HTML encima), `entrada`, `audio`, `vibrar`, `guardado` y `salir`. El getter `jugando` indica si hay partida corriendo: con él, el gesto «atrás» pausa en vez de salir. Un juego no importa nada de otro; lo común está en `js/arte/` y `js/nucleo/`. Puede **leer** lo guardado por otro (Carriles usa el personaje creado en Zombis), nunca escribirlo. Algo pasa a `js/nucleo/` cuando lo usa un segundo juego o es claramente general.
+**Contrato de un juego:** cada `juego.js` exporta `crear(contexto)` y devuelve `{ iniciar, pausar, reanudar, destruir }`. `contexto` trae `lienzo`, `capa` (HTML encima), `entrada`, `audio`, `musica`, `vibrar`, `guardado` y `salir`. El getter `jugando` indica si hay partida corriendo: con él, el gesto «atrás» pausa en vez de salir. Un juego no importa nada de otro; lo común está en `js/arte/` y `js/nucleo/`. Puede **leer** lo guardado por otro (Carriles usa el personaje creado en Zombis), nunca escribirlo. Algo pasa a `js/nucleo/` cuando lo usa un segundo juego o es claramente general.
 
 **Agregar un juego:** crear `juegos/<id>/`, registrarlo en `js/juegos.js`, sumar sus archivos a `ASSETS` de `sw.js`, subir la versión y describir su diseño (como la sección siguiente; si este archivo crece mucho, mover cada diseño a `juegos/<id>/DISENO.md`).
 

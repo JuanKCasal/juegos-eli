@@ -109,3 +109,6 @@
 [aria-checked=true] .z-palo { background: #3fbf5a; } [aria-checked=true] .z-palo::after { transform: translateX(22px); background: #fff; }
 .z-acciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .z-acciones .boton { margin: 0; }
 @media (prefers-reduced-motion: reduce) { #zVidaGolpe, .z-palo, .z-palo::after { transition: none; } }
+.z-pesadilla { display: flex; align-items: center; justify-content: center; gap: 10px; width: max-content; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 1.5px solid rgba(255,255,255,.16); border-radius: 22px; background: rgba(24,14,34,.55); color: var(--z-texto); font: 800 .95rem system-ui, sans-serif; }
+.z-pesadilla .z-palo { transform: scale(.78); margin-right: -6px; } .z-pesadilla[aria-checked=true] { background: #8f1730; border-color: #ff6a7c; } .z-pesadilla[aria-checked=true] .z-palo { background: #ff4a5c; }
+.z-marca.z-roja { background: #b3213a; color: #fff; }

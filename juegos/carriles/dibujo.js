@@ -9,7 +9,7 @@ import { BALAS, COSAS, ADORNOS, LUCES, iconoGeometria } from '../../js/arte/obje
 import { comunes, materialFigura, materialSombra, crearCopias } from '../../js/arte/materiales.js';
 import { crearEstampas, CELDA, rgb } from '../../js/arte/sprites.js';
 import { azarDe, paisaje, crearCielo } from '../../js/arte/escenario.js';
-import { LARGO, ARMAS, COFRES, COMPANEROS, PELIGRO, MUNDOS } from './balance.js';
+import { LARGO, ARMAS, COFRES, COMPANEROS, PELIGRO, MUNDOS, ELECCION, HEROE } from './balance.js';
 import { puesto } from './simulacion.js';
 import { crearPiso, HONDO } from './piso.js';
 import { muro, poste, bola } from './modelos.js';
@@ -17,7 +17,7 @@ import { muro, poste, bola } from './modelos.js';
 const { sin, cos, abs, min, max, floor, hypot, atan2, random, PI, tan } = Math, TAU = PI * 2;
 const CARRIL = 100, PASO = 14, ANCHO = 352; // ANCHO: cuánto puente se ve a lo ancho, a la altura del héroe
 const TUMBO = -0.2;                         // las figuras se echan un poco atrás para que se les vea la cara
-const C = { blanco: [1, 1, 1], negro: [0.05, 0.03, 0.08], oro: rgb('#ffd23f'), rojo: rgb('#ff3b4e'), fuego: rgb('#ff7a20'), brasa: rgb('#ffb347'), azul: rgb('#4d86ff'), verde: rgb('#3fe06a'), polvo: rgb('#d9bd9a'), cura: rgb('#ff7a90') };
+const C = { blanco: [1, 1, 1], negro: [0.05, 0.03, 0.08], oro: rgb('#ffd23f'), rojo: rgb('#ff3b4e'), fuego: rgb('#ff7a20'), brasa: rgb('#ffb347'), azul: rgb('#4d86ff'), verde: rgb('#3fe06a'), polvo: rgb('#d9bd9a'), cura: rgb('#ff7a90'), cian: rgb('#35dff2') };
 const CONFETI = ['#e2473f', '#ffd23f', '#57b85a', '#3d7de0', '#ee6fb1', '#a9c878'].map(rgb), TIRO = ARMAS.map((a) => rgb(a.color));
 const ESCALA = { comun: 0.54, corredor: 0.52, blindado: 0.57, gordo: 0.64 }, JEFES = { basuron, nevado, cactus, peluche, dragon };
 const ESCALA_JEFE = { basuron: 1.35, nevado: 1.35, cactus: 1.3, peluche: 1.3, dragon: 1.3 };
@@ -61,7 +61,7 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
     jefe: (w) => grupo('jefe@' + w, JEFES[MUNDOS[w].jefe], 2), empuja: (w) => grupo('empuja@' + w, () => persona(TIPOS[MUNDOS[w].empuja], { zombi: true, detalle: 0.7 }), 2), bola: (w) => grupo('bola@' + w, () => bola(w), 2),
     adorno: (o, w) => grupo(`a_${o}@${w}`, ADORNOS[o], 8, false), muro: (w) => grupo('muro@' + w, () => muro(TEMAS[w]), 64, false),
     caida: (w) => grupo('caida@' + w, BALAS[TEMAS[w].caida], 4, false), bala: (n) => grupo('bala' + n, BALAS[ARMAS[n].bala], 120, false), icono: (id) => grupo('i_' + id, () => iconoGeometria(id), 3), sopa: () => grupo('sopa', COSAS.sopa, 2),
-    poste: (clase) => grupo('poste_' + clase, poste(clase === 'arma' ? '#5f97ff' : '#4dff7c'), 8)
+    poste: (clase) => grupo('poste_' + clase, poste({ arma: '#5f97ff', izquierda: '#5f97ff', derecha: '#ff4a5c' }[clase] || '#4dff7c'), 8)
   };
   // Se adelanta el modelado de a una figura, para que no haya tirones al jugar.
   const espera = [], deMundo = (w) => [() => de.muro(w), () => de.caida(w), ...VECINOS.map((_, n) => () => de.zombi('comun', n, w)), () => de.zombi('blindado', 0, w), () => de.zombi('corredor', 0, w), () => de.zombi('gordo', 0, w), () => de.bola(w), () => de.empuja(w), () => de.jefe(w), ...new Set([...TEMAS[w].campo, ...TEMAS[w].pista])].map((f) => (typeof f === 'string' ? () => de.adorno(f, w) : f));
@@ -87,10 +87,10 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
 
   /* ---------- Cortinas de luz de las puertas ---------- */
   const cortinaGeo = new PlaneGeometry(1, 1);
-  const cortinas = Object.fromEntries([['arma', '#2f62ff'], ['companeros', '#1fc552']].map(([clase, color]) => [clase, [0, 1, 2].map(() => {
-    const m = new Mesh(cortinaGeo, new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { color: { value: new Vector3(...rgb(color)) }, golpe: { value: 0 }, reloj: comunes.reloj },
+  const cortinas = Object.fromEntries([['arma', '#2f62ff', 3, 1], ['companeros', '#1fc552', 3, 1], ['izquierda', '#2f62ff', 1, 0.62], ['derecha', '#ff2f45', 1, 0.62]].map(([clase, color, cuantas, alfa]) => [clase, Array.from({ length: cuantas }, () => {
+    const m = new Mesh(cortinaGeo, new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { color: { value: new Vector3(...rgb(color)) }, golpe: { value: 0 }, alfa: { value: alfa }, reloj: comunes.reloj },
       vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'varying vec2 u; uniform vec3 color; uniform float golpe,reloj; void main(){ float o=.5+.5*sin(u.y*26.-reloj*5.); float a=mix(.88,.3,u.y)+.06*o; a=max(a,smoothstep(.95,1.,u.y)*.95); gl_FragColor=vec4(mix(color*(1.+.25*o),vec3(1.),golpe),a); }' }));
+      fragmentShader: 'varying vec2 u; uniform vec3 color; uniform float golpe,alfa,reloj; void main(){ float o=.5+.5*sin(u.y*26.-reloj*5.); float a=mix(.88,.3,u.y)+.06*o; a=max(a,smoothstep(.95,1.,u.y)*.95); gl_FragColor=vec4(mix(color*(1.+.25*o),vec3(1.),golpe),a*alfa); }' }));
     m.renderOrder = 3; m.visible = false; escena.add(m); return m;
   })]));
 
@@ -121,6 +121,11 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
       temblor = max(temblor, 0.35); onda(x, 0, 80, C.rojo); humo(x, 20, 0, 8, 90);
       if (e.e && e.e.tipo !== 'bola') caidos.push({ o: e.e, x, z: 0, vx: 0, vz: 220, t: 0, dura: 0.5, lado: 1 });
       for (let i = 0; i < e.caen; i++) { const k = s.companeros + i, a = amigos[k]; if (a) caidos.push({ amigo: k, o: { mundo: 0 }, x: a.x, z: a.z, vx: (random() - 0.5) * 360, vz: 180 + random() * 120, t: 0, dura: 0.8, lado: random() < 0.5 ? -1 : 1 }); }
+    } else if (e.t === 'elige') {
+      const c = e.x < 0 ? C.azul : C.rojo; confeti(x, 60, 0, 30, 220, [c, C.oro, C.blanco]); onda(x, 0, 90, c); premios.push({ id: ELECCION.premios[e.id].icono, x, z: -60, t: 0, dura: 0.45 });
+      if (e.n) amigos[s.companeros - 1] = { x, z: -60, giro: 0 };
+    } else if (e.t === 'escudo') {
+      temblor = max(temblor, 0.2); onda(X(s.x), 0, 90, C.cian); confeti(X(s.x), 50, 0, 20, 220, [C.cian, C.blanco]); if (e.e && e.e.tipo !== 'bola') caidos.push({ o: e.e, x, z: 0, vx: 0, vz: -260, t: 0, dura: 0.5, lado: 1 });
     } else if (e.t === 'mundo') usarMundo(e.n, false);
   }
   function limpiar() {
@@ -176,7 +181,7 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
     }
   }
   function puertas(s) {
-    const usadas = { arma: 0, companeros: 0 };
+    const usadas = { arma: 0, companeros: 0, izquierda: 0, derecha: 0 };
     for (const c of s.cofres) {
       const arma = c.clase === 'arma', x = X(c.x), z = Z(c.z), golpe = c.golpe > 0 ? 1 : 0, sale = c.z < 0 ? max(0, 1 + c.z / 4) : 1, late = 1 + golpe * 0.12, tinte = arma ? C.azul : C.verde;
       const m = cortinas[c.clase][usadas[c.clase]++]; if (m) { m.visible = true; m.position.set(x, 40, z); m.scale.set(92, 78 * sale, 1); m.material.uniforms.golpe.value = golpe * 0.35; }
@@ -189,6 +194,13 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
         else de.sopa().poner(x, 42 + sin(reloj * 3) * 3, z + 12, reloj * 1.5, 2 * late, P(0, 0, golpe * 0.3, 0, -0.2));
       }
       numero(Math.ceil(c.vida), x, 104, z + 8, 36 * late, golpe ? C.oro : C.blanco);
+    }
+    // puertas de elección: más claras que las otras y sin número, porque no se rompen
+    if (s.eleccion) for (const [lado, q, tinte] of [['izquierda', -1, C.azul], ['derecha', 1, C.rojo]]) {
+      const x = X(q), z = Z(s.eleccion.z), m = cortinas[lado][0]; usadas[lado] = 1; m.visible = true; m.position.set(x, 46, z); m.scale.set(92, 90, 1);
+      for (const l of [-1, 1]) { de.poste(lado).poner(x + l * 46, 0, z, 0, [1, 1.15, 1], P(0, 0, 0, 0, 0)); estampas.mundo.poner(CELDA.brillo, x + l * 46, 102, z + 2, 44, tinte, 0.7, 0, 1); }
+      estampas.suelo.poner(CELDA.brillo, x, 1.5, z + 10, 170, tinte, 0.55, 0, 1);
+      de.icono(ELECCION.premios[s.eleccion[lado]].icono).poner(x, 46 + sin(reloj * 3 + q) * 3, z + 12, sin(reloj * 1.6) * 0.5, 0.6, P(0, 0, 0, 0, -0.25));
     }
     for (const k in cortinas) cortinas[k].forEach((m, i) => { if (i >= usadas[k]) m.visible = false; });
   }
@@ -215,6 +227,7 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
     const parpadea = s.gracia > 0 && !s.fin && sin(reloj * 40) > 0 ? 0.35 : 0;
     de.heroe().poner(x, caida * 6, 0, giroHeroe, 0.58, P(reloj * 11, m, parpadea, 0, TUMBO * k - caida * 1.3, 0)); mancha(x, 0, 60);
     if (!s.fin && k > 0.5) { estampas.suelo.poner(CELDA.aro, x, 1.7, 0, 104, s.vidas > 1 ? C.verde : C.rojo, 0.95 * k); estampas.suelo.poner(CELDA.humo, x, 1.5, 0, 84, s.vidas > 1 ? C.verde : C.rojo, 0.16 * k); }
+    if (s.escudo && !s.fin) { estampas.suelo.poner(CELDA.aro, x, 2, 0, 132 + sin(reloj * 4) * 5, C.cian, 0.95); estampas.mundo.poner(CELDA.brillo, x, 34, 6, 150, C.cian, 0.3 + 0.08 * sin(reloj * 5), 0, 1); }
     const arma = ARMAS[s.nivel].icono, toma = premios.length ? 0.75 : 1; if (!s.fin) de.icono(arma).poner(x + (26 - 2 * k), 31 + sin(reloj * 5) * 1.5, -14 * k + 14 * (1 - k), giro(0.2, PI + 0.5, k), 0.25 * toma, P(0, 0, 0, 0, TUMBO * k));
     if (aspecto.mascota !== 'ninguna' && !s.fin) { const a = s.ax = s.ax === undefined ? x : s.ax + (x - s.ax) * min(1, dt * 5); de.mascota().poner(a - 46 * (1 - k), 0, 26 - 6 * (1 - k) + 14 * k, giro(0.3, PI, k), 0.46, P(reloj * 13, jugando ? 0.9 : 0.15)); }
     // compañeros: corren desde la puerta hasta su lugar; en la portada posan con el héroe
@@ -244,6 +257,9 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
     ojo.lerpVectors(a1, ojo, k); mira.lerpVectors(a2, mira, k);
     camara.position.set(ojo.x + (random() - 0.5) * t, ojo.y + (random() - 0.5) * t, ojo.z); camara.lookAt(mira); camara.updateMatrixWorld();
   }
+  const punto = new Vector3();
+  /** Lugar de la pantalla, en píxeles, de un punto del puente a cierta altura. */
+  function proyectar(x, z, alto) { punto.set(X(x), alto, Z(z)).project(camara); return [(punto.x + 1) / 2 * W, (1 - punto.y) / 2 * H]; }
   let jugando = false;
   function dibujar(s, dt, enPartida) {
     jugando = enPartida; reloj += dt; comunes.reloj.value = cielo.uniforms.reloj.value = reloj; temblor = max(0, temblor - dt); cuadro++;
@@ -264,9 +280,9 @@ export function crearDibujo(lienzo, pantalla, { heroe: aspecto, grupo: elenco })
   }
   const grupoSombras = (si) => { if (sombras === si) return; sombras = si; luz.castShadow = silueta.malla.castShadow = si; for (const g of grupos.values()) g.malla.castShadow = si && g.sombra; };
   medir(); usarMundo(0, true); espera.unshift(de.heroe, ...elenco.slice(0, 4).map((_, i) => () => de.amigo(i))); while (espera.length > deMundo(0).length) espera.shift()();
-  espera.push(...ARMAS.flatMap((a, i) => [() => de.bala(i), () => de.icono(a.icono)]), () => de.poste('arma'), () => de.poste('companeros'), de.sopa, ...elenco.slice(4).map((_, i) => () => de.amigo(i + 4)), ...deMundo(1));
+  espera.push(...ARMAS.flatMap((a, i) => [() => de.bala(i), () => de.icono(a.icono)]), () => de.poste('arma'), () => de.poste('companeros'), () => de.poste('izquierda'), () => de.poste('derecha'), ...Object.values(ELECCION.premios).map((o) => () => de.icono(o.icono)), de.sopa, ...elenco.slice(4).map((_, i) => () => de.amigo(i + 4)), ...deMundo(1));
   return {
-    medir, dibujar, evento, limpiar, sombras: grupoSombras,
+    medir, dibujar, evento, limpiar, proyectar, sombras: grupoSombras,
     /** Píxeles que mide un carril a la altura del héroe. */
     get carril() { return W * CARRIL / ANCHO * min(1, ANCHO / 2 / (tan(camara.fov * PI / 360) * camara.aspect) / distancia); },
     get info() { return { ...r.info.render, programas: r.info.programs.length, geometrias: r.info.memory.geometries, porModelar: espera.length }; },

@@ -56,7 +56,9 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   ok(await p.evaluate(() => window.zombis.s.dx === 0), 'al soltar se detiene');
   await p.goBack(); await p.waitForTimeout(150);
   ok(await p.isVisible('#zSeguir'), '«atrás» durante la partida pausa');
-  await p.click('#zSeguir');
+  const quieto = await p.evaluate(() => window.zombis.s.tiempo); await p.click('#zSeguir'); await p.waitForTimeout(1000);
+  ok(await p.evaluate((t) => window.zombis.s.tiempo === t, quieto) && /^[123]$/.test(await p.textContent('#zAviso')), 'al volver de la pausa hay cuenta atrás');
+  await p.waitForFunction((t) => window.zombis.s.tiempo > t, quieto, { timeout: 20000 });
 
   await p.evaluate(() => { const s = window.zombis.s; s.xp = s.xpMeta; s.cosas.push({ tipo: 'xp', x: s.x, y: s.y, n: 1, va: true, v: 0 }); });
   await p.waitForSelector('.z-carta'); await foto('z4-nivel');
@@ -99,7 +101,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   // 30 + 120 + 150 menos las 16 que salta cada jefe, que pueden quedar sin recoger
   ok(g.monedas >= 268 && g.mundos.ciudad.victorias === 1, 'guarda las monedas (' + g.monedas + ')');
 
-  await p.click('#zInicio'); await p.click('#zLogros'); ok(await p.locator('.z-hecho').count() === 12 && await p.locator('.z-hecho.si').count() === Object.keys(g.logros).length, 'la lista muestra los logros ganados'); await foto('z8-logros');
+  await p.click('#zInicio'); await p.click('#zLogros'); ok(await p.locator('.z-hecho').count() === 17 && await p.locator('.z-hecho.si').count() === Object.keys(g.logros).length, 'la lista muestra los logros ganados'); await foto('z8-logros');
   await p.click('#zVolver'); await foto('z8-portada'); await p.click('#zTaller'); await p.click('[data-id="vida"]'); await foto('z8-taller');
   const h = await leer('progreso');
   ok(h.taller.vida === 1 && h.monedas === g.monedas - 25, 'el taller cobra y guarda la mejora');
@@ -110,6 +112,19 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.click('#zJugar'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => window.zombis.s.v.vida === 108 && window.zombis.s.armas[0].id === 'calcetines' && window.zombis.s.armas[0].nivel === 2), 'la partida usa el arma y las mejoras compradas');
   await p.click('#zPausa'); await p.click('#zInicio');
+  // modo pesadilla: solo en mundos vencidos; cuenta aparte y da su logro
+  await p.click('#zDespues'); ok(await p.isHidden('#zPesadilla'), 'un mundo sin vencer no ofrece pesadilla'); await p.click('#zAntes');
+  const antesP = (await leer('progreso')).mundos.ciudad; await p.click('#zPesadilla'); ok(await p.getAttribute('#zPesadilla', 'aria-checked') === 'true', 'el mundo vencido ofrece el modo pesadilla'); await foto('z8-pesadilla');
+  await p.click('#zJugar'); await p.waitForTimeout(500); await foto('z8-pesadilla-juego');
+  ok(await p.evaluate(() => window.zombis.s.pesadilla && window.zombis.s.v.codicia === 1.5), 'la partida usa el modo pesadilla');
+  await p.evaluate(() => {
+    const s = window.zombis.s, correr = (n, f) => { for (let i = 0; i < n && !f(); i++) { s.gracia = 9; s.vida = s.v.vida; if (s.opciones) s.elegir(0); else s.paso(1 / 60); } };
+    s.tiempo = 150; correr(600, () => s.jefe); s.jefe.vida = 0.01; correr(6000, () => !s.jefe); s.tiempo = 300; correr(6000, () => s.jefe); s.jefe.vida = 0.01; correr(6000, () => s.victoria); while (s.opciones) s.elegir(0); s.gracia = 1e6;
+  });
+  await p.waitForFunction(() => { const c = document.querySelector('.z-carta'); if (c) c.click(); return /Pesadilla superada/.test(document.querySelector('#zPanel').textContent); }, null, { polling: 320, timeout: 30000 });
+  await p.click('#zInicio'); const q = await leer('progreso');
+  ok(q.logros.p_ciudad === 1 && q.mundos.ciudad.pesadilla === 1 && q.mundos.ciudad.victorias === antesP.victorias && q.mundos.ciudad.segundos === antesP.segundos && (await p.textContent('#zMundo')).includes('☠ 1'), 'ganar en pesadilla da su logro y su marca sin tocar la cuenta normal'); await foto('z8-pesadilla-marca');
+  await p.click('#zPesadilla');
   // segundo mundo: se juega, aparece su jefe y todo sigue sin conexión
   await p.click('#zDespues'); ok(await p.isEnabled('#zJugar'), 'el segundo mundo quedó abierto'); await p.click('#zJugar');
   await p.evaluate(() => {

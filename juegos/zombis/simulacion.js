@@ -1,5 +1,5 @@
 // Reglas del juego, sin pantalla ni sonido. El dibujo lee el estado y los eventos.
-import { JUGADOR, xpPara, ARMAS, NIVEL_ARMA, STATS, NIVEL_STAT, TALLER, ZOMBIS, HORDA, MUNDOS, SIN_FIN, BOTIN, VISTA, PRECIO_NIVEL, premio } from './balance.js';
+import { JUGADOR, xpPara, ARMAS, NIVEL_ARMA, STATS, NIVEL_STAT, TALLER, ZOMBIS, HORDA, MUNDOS, SIN_FIN, BOTIN, VISTA, PRECIO_NIVEL, PESADILLA, premio } from './balance.js';
 import { FUERZA } from './trucos.js';
 
 const TAU = Math.PI * 2;
@@ -14,13 +14,14 @@ export function valoresArma(id, nivel) {
   return v;
 }
 
-export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {}, mundo = 0, trucos = {}, vista = { ancho: VISTA, alto: VISTA * 2 } } = {}) {
+export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {}, mundo = 0, pesadilla = false, trucos = {}, vista = { ancho: VISTA, alto: VISTA * 2 } } = {}) {
   // `trucos` se lee en vivo: puede cambiar en plena partida (después, llamar a ajustar)
   const comprado = (id) => (trucos.taller ? TALLER[id].max : taller[id] || 0), mejora = (id) => comprado(id) * TALLER[id].suma;
   const M = MUNDOS[mundo] || MUNDOS[0], JEFES = M.jefes, nMundo = MUNDOS.indexOf(M);
+  const MAL = pesadilla ? PESADILLA.mundos[nMundo] : { vida: 1, golpe: 1, velocidad: 1, grupo: 1, jefe: 1 }, PAGA = pesadilla ? PESADILLA.monedas : 1;
   const clases = [...Object.entries(ZOMBIS).filter(([, d]) => d.peso).map(([tipo, d]) => ({ tipo, desde: d.desde, peso: d.peso })), ...Object.entries(M.mas).map(([tipo, d]) => ({ tipo, ...d }))];
   const s = {
-    vista, mundo: nMundo, tiempo: 0, fin: false, victoria: false,
+    vista, mundo: nMundo, pesadilla: !!pesadilla, tiempo: 0, fin: false, victoria: false,
     x: 0, y: 0, dx: 0, dy: 0, mira: 1, vida: 0, gracia: 0, revivir: comprado('revivir'),
     nivel: 1, xp: 0, xpMeta: xpPara(1), pendientes: 0, opciones: null, cambios: JUGADOR.cambios + mejora('cambios'),
     bajas: 0, monedas: 0, monedasTiempo: 0, armas: [], stats: {}, v: {}, jefe: null,
@@ -46,7 +47,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     v.critico = JUGADOR.critico + n('suerte') + mejora('suerte');
     v.cura = n('curitas') + mejora('curitas');
     v.defensa = 1 - mejora('armadura'); v.saber = (1 + mejora('saber')) * (trucos.xp ? FUERZA.xp : 1);
-    v.codicia = 1 + mejora('codicia');
+    v.codicia = (1 + mejora('codicia')) * PAGA;
     if (v.vida > antes) s.vida += v.vida - antes;
   }
   /** Nivel con que aparece un arma, según lo comprado en el taller. */
@@ -125,12 +126,12 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
   function crearZombi(tipo, x, y) {
     if (s.zombis.length >= HORDA.maximo + (ZOMBIS[tipo].jefe ? 10 : 0)) return null;
     const d = ZOMBIS[tipo], m = minuto();
-    let f = (1 + (HORDA.vidaPorMinuto * m + HORDA.vidaPorMinuto2 * m * m) * M.crece) * M.vida;
-    if (d.jefe) f = s.victoria ? SIN_FIN.dureza ** (nJefe - JEFES.length + 1) : 1;
+    let f = (1 + (HORDA.vidaPorMinuto * m + HORDA.vidaPorMinuto2 * m * m) * M.crece) * M.vida * MAL.vida;
+    if (d.jefe) f = (s.victoria ? SIN_FIN.dureza ** (nJefe - JEFES.length + 1) : 1) * MAL.jefe;
     else if (s.victoria) f *= SIN_FIN.dureza ** Math.max(0, nJefe - JEFES.length);
     const z = {
       n: ++ids, tipo, d, x, y, vx: 0, vy: 0, ex: 0, ey: 0, vida: d.vida * f, total: d.vida * f, radio: d.radio,
-      golpe: d.golpe * (d.jefe ? 1 : M.golpe) * (1 + HORDA.golpePorMinuto * m), velocidad: d.velocidad * (d.jefe ? 1 : M.velocidad) * azar.entre(0.88, 1.12),
+      golpe: d.golpe * (d.jefe ? 1 : M.golpe * MAL.golpe) * (1 + HORDA.golpePorMinuto * m), velocidad: d.velocidad * (d.jefe ? 1 : M.velocidad * MAL.velocidad) * azar.entre(0.88, 1.12),
       lento: 0, blanco: 0, sarten: 0, reloj: azar.entre(1, 2.5), relojB: 2, relojL: 2.6, relojI: 5, carga: 0, aspecto: Math.floor(azar.n() * 6), fase: azar.n() * TAU, muerto: false
     };
     s.zombis.push(z);
@@ -142,7 +143,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     const pocos = s.zombis.length < Math.min(H.maximo * 0.7, H.minimo + H.minimoPorMinuto * m);
     if (relojGrupo <= 0 || (pocos && relojGrupo < H.cadaMin * 0.6)) {
       relojGrupo = Math.max(H.cadaMin, H.cada - m * 0.08);
-      const n = Math.floor((H.grupo + H.grupoPorMinuto * m) * M.grupo + azar.n());
+      const n = Math.floor((H.grupo + H.grupoPorMinuto * m) * M.grupo * MAL.grupo + azar.n());
       const ang = azar.n() * TAU, posibles = clases.filter((c) => s.tiempo >= c.desde);
       const total = posibles.reduce((t, c) => t + c.peso, 0);
       for (let i = 0; i < n; i++) {
@@ -237,7 +238,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     z.muerto = true; s.bajas++;
     ev('muere', { x: z.x, y: z.y, tipo: z.tipo, z });
     if (z.d.xp) soltar('xp', z.x, z.y, z.d.xp);
-    if (z.d.estalla) zona(z.x, z.y, z.d.estalla.radio, z.d.estalla.dano * M.golpe, z.d.estalla.espera, 'bomba');
+    if (z.d.estalla) zona(z.x, z.y, z.d.estalla.radio, z.d.estalla.dano * M.golpe * MAL.golpe, z.d.estalla.espera, 'bomba');
     const alr = () => azar.entre(-14, 14);
     if (azar.n() < BOTIN.moneda) soltar('moneda', z.x + alr(), z.y + alr(), 1 + BOTIN.porMundo * nMundo);
     if (azar.n() < BOTIN.sopa) soltar('sopa', z.x + alr(), z.y + alr());
@@ -496,7 +497,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     if (s.fin || s.opciones) return;
     s.tiempo += dt; s.gracia -= dt;
     curar(s.v.cura * dt);
-    const porTiempo = Math.floor(minuto() * BOTIN.monedasPorMinuto * (1 + BOTIN.porMundo * nMundo));
+    const porTiempo = Math.floor(minuto() * BOTIN.monedasPorMinuto * PAGA * (1 + BOTIN.porMundo * nMundo));
     if (porTiempo > s.monedasTiempo) { s.monedas += porTiempo - s.monedasTiempo; s.monedasTiempo = porTiempo; }
     s.dx = dirX; s.dy = dirY;
     s.x += dirX * s.v.velocidad * dt; s.y += dirY * s.v.velocidad * dt;
