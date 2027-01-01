@@ -56,6 +56,7 @@ Revisado en GitHub el 2026-12-31:
 **Se toma Merex como modelo:** repo propio, publicación más simple y no recarga sola, lo que cortaría una partida. De ahí se pueden copiar `sw.js`, el manifiesto, `index.html` y, de `js/app.js`, la instalación y el aviso de versión nueva.
 
 ## Próxima sesión
+- **Auditoría de los tres juegos (lo siguiente, pedido por Juan): Fable para auditar y trazar el plan**, porque es abierto y cruza los tres juegos. **Opus desde que el plan esté escrito**, para programarlo y publicar.
 - **Ajustes de «Carriles» y «Zombis»: Opus.** Es corregir lo que digan Juan y Eli y mover números.
 - **Ajustes de «El refugio»: Opus.** Ya está programado y probado; queda mover números de `balance.js` y corregir lo que se vea en el teléfono.
 - Fluidez: pasar a Fable solo si va lento en el teléfono incluso con la calidad mínima y resiste varios intentos.
