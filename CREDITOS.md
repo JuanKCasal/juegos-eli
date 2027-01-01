@@ -3,11 +3,11 @@
 Los juegos, sus figuras, dibujos y sonidos son propios. Se usa una biblioteca de terceros:
 
 ## three.js 0.188.0
-https://threejs.org — gráficos 3D. Está en `js/lib/three.min.js`, con solo las piezas que usa el juego. Funciona sin conexión y no se comunica con ningún servidor.
+https://threejs.org — gráficos 3D. Está en `js/lib/three.min.js`, con solo las piezas que usan los juegos. Funciona sin conexión y no se comunica con ningún servidor.
 
 Se generó una vez, fuera del repositorio, con esbuild:
 `npx esbuild entrada.js --bundle --minify --format=esm --target=es2022 --legal-comments=none --outfile=three.min.js`,
-donde `entrada.js` es una línea `export { … } from 'three'` con los nombres que importan los archivos de `juegos/zombis/`.
+donde `entrada.js` es una línea `export { … } from 'three'` con los nombres que importan los archivos de `js/arte/` y `juegos/`.
 
 ```
 The MIT License

@@ -3,12 +3,12 @@
 Última actualización: 2027-01-01
 
 ## Punto de partida exacto
-- **v0.5.0: mundos, jefes y taller ampliado**, publicada desde `main` el 2027-01-01 con el visto bueno de Juan (PR 4).
-- Cinco mundos (minijefe a los 2:30, jefe a los 5:00), 13 mejoras permanentes, nivel inicial de cada arma, peinados «a cuchillo» y «alborotado», y gorro «orejeras». Detalle en `juegos/zombis/DISENO.md`.
-- Corregido: los zombis que están delante se dibujan sobre el personaje y ya no se le meten debajo.
-- Se conservan monedas, récord, personaje y mejoras. Quien ya había ganado entra con el segundo mundo abierto.
-- Probado en Chromium sin tarjeta gráfica y con partidas simuladas. **Falta un teléfono real**, sobre todo la fluidez con muchos zombis y si las monedas alcanzan al ritmo esperado.
-- **Lo siguiente:** ajustar según lo que digan Juan y Eli después de jugar.
+- **«Carriles» en 3D** con los mismos recursos que «Zombis» (detalle en `juegos/carriles/DISENO.md`). En una rama, con PR abierto; se publica cuando Juan dé el visto bueno.
+- Los modelos, materiales y mundos pasaron de `juegos/zombis/` a `js/arte/`, para compartirlos entre juegos.
+- El balance de «Carriles» es el del prototipo. El guardado de «Zombis» no cambia: «Carriles» solo lee el personaje.
+- «Zombis»: cinco mundos, jefes y taller ampliado, publicado en la v0.5.0.
+- Probado en Chromium sin tarjeta gráfica y con partidas simuladas. **Falta un teléfono real**, sobre todo la fluidez.
+- **Lo siguiente:** publicar «Carriles» 3D y ajustar según lo que digan Juan y Eli. Después, el tercer juego que pidió Juan (mejorar una base), con los recursos de `js/arte/`.
 
 ## Decisiones
 ### Tomadas por Juan (2026-12-31)
@@ -17,12 +17,13 @@
 - Temática pedida por Eli: South Park + Calabozos y Dragones.
 - El proyecto debe admitir más juegos.
 - Personajes y nombres originales, inspirados en ese estilo; no los de las marcas.
-- Eli prefiere un auto-shooter con personaje editable y horda de zombis; el prototipo de carriles se deja como está.
+- Eli prefiere un auto-shooter con personaje editable y horda de zombis; el prototipo de carriles se deja como está (reemplazado el 2027-01-01).
 - Tras verlo Eli: conservar idea y dificultad; tema postapocalíptico, estilo más cercano a South Park y mejor calidad gráfica.
 - Eli pidió los trajes de los protagonistas de la serie. No se hicieron (son diseños de la serie y la página es pública); hay una pandilla original.
 - «Está perfecto» sobre la v0.3.0. Pide versión 3D de aspecto moderno y más personalización.
 - La 3D reemplaza a la 2D.
 - 2027-01-01: mundos que se abren en orden, minijefe y jefe en cada uno, más mejoras permanentes. Los peinados y el gorro inspirados en la serie son diseños propios.
+- 2027-01-01: «Carriles» también en 3D y con los mismos recursos que «Zombis».
 
 ### Abiertas
 | # | Pregunta | Mientras tanto |
@@ -61,3 +62,4 @@ Revisado en GitHub el 2026-12-31:
 - **2026-12-31, v0.3.0:** rediseño postapocalíptico de cartulina, «Zombis: último recreo».
 - **2026-12-31, v0.4.0:** «Zombis» en 3D y editor ampliado.
 - **2027-01-01, v0.5.0:** cinco mundos con minijefe y jefe, taller ampliado y corrección de profundidad.
+- **2027-01-01, v0.6.0:** «Carriles» en 3D; recursos compartidos en `js/arte/`.

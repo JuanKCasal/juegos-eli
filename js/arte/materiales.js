@@ -1,5 +1,5 @@
 // Materiales y copias: una figura se modela una vez y la tarjeta gráfica la repite con su posición y su pose.
-import { MeshLambertMaterial, MeshDepthMaterial, InstancedMesh, InstancedBufferAttribute, DynamicDrawUsage, RGBADepthPacking, Color } from '../../js/lib/three.min.js';
+import { MeshLambertMaterial, MeshDepthMaterial, InstancedMesh, InstancedBufferAttribute, DynamicDrawUsage, RGBADepthPacking, Color } from '../lib/three.min.js';
 
 /** Uniformes comunes: el reloj mueve telas, llamas y alas. */
 export const comunes = { reloj: { value: 0 }, contra: { value: new Color('#ffb48a') } };
