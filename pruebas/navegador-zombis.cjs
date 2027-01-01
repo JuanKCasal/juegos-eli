@@ -51,6 +51,7 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.click('#zJugar');
   await p.mouse.move(200, 600); await p.mouse.down(); await p.mouse.move(290, 600, { steps: 4 }); await p.waitForFunction(() => window.zombis.s.tiempo > 1.6, null, { timeout: 20000 });
   ok(await p.evaluate(() => window.zombis.s.x > 40 && Math.abs(window.zombis.s.y) < 15), 'arrastrar mueve al personaje'); await foto('z3-juego');
+  ok(await p.evaluate(() => { const s = window.zombis.s, b = document.querySelector('#zVida').getBoundingClientRect(), [x, y] = window.zombis.dibujo.proyectar(s.x, s.y), l = document.querySelector('#lienzo').getBoundingClientRect(); return b.width > 50 && Math.abs(b.left + b.width / 2 - l.left - x) < 6 && b.bottom < y + l.top; }), 'la barra de vida va sobre el personaje');
   await p.mouse.up(); await p.waitForTimeout(500);
   ok(await p.evaluate(() => window.zombis.s.dx === 0), 'al soltar se detiene');
   await p.goBack(); await p.waitForTimeout(150);
@@ -91,7 +92,8 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await foto('z7-fin');
   const r = await leer('record'), g = await leer('progreso');
   ok(r.victorias === 1 && r.segundos >= 300, 'guarda récord y una sola victoria');
-  ok(g.monedas >= 300 && g.mundos.ciudad.victorias === 1, 'guarda las monedas (' + g.monedas + ')');
+  // 30 + 120 + 150 menos las 16 que salta cada jefe, que pueden quedar sin recoger
+  ok(g.monedas >= 268 && g.mundos.ciudad.victorias === 1, 'guarda las monedas (' + g.monedas + ')');
 
   await p.click('#zInicio'); await p.click('#zTaller'); await p.click('[data-id="vida"]'); await foto('z8-taller');
   const h = await leer('progreso');

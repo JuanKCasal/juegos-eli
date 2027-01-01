@@ -1,7 +1,7 @@
 /* Service worker: deja los juegos disponibles sin conexión.
    Al publicar cambios: subir VERSION (y APP_VERSION en js/config.js); archivos nuevos → ASSETS.
    El origen se comparte con otras apps: aquí solo se tocan cachés que empiezan con PREFIJO. */
-const VERSION = 'v0.6.0';
+const VERSION = 'v0.7.0';
 const PREFIJO = 'juegos-eli-';
 const CACHE = PREFIJO + VERSION;
 
@@ -42,6 +42,7 @@ const ASSETS = [
   'juegos/zombis/balance.js',
   'js/arte/mundos.js',
   'js/arte/jefes.js',
+  'juegos/zombis/trucos.js',
   'juegos/zombis/estilo.css',
   'icons/icon-192.png',
   'icons/icon-512.png',

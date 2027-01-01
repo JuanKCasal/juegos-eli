@@ -1,5 +1,6 @@
 // Reglas del juego, sin pantalla ni sonido. El dibujo lee el estado y los eventos.
-import { JUGADOR, xpPara, ARMAS, NIVEL_ARMA, STATS, NIVEL_STAT, TALLER, ZOMBIS, HORDA, MUNDOS, SIN_FIN, BOTIN, VISTA, premio } from './balance.js';
+import { JUGADOR, xpPara, ARMAS, NIVEL_ARMA, STATS, NIVEL_STAT, TALLER, ZOMBIS, HORDA, MUNDOS, SIN_FIN, BOTIN, VISTA, PRECIO_NIVEL, premio } from './balance.js';
+import { FUERZA } from './trucos.js';
 
 const TAU = Math.PI * 2;
 const CELDA = 44, COLS = 32, FILAS = 48; // cuadrícula alrededor del jugador para buscar vecinos
@@ -13,17 +14,18 @@ export function valoresArma(id, nivel) {
   return v;
 }
 
-export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {}, mundo = 0, vista = { ancho: VISTA, alto: VISTA * 2 } } = {}) {
-  const mejora = (id) => (taller[id] || 0) * TALLER[id].suma;
+export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {}, mundo = 0, trucos = {}, vista = { ancho: VISTA, alto: VISTA * 2 } } = {}) {
+  // `trucos` se lee en vivo: puede cambiar en plena partida (después, llamar a ajustar)
+  const comprado = (id) => (trucos.taller ? TALLER[id].max : taller[id] || 0), mejora = (id) => comprado(id) * TALLER[id].suma;
   const M = MUNDOS[mundo] || MUNDOS[0], JEFES = M.jefes, nMundo = MUNDOS.indexOf(M);
   const clases = [...Object.entries(ZOMBIS).filter(([, d]) => d.peso).map(([tipo, d]) => ({ tipo, desde: d.desde, peso: d.peso })), ...Object.entries(M.mas).map(([tipo, d]) => ({ tipo, ...d }))];
   const s = {
     vista, mundo: nMundo, tiempo: 0, fin: false, victoria: false,
-    x: 0, y: 0, dx: 0, dy: 0, mira: 1, vida: 0, gracia: 0, revivir: taller.revivir || 0,
+    x: 0, y: 0, dx: 0, dy: 0, mira: 1, vida: 0, gracia: 0, revivir: comprado('revivir'),
     nivel: 1, xp: 0, xpMeta: xpPara(1), pendientes: 0, opciones: null, cambios: JUGADOR.cambios + mejora('cambios'),
     bajas: 0, monedas: 0, armas: [], stats: {}, v: {}, jefe: null,
     zombis: [], balas: [], escupitajos: [], zonas: [], cosas: [], angulo: 0,
-    mover, paso, elegir, cambiar, tomarEventos
+    mover, paso, elegir, cambiar, tomarEventos, ajustar, truco, usarTrucos(t) { trucos = t; }
   };
   let eventos = [], dirX = 0, dirY = 0, ids = 0, resto = 0;
   let relojGrupo = 0.5, cerco = HORDA.cerco.primero, estampida = HORDA.estampida.primero, nJefe = 0, proxJefe = JEFES[0].t, peligro = M.peligro ? M.peligro.desde : Infinity;
@@ -38,23 +40,28 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     v.dano = 1 + n('fuerza') + mejora('fuerza');
     v.cadencia = 1 + n('cadencia') + mejora('cadencia');
     v.vida = JUGADOR.vida + n('vida') + mejora('vida');
-    v.velocidad = JUGADOR.velocidad * (1 + n('velocidad') + mejora('velocidad'));
-    v.iman = JUGADOR.iman * (1 + n('iman') + mejora('iman'));
+    v.velocidad = JUGADOR.velocidad * (1 + n('velocidad') + mejora('velocidad')) * (trucos.veloz ? FUERZA.veloz : 1);
+    v.iman = JUGADOR.iman * (1 + n('iman') + mejora('iman')) * (trucos.iman ? FUERZA.iman : 1);
     v.area = 1 + n('area');
     v.critico = JUGADOR.critico + n('suerte') + mejora('suerte');
     v.cura = n('curitas') + mejora('curitas');
-    v.defensa = 1 - mejora('armadura'); v.saber = 1 + mejora('saber');
+    v.defensa = 1 - mejora('armadura'); v.saber = (1 + mejora('saber')) * (trucos.xp ? FUERZA.xp : 1);
     v.codicia = 1 + mejora('codicia');
     if (v.vida > antes) s.vida += v.vida - antes;
   }
   /** Nivel con que aparece un arma, según lo comprado en el taller. */
-  const nivelInicial = (id) => Math.min(NIVEL_ARMA, 1 + (niveles[id] || 0));
+  const nivelInicial = (id) => Math.min(NIVEL_ARMA, 1 + (trucos.taller ? PRECIO_NIVEL.length : niveles[id] || 0));
   function ponerArma(id) {
     let a = s.armas.find((o) => o.id === id);
     if (!a) s.armas.push(a = { id, nivel: nivelInicial(id) - 1, reloj: 0.3 });
     a.nivel++; a.v = valoresArma(id, a.nivel);
   }
-  recalcular(); ponerArma(arma);
+  /** Aplica los trucos que se hayan encendido o apagado. Las armas del arsenal se quedan hasta el final de la partida. */
+  function ajustar() {
+    recalcular(); s.vida = Math.min(s.vida, s.v.vida);
+    if (trucos.arsenal) for (const id in ARMAS) while (!(s.armas.find((a) => a.id === id)?.nivel > NIVEL_ARMA)) ponerArma(id);
+  }
+  recalcular(); ponerArma(arma); ajustar();
   s.pendientes = mejora('madrugar');
 
   /** Dirección deseada; el largo (0 a 1) regula la velocidad. */
@@ -101,7 +108,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     s.pendientes--; s.opciones = null;
     if (s.pendientes > 0) sortear(); else s.gracia = Math.max(s.gracia, 0.6);
   }
-  function cambiar() { if (s.opciones && s.cambios > 0) { s.cambios--; sortear(); } }
+  function cambiar() { if (s.opciones && (trucos.cambios || s.cambios > 0)) { if (!trucos.cambios) s.cambios--; sortear(); } }
   function ganarXp(n) {
     s.xp += n * s.v.saber;
     while (s.xp >= s.xpMeta) { s.xp -= s.xpMeta; s.nivel++; s.xpMeta = xpPara(s.nivel); s.pendientes++; ev('nivel'); }
@@ -213,7 +220,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
   function herir(z, dano, empuje = 0, desdeX = s.x, desdeY = s.y) {
     if (z.muerto) return;
     const critico = azar.n() < s.v.critico;
-    dano *= s.v.dano * (critico ? 2 : 1);
+    dano *= s.v.dano * (critico ? 2 : 1) * (trucos.golpe ? FUERZA.golpe : 1);
     z.vida -= dano; z.blanco = 0.09;
     if (empuje) {
       const l = Math.hypot(z.x - desdeX, z.y - desdeY) || 1, k = empuje * (z.d.firme ?? 1) / l;
@@ -249,7 +256,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     }
   }
   function recibir(n) {
-    if (s.gracia > 0 || s.fin) return;
+    if (s.gracia > 0 || s.fin || trucos.inmortal) return;
     s.vida -= n * s.v.defensa; s.gracia = JUGADOR.gracia; ev('golpe');
     if (s.vida > 0) return;
     if (s.revivir > 0) {
@@ -397,7 +404,7 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
       if (z.muerto) continue;
       z.lento -= dt; z.blanco -= dt; z.sarten -= dt;
       const a = s.x - z.x, b = s.y - z.y, l = Math.hypot(a, b) || 1;
-      let q = z.velocidad * (z.lento > 0 ? (d.jefe ? 0.8 : 0.55) : 1), ux = a / l, uy = b / l;
+      let q = z.velocidad * (z.lento > 0 ? (d.jefe ? 0.8 : 0.55) : 1) * (trucos.lentos ? FUERZA.lentos : 1), ux = a / l, uy = b / l;
       if (d.recta) {
         ux = z.vx; uy = z.vy;
         if (a * ux + b * uy < -(lejosY + 60)) { z.muerto = true; z.huye = true; continue; }
@@ -474,6 +481,17 @@ export function crearSimulacion(azar, { arma = 'nieve', taller = {}, niveles = {
     s.cosas = s.cosas.filter((c) => !c.tomada);
   }
   function ganarMonedas(n) { resto += n * s.v.codicia; const e = Math.floor(resto + 1e-9); resto -= e; s.monedas += e; }
+
+  /** Acciones del menú de trucos. */
+  function truco(id) {
+    if (s.fin) return;
+    if (id === 'nivel') { s.xp = s.xpMeta; ganarXp(0); }
+    else if (id === 'jefe') { if (!s.jefe) proxJefe = s.tiempo; }
+    else if (id === 'bomba') {
+      ev('explosion', { x: s.x, y: s.y, r: 130 });
+      for (const z of s.zombis) if (!z.muerto && visible(z)) { if (z.d.jefe) herir(z, z.total * 0.25 / s.v.dano); else matar(z); }
+    }
+  }
 
   function paso(dt) {
     if (s.fin || s.opciones) return;

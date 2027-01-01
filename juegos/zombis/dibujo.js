@@ -367,7 +367,7 @@ export function crearDibujo(lienzo, pantalla) {
   function ponerSombras(si) { if (sombras === si) return; sombras = si; luz.castShadow = silueta.malla.castShadow = si; for (const g of grupos.values()) g.malla.castShadow = si && g.sombra; }
   const punto = new Vector3();
   /** Lugar del suelo en píxeles de pantalla. */
-  function proyectar(x, y) { punto.set(x, 14, y).project(camara); return [(punto.x + 1) / 2 * W, (1 - punto.y) / 2 * H]; }
+  function proyectar(x, y, alto = 14) { punto.set(x, alto, y).project(camara); return [(punto.x + 1) / 2 * W, (1 - punto.y) / 2 * H]; }
 
   /** s: simulación, o null para la portada. */
   function dibujar(s, dt) {

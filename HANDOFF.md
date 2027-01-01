@@ -3,6 +3,7 @@
 Última actualización: 2027-01-01
 
 ## Punto de partida exacto
+- **v0.7.0: barra de vida sobre el personaje y menú de trucos** en «Zombis», publicada desde `main` el 2027-01-01 con el visto bueno de Juan (PR 6). Los trucos usan una copia del progreso (`progresoTrucos`) y no tocan el récord. Detalle en `juegos/zombis/DISENO.md`.
 - **«Carriles» en 3D** con los mismos recursos que «Zombis» (detalle en `juegos/carriles/DISENO.md`). Publicado en la v0.6.0, desde `main`, el 2027-01-01 con el visto bueno de Juan (PR 5).
 - Los modelos, materiales y mundos pasaron de `juegos/zombis/` a `js/arte/`, para compartirlos entre juegos.
 - El balance de «Carriles» es el del prototipo. El guardado de «Zombis» no cambia: «Carriles» solo lee el personaje.
@@ -64,3 +65,4 @@ Revisado en GitHub el 2026-12-31:
 - **2026-12-31, v0.4.0:** «Zombis» en 3D y editor ampliado.
 - **2027-01-01, v0.5.0:** cinco mundos con minijefe y jefe, taller ampliado y corrección de profundidad.
 - **2027-01-01, v0.6.0:** «Carriles» en 3D; recursos compartidos en `js/arte/`.
+- **2027-01-01, v0.7.0:** barra de vida visible y menú de trucos en «Zombis».

@@ -23,6 +23,9 @@
 - **Evolución:** un arma en nivel 5 evoluciona si se tiene su estadística pareja. La carta muestra la pareja.
 - **Entre partidas:** las monedas compran en el taller 13 mejoras del personaje y el nivel con que aparece cada arma (hasta 4), y desbloquean armas iniciales. Dentro de la partida pueden salir todas las armas, también con su nivel comprado.
 
+- **Barra de vida** **[Juan, 2027-01-01]**: sobre la cabeza del personaje, siempre encima de la horda. Verde, amarilla desde la mitad y roja desde un cuarto; el tramo blanco muestra lo que se acaba de perder.
+- **Trucos** **[Juan, 2027-01-01]** (cuáles, **[Propuesta]**): botón en la portada y en la pausa. El modo trucos abre mundos y armas, da monedas infinitas y permite elegir nueve trucos; en la pausa hay además tres acciones inmediatas. Se juega sobre una copia del progreso, así que récord, monedas y taller de verdad no cambian. Encenderlo a mitad de partida guarda antes lo ganado; apagarlo, solo fuera de la partida.
+
 | Arma | Evoluciona con | Forma final |
 |---|---|---|
 | Tirachinas de chatarra | Soda triple azúcar | Lluvia de chatarra |
@@ -52,10 +55,11 @@ Los que dibujan figuras, objetos y mundos están en `js/arte/` y los comparten o
 - `dibujo.js`: escena, cámara, luces, efectos, portada y miniaturas. `escenario.js`: suelo y dónde va cada adorno. `sprites.js`: números, humo y brillos. `iconos.js`: retrata los objetos en una sola imagen para el HTML.
 - El arma `nieve` conserva ese identificador para no romper las partidas guardadas.
 - `simulacion.js`: reglas, sin pantalla. Devuelve estado y eventos. `opciones` con valor significa que espera una elección.
+- `trucos.js`: lista de trucos y su fuerza; la simulación los lee en vivo y `ajustar` los aplica.
 - `balance.js`: todos los números. `personaje.js`: opciones del editor (solo datos). `juego.js`: pantallas, sonido y guardado. `estilo.css`: su hoja de estilo.
 - **Agregar una forma al editor:** sumarla a `PARTES` y modelarla en `figuras.js`. **Un arma:** sumarla a `ARMAS` y a `disparar` (simulación), con su bala en `BALAS` y su icono en `ICONOS` (`objetos.js`).
 - **Un mundo:** sumarlo a `MUNDOS` (`balance.js`) y a `TEMAS` (`mundos.js`) con el mismo `id`, sus adornos en `ADORNOS` y, si brillan, en `LUCES` (`objetos.js`).
-- **Guardado** (`je:zombis:`): `aspecto`, `apodo`, `armario` (personajes guardados), `progreso` (monedas, taller, armas, `niveles` de armas, `mundo` elegido y `mundos` con récord y victorias; `v: 2`. Quien ya había ganado en la v0.4.0 empieza con el segundo mundo abierto), `fluidez` (nivel de calidad) y `record`. El aspecto lleva `v: 2`; `revisar` adapta los de la versión 2D.
+- **Guardado** (`je:zombis:`): `aspecto`, `apodo`, `armario` (personajes guardados), `progreso` (monedas, taller, armas, `niveles` de armas, `mundo` elegido y `mundos` con récord y victorias; `v: 2`. Quien ya había ganado en la v0.4.0 empieza con el segundo mundo abierto), `fluidez` (nivel de calidad), `record`, `trucos` (cuáles están encendidos) y `progresoTrucos` (la copia con que se juega en modo trucos; se rehace al encenderlo). El aspecto lleva `v: 2`; `revisar` adapta los de la versión 2D.
 
 ## Balance
 `node pruebas/zombis.mjs [partidas] [filtro]`. Meta: que cada mundo se sienta tan difícil como el primero para quien llega con el taller esperado, y que volver con más mejoras se note. Medido en v0.5.0, jugador «normal», 14 partidas por caso (los porcentajes son aproximados): gana 29 %, 36 %, 29 %, 64 % y 43 % del mundo 1 al 5. Sin mejoras, del mundo 3 en adelante no gana nunca. El taller esperado está en `LLEGADA` (`pruebas/zombis.mjs`); es una suposición y conviene contrastarla con las monedas que junte Eli de verdad.
