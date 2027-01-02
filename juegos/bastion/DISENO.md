@@ -1,6 +1,6 @@
 # Bastión [nombre provisional]: defensa de torres medieval
 
-Juego de Juan, aparte de los de Eli: **no está en `js/juegos.js` ni en el menú ni en `sw.js`**. Se abre por su propia página, `juegos/bastion/index.html`. Dónde vivirá al final (repositorio propio o este) está por decidir.
+Juego de Juan, aparte de los de Eli: **no está en `js/juegos.js` ni en el menú ni en `sw.js`**. Se abre por su propia página, `juegos/bastion/index.html`. Se publica en este repositorio **[Juan, 2027-01-02]**.
 
 Marcas: **[Juan]** lo pidió Juan (2027-01-01). **[Propuesta]** lo sugirió Claude y se puede cambiar.
 
@@ -55,4 +55,3 @@ Navegador: `node pruebas/navegador-bastion.cjs [carpeta-para-capturas]`. Dibujo 
 ## Pendiente
 - Fluidez en un teléfono real: «Mostrar cuadros por segundo» está en Ajustes. Opinión de Juan sobre dificultad y ritmo.
 - Arte muy detallado **[Juan]**: reglas y caminos ya están confirmados; falta definir el estilo.
-- Dónde vive al final (repositorio propio o este) y publicarlo.
