@@ -4,12 +4,12 @@ html, body { margin: 0; height: 100%; background: #2b2350; color: #fff; font-fam
 #app.menu { min-height: 100dvh; max-width: 520px; margin: auto; display: flex; flex-direction: column; padding: calc(24px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); }
 h1 { font-size: 2.1rem; margin: 0 0 20px; }
 main { flex: 1; }
-.ficha { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 18px; background: #fff; color: #23263a; text-decoration: none; margin-bottom: 14px; box-shadow: 0 5px 0 #171232; }
-.ficha:active { transform: translateY(3px); box-shadow: 0 2px 0 #171232; }
-.icono { font-size: 2.2rem; width: 68px; height: 68px; display: grid; place-items: center; background: #ffd45e; border-radius: 14px; flex: none; }
-.datos { display: block; line-height: 1.35; } .datos b { font-size: 1.25rem; } .datos > span, .datos small { display: block; }
-.datos small { color: #6a3fc4; font-weight: 700; margin-top: 4px; }
-.datos em { font-style: normal; font-size: .75rem; background: #e7e2f7; border-radius: 8px; padding: 2px 8px; margin-left: 8px; }
+.juegos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 20px; justify-items: center; }
+.ficha { width: 100%; max-width: 190px; color: #fff; text-decoration: none; text-align: center; line-height: 1.25; }
+.ficha img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 24%; margin-bottom: 10px; background: #40357a; box-shadow: 0 5px 0 #171232; transition: transform .1s; }
+.ficha:active img { transform: scale(.95); } .ficha:focus-visible { outline: 3px solid #ffcc3d; outline-offset: 6px; border-radius: 12px; }
+.ficha b { display: block; font-size: 1.1rem; } .ficha small { display: block; margin-top: 2px; font-size: .85rem; color: #c9bdf2; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .boton { display: block; width: 100%; min-height: 52px; padding: 13px 18px; margin: 10px 0 0; border: 0; border-radius: 14px; font: 700 1.05rem system-ui, sans-serif; background: #ffcc3d; color: #23263a; text-align: center; text-decoration: none; cursor: pointer; }
 .boton.suave { background: #e7e2f7; }
 .ajustes { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 22px; } .ajustes label { min-height: 44px; display: flex; align-items: center; gap: 8px; } .ajustes input { width: 22px; height: 22px; accent-color: #ffcc3d; } .ajustes select { min-height: 44px; padding: 0 10px; border: 0; border-radius: 12px; font: 600 1rem system-ui, sans-serif; background: #fff; color: #23263a; }

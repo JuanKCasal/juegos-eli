@@ -1,6 +1,6 @@
 # Bastión [nombre provisional]: defensa de torres medieval
 
-Juego de Juan, aparte de los de Eli: **no está en `js/juegos.js` ni en el menú ni en `sw.js`**. Se abre por su propia página, `juegos/bastion/index.html`. Se publica en este repositorio **[Juan, 2027-01-02]**.
+Juego de Juan, dentro de la misma app que los de Eli, en la portada de iconos **[Juan, 2027-01-02]**. Hasta la v0.3.0 fue una app aparte.
 
 Marcas: **[Juan]** lo pidió Juan (2027-01-01). **[Propuesta]** lo sugirió Claude y se puede cambiar.
 
@@ -31,7 +31,7 @@ Casilla libre: construir. Torre: mejorar, rama, prioridad, vender. Camino: mover
 «Modo de prueba» (al final del mapa): abre todo y da 45 puntos sin tocar el avance real.
 
 ## Archivos
-`balance.js` (todos los números), `mapas.js` (niveles, tablero y oleadas), `hex.js`, `simulacion.js` (reglas, sin pantalla), `modelos.js`, `terreno.js` (suelo pintado), `dibujo.js`, `juego.js` (pantallas), `iconos.js`, `estilo.css`, `inicio.js` e `index.html` (página propia). `manifest.webmanifest`, `sw.js` e `iconos/`: instalación y uso sin conexión, aparte de la app de Eli; al publicar cambios, subir `VERSION` en ese `sw.js`. Guarda en `je:bastion:` (`progreso`, `batalla` y ajustes).
+`balance.js` (todos los números), `mapas.js` (niveles, tablero y oleadas), `hex.js`, `simulacion.js` (reglas, sin pantalla), `modelos.js`, `terreno.js` (suelo pintado), `dibujo.js`, `juego.js` (pantallas), `iconos.js`, `estilo.css`. `index.html` y `sw.js` solo atienden la dirección de cuando era una app aparte. Guarda en `je:bastion:` (`progreso`, `batalla` y `fluidez`); los ajustes son los de la app.
 
 ## Auditoría del prototipo (2027-01-02) y versión 0.2.0
 | Hallazgo medido en el prototipo | Qué se hizo |

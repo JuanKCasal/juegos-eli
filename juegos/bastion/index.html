@@ -2,17 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#14172a">
   <meta name="robots" content="noindex">
   <title>Bastión</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="iconos/icono-192.png">
-  <link rel="apple-touch-icon" href="iconos/icono-192.png">
-  <link rel="stylesheet" href="estilo.css">
+  <!-- Dirección de cuando «Bastión» era una app aparte: el juego ahora está dentro de la app -->
+  <meta http-equiv="refresh" content="0; url=../../#/j/bastion">
 </head>
-<body>
-  <canvas id="lienzo"></canvas><div id="capa"></div>
-  <script type="module" src="inicio.js"></script>
+<body><a href="../../#/j/bastion">Abrir Bastión</a>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration('./').then((r) => r?.scope.endsWith('/juegos/bastion/') && r.update());</script>
 </body>
 </html>

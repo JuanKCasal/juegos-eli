@@ -15,6 +15,8 @@ const audio = crearAudio(() => SI.sonido, () => SI.sonido || SI.musica);
 const musica = crearMusica(audio, () => SI.musica);
 const vibrar = (p) => { if (SI.vibracion && navigator.vibrate) navigator.vibrate(p); };
 
+const cambiar = (k) => { SI[k] = !SI[k]; ajustes.escribir(k, SI[k]); };
+
 let actual = null;       // { juego, entrada } abierto
 let abriendo = 0;        // descarta una carga si se cambió de pantalla antes de que terminara
 let instalar = null;     // evento de instalación de Chrome
@@ -55,13 +57,10 @@ function menu() {
   app.innerHTML = `
     <header><h1>Juegos de Eli</h1></header>
     <main>
-      ${JUEGOS.map((j) => {
-        const r = crearGuardado(j.id).leer('record');
-        return `<a class="ficha" href="#/j/${j.id}">
-          <span class="icono" aria-hidden="true">${j.icono}</span>
-          <span class="datos"><b>${j.nombre}</b>${j.etiqueta ? `<em>${j.etiqueta}</em>` : ''}
-          <span>${j.descripcion}</span>${r ? `<small>Récord: ${j.record ? j.record(r) : `${Number(r.puntos)} · oleada ${Number(r.oleada)}`}</small>` : ''}</span></a>`;
-      }).join('')}
+      <nav class="juegos">${JUEGOS.map((j) => {
+        const r = crearGuardado(j.id).leer(j.clave || 'record'), marca = r && j.record(r);
+        return `<a class="ficha" href="#/j/${j.id}"><img src="icons/juegos/${j.id}.webp" alt="" width="384" height="384"><b>${j.nombre}</b>${marca ? `<small><span class="oculto">Récord: </span>${marca}</small>` : ''}</a>`;
+      }).join('')}</nav>
       <div id="avisos"></div>
       <section class="ajustes">
         <label><input type="checkbox" data-op="sonido" ${SI.sonido ? 'checked' : ''}> Sonido</label>
@@ -96,7 +95,7 @@ async function abrir(def) {
     if (turno !== abriendo) return;
     const lienzo = document.getElementById('lienzo');
     const entrada = crearEntrada(lienzo);
-    const juego = crear({ lienzo, capa: document.getElementById('capa'), entrada, audio, musica, vibrar, guardado: crearGuardado(def.id), salir });
+    const juego = crear({ lienzo, capa: document.getElementById('capa'), entrada, audio, musica, vibrar, guardado: crearGuardado(def.id), ajustes, opciones: SI, cambiar, salir });
     actual = { juego, entrada };
     // El gesto «atrás» de Android sale fácil al arrastrar cerca del borde: con esta entrada extra, solo pausa.
     if (history.state?.je !== 'juego') history.pushState({ je: 'juego' }, '');
@@ -112,8 +111,9 @@ function salir() { history.replaceState(null, '', '#/'); ruta(); }
 
 window.addEventListener('popstate', () => {
   if (actual && location.hash.startsWith('#/j/') && history.state?.je !== 'juego') {
-    if (actual.juego.jugando) { actual.juego.pausar(); history.pushState({ je: 'juego' }, ''); }
-    else salir();
+    // un juego con pantallas propias trae `atras`, que dice si había algo que cerrar; los demás pausan
+    const { juego } = actual, sigue = juego.atras ? juego.atras() : juego.jugando && (juego.pausar(), true);
+    if (sigue) history.pushState({ je: 'juego' }, ''); else salir();
   }
 });
 window.addEventListener('hashchange', ruta);

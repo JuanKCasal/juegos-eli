@@ -1,7 +1,7 @@
 // Servidor local para las pruebas de navegador. Con `version`, simula que se publicó esa versión.
 const http = require('http'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
-const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 exports.servir = (cambiar = (f, b) => b) => {
   const srv = http.createServer((q, r) => {
     const f = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));

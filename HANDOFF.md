@@ -3,13 +3,13 @@
 Última actualización: 2027-01-02
 
 ## Punto de partida exacto
-**«Bastión» v0.2.0 (defensa de torres de Juan):** auditado, mejorado y publicado el 2027-01-02 con el visto bueno de Juan, junto a los juegos de Eli pero fuera de su menú: https://juankcasal.github.io/juegos-eli/juegos/bastion/ Camino fijo, distinto por nivel y múltiple en los difíciles: confirmado por él. Hallazgos, cambios y números en `juegos/bastion/DISENO.md`.
+**v0.12.0, los cuatro juegos en una sola app (2027-01-02) [Juan]:** la portada es una cuadrícula de iconos, dibujados con las figuras de cada juego (`pruebas/iconos.cjs`), y «Bastión» está dentro. Reemplaza la app aparte, que no se podía instalar junto a esta porque su dirección estaba dentro de la misma carpeta. El avance de «Bastión» se conserva; sonido, música, vibración, calidad y cuadros por segundo ahora son los del menú. La dirección vieja lleva al juego dentro de la app.
+
+**«Bastión», reglas:** camino fijo, distinto por nivel y múltiple en los difíciles, confirmado por Juan. Hallazgos, cambios y números en `juegos/bastion/DISENO.md`.
 
 **Arte de «Bastión», primera mejora (v0.3.0, 2027-01-02):** publicada (PR 14); Juan aprobó el estilo. El suelo dejó de ser fichas sueltas: es un paisaje pintado por código (`juegos/bastion/terreno.js`), con la cuadrícula como trama fina. Detalle y medidas en «Estilo del arte» de `juegos/bastion/DISENO.md`.
 
-**Lo que sigue:** 1) esperar la opinión de Juan sobre el estilo y, si lo aprueba, publicar (PR a `main`; la versión de `sw.js` ya está subida); 2) seguir el arte con el mismo estilo: torres, héroes y enemigos con más detalle, árboles y adornos, afinar ciénaga y cumbres; 3) pedirle los cuadros por segundo y cuánto tarda en abrir un nivel en su teléfono; 4) ajustar dificultad con lo que diga. **Modelo:** Opus, porque el estilo ya está definido y toca producir; Fable solo si Juan pide otro rumbo para el estilo.
-
-**Instalar «Bastión» (v0.3.1, 2027-01-02):** Juan no veía el botón. Dos causas: 1) su página está dentro del alcance de la app de Eli (`/juegos-eli/`), así que en un teléfono que ya la tiene el enlace abre dentro de ella y Chrome no ofrece instalar; 2) las dos apps tenían la misma identidad, porque el `id` «./» de un manifiesto se resuelve contra el origen y no contra la carpeta. La segunda está corregida: todo manifiesto nuevo lleva su ruta completa en `id`. El `id` de la app de Eli no se toca, para no romper la ya instalada. La primera solo se resuelve del todo con una dirección que no esté dentro de `/juegos-eli/`.
+**Lo que sigue:** 1) confirmar con Juan que la actualización llegó a su teléfono; 2) seguir el arte de «Bastión» con el mismo estilo: torres, héroes y enemigos con más detalle, árboles y adornos, afinar ciénaga y cumbres; 3) pedirle los cuadros por segundo y cuánto tarda en abrir un nivel en su teléfono; 4) ajustar dificultad con lo que diga. **Modelo:** Opus, porque el estilo ya está definido y toca producir; Fable solo si Juan pide otro rumbo para el estilo.
 
 ### Los juegos de Eli
 **v0.11.0, combinaciones de armas y mejoras en «Zombis»:** publicada el 2027-01-01 con el visto bueno de Juan (PR 12). **Lo que sigue: ajustar según lo que digan Juan y Eli al jugar.** Cada mejora potencia su arma pareja desde el nivel 1, da un premio propio al nivel 5, y el marcador y la pausa muestran lo que falta para evolucionar. La dificultad se volvió a ajustar; detalle y números en `juegos/zombis/DISENO.md`. Dudoso: el jugador simulado «principiante» gana más que antes el mundo 1 (49 % frente a 28 %).
@@ -101,3 +101,4 @@ Revisado en GitHub el 2026-12-31:
 - **2027-01-01, v0.10.0:** ciclo 2 de mejoras de los tres juegos.
 - **2027-01-01, v0.11.0:** combinaciones de armas y mejoras en «Zombis».
 - **2027-01-02, v0.11.1 y «Bastión» v0.2.0:** se publica la defensa de torres de Juan, como app aparte.
+- **2027-01-02, v0.12.0:** «Bastión» entra en la app y la portada pasa a ser de iconos.

@@ -1,7 +1,7 @@
 /* Service worker: deja los juegos disponibles sin conexión.
    Al publicar cambios: subir VERSION (y APP_VERSION en js/config.js); archivos nuevos → ASSETS.
    El origen se comparte con otras apps: aquí solo se tocan cachés que empiezan con PREFIJO. */
-const VERSION = 'v0.11.1';
+const VERSION = 'v0.12.0';
 const PREFIJO = 'juegos-eli-';
 const CACHE = PREFIJO + VERSION;
 
@@ -54,6 +54,23 @@ const ASSETS = [
   'juegos/refugio/piso.js',
   'juegos/refugio/modelos.js',
   'juegos/refugio/estilo.css',
+  'juegos/bastion/estilo.css',
+  'juegos/bastion/juego.js',
+  'juegos/bastion/balance.js',
+  'juegos/bastion/mapas.js',
+  'juegos/bastion/hex.js',
+  'juegos/bastion/simulacion.js',
+  'juegos/bastion/modelos.js',
+  'juegos/bastion/dibujo.js',
+  'juegos/bastion/terreno.js',
+  'juegos/bastion/iconos.js',
+  'juegos/bastion/fuentes/grenze-latin-500-normal.woff2',
+  'juegos/bastion/fuentes/grenze-latin-700-normal.woff2',
+  'juegos/bastion/fuentes/grenze-gotisch-latin-700-normal.woff2',
+  'icons/juegos/zombis.webp',
+  'icons/juegos/carriles.webp',
+  'icons/juegos/refugio.webp',
+  'icons/juegos/bastion.webp',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
@@ -81,8 +98,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname === self.location.pathname) return;
-  // «Bastión» es otra app, con su propio service worker: no responder por ella
-  if (url.pathname.includes('/juegos/bastion/')) return;
+  // «Bastión» tuvo página propia hasta la v0.12.0: su dirección vieja lleva al juego dentro de la app
+  if (req.mode === 'navigate' && url.pathname.includes('/juegos/bastion/')) { event.respondWith(Response.redirect(self.registration.scope + '#/j/bastion')); return; }
   event.respondWith(caches.open(CACHE).then(async (c) =>
     (await c.match(req.mode === 'navigate' ? 'index.html' : req, { ignoreSearch: true })) || fetch(req)));
 });
