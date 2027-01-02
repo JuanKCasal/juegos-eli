@@ -15,9 +15,18 @@ const n1 = (v) => (Math.round(v * 10) / 10).toString().replace('.', ','), pct = 
 const estrellas = (n, t = 3) => `<span class="estrellas" aria-label="${n} de ${t} estrellas">${Array.from({ length: t }, (_, i) => icono('round-star', i < n ? 'si' : '')).join('')}</span>`;
 const hexa = (x, y, r) => Array.from({ length: 6 }, (_, i) => `${(x + Math.sin(i / 6 * 2 * Math.PI) * r).toFixed(1)},${(y + Math.cos(i / 6 * 2 * Math.PI) * r).toFixed(1)}`).join(' ');
 
-export function crear({ lienzo, capa, audio, musica, vibrar, guardado, opciones, cambiar, app = {} }) {
+/** Pone la hoja de estilo del juego y apaga las demás mientras está abierto: usan los mismos nombres y se pisarían. */
+function vestir() {
+  const l = document.createElement('link'), otras = [...document.styleSheets]; l.rel = 'stylesheet'; l.href = new URL('./estilo.css', import.meta.url).href;
+  let puesta = true; const lista = new Promise((ya) => { l.onload = l.onerror = () => { if (puesta) for (const h of otras) h.disabled = true; ya(); }; });
+  document.head.append(l);
+  return { lista, quitar() { puesta = false; l.remove(); for (const h of otras) h.disabled = false; } };
+}
+
+export function crear({ lienzo, capa, audio, musica, vibrar, guardado, ajustes, opciones, cambiar, salir }) {
+  const ropa = vestir(); let cerrado = false;
   let dibujo = null; const pantalla = crearPantalla(lienzo, () => dibujo?.medir(), { plano: false }); dibujo = crearDibujo(lienzo, pantalla);
-  let fluidez = null; const medirFluidez = () => { document.getElementById('cuadros')?.remove(); fluidez = crearFluidez(guardado, dibujo, pantalla, 0, guardado); }; medirFluidez();
+  let fluidez = null; const medirFluidez = () => { document.getElementById('cuadros')?.remove(); fluidez = crearFluidez(guardado, dibujo, pantalla, 0, ajustes); }; medirFluidez();
   const p = { v: 1, estrellas: {}, heroico: {}, vistos: {}, talentos: {}, talentosPrueba: {}, heroe: 'leonor', prueba: false, velocidad: 1, ...guardado.leer('progreso', {}) };
   const guardar = () => guardado.escribir('progreso', p);
   let s = null, modo = 'mapa', pausa = false, menu = false, panel = null, apunta = -1, mover = false, elegido = null, guia = null, heroico = false;
@@ -56,11 +65,11 @@ export function crear({ lienzo, capa, audio, musica, vibrar, guardado, opciones,
   function verMapa() {
     modo = 'mapa'; s = null; cerrarPanel(); elHud.hidden = true; elHoja.hidden = true; elMapa.hidden = false; menu = pausa = false; musica.parar(); bucle.detener();
     const q = libres();
-    elMapa.innerHTML = `<header><h1>Bastión</h1><div class="cuenta">${icono('round-star', 'si')}<b>${ganadas()}</b><small>/ ${NIVELES.length * 3}</small>${p.estrellas['1-1'] ? `${icono('crown', 'si')}<b>${Object.keys(p.heroico).length}</b><small>/ ${NIVELES.length}</small>` : ''}</div></header>
-      <main><div id="avisos"></div>${aMedias()}${MUNDOS.map((m, i) => { const g = NIVELES.findIndex((n) => n.mundo === i), si = abierto(g), e = NIVELES.filter((n) => n.mundo === i).reduce((a, n) => a + (p.estrellas[n.id] || 0), 0); return `<section class="mundo ${si ? '' : 'cerrado'}"><h2><small>Mundo ${i + 1}</small>${m.nombre}<span>${si ? `${e}/15` : 'Vence al jefe anterior'}</span></h2>${mundoSvg(m, i)}</section>`; }).join('')}
+    elMapa.innerHTML = `<header><button class="volver" data-a="salir" aria-label="Volver al menú de juegos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>Bastión</h1><div class="cuenta">${icono('round-star', 'si')}<b>${ganadas()}</b><small>/ ${NIVELES.length * 3}</small>${p.estrellas['1-1'] ? `${icono('crown', 'si')}<b>${Object.keys(p.heroico).length}</b><small>/ ${NIVELES.length}</small>` : ''}</div></header>
+      <main>${aMedias()}${MUNDOS.map((m, i) => { const g = NIVELES.findIndex((n) => n.mundo === i), si = abierto(g), e = NIVELES.filter((n) => n.mundo === i).reduce((a, n) => a + (p.estrellas[n.id] || 0), 0); return `<section class="mundo ${si ? '' : 'cerrado'}"><h2><small>Mundo ${i + 1}</small>${m.nombre}<span>${si ? `${e}/15` : 'Vence al jefe anterior'}</span></h2>${mundoSvg(m, i)}</section>`; }).join('')}
       <label class="prueba"><input type="checkbox" data-a="prueba" ${p.prueba ? 'checked' : ''}><span><b>Modo de prueba</b> Abre todos los niveles y héroes y da ${PUNTOS_PRUEBA} puntos de talento. Tu avance real no cambia.</span></label></main>
       <nav><button data-a="talentos">${icono('family-tree')}<span>Talentos</span>${q > 0 ? `<em>${q}</em>` : ''}</button><button data-a="heroes">${icono('helmet')}<span>Héroes</span></button><button data-a="opciones">${icono('gears')}<span>Ajustes</span></button></nav>`;
-    avisosApp(); elMapa.querySelector('.sigue')?.closest('section').scrollIntoView({ block: 'center' });
+    elMapa.querySelector('.sigue')?.closest('section').scrollIntoView({ block: 'center' });
   }
   /* Batalla guardada: se anota sola entre oleadas y se puede seguir otro día. */
   const guardada = () => { const b = guardado.leer('batalla'); return b?.v === 1 && NIVELES[b.nivel] && HEROES[b.heroe] ? b : null; };
@@ -68,7 +77,6 @@ export function crear({ lienzo, capa, audio, musica, vibrar, guardado, opciones,
   const olvidar = () => guardado.escribir('batalla', null);
   const nombreDe = (b) => `${NIVELES[b.nivel].id} ${NIVELES[b.nivel].nombre}${b.heroico ? ', heroico' : ''}`;
   function aMedias() { const b = guardada(); return b ? `<div class="medias"><p><small>Batalla a medias</small><b>${nombreDe(b)}</b><small>${b.oleada} de ${oleadasDe(b.nivel, b.heroico).length} oleadas vencidas · ${b.vidas} vidas</small></p><button class="principal" data-a="continuar">Continuar</button></div>` : ''; }
-  function avisosApp() { const e = $('#avisos'); if (e) e.innerHTML = (app.actualizar ? '<button class="suave" data-a="actualizar">Hay una versión nueva: actualizar</button>' : '') + (app.instalar ? '<button class="suave" data-a="instalar">Instalar Bastión en el teléfono</button>' : ''); }
   const hoja = (html, clase = '') => { elHoja.className = clase; elHoja.innerHTML = `<div class="tarjeta">${html}</div>`; elHoja.hidden = false; };
   const cerrarHoja = () => { elHoja.hidden = true; elHoja.innerHTML = ''; };
   const X = `<button class="x" data-a="cerrar" aria-label="Cerrar">${icono('cancel')}</button>`;
@@ -105,8 +113,8 @@ export function crear({ lienzo, capa, audio, musica, vibrar, guardado, opciones,
   }
   function verOpciones() {
     const en = modo === 'batalla';
-    hoja(`${en ? '' : X}<h2>${en ? 'Pausa' : 'Ajustes'}</h2>${['sonido', 'musica'].map((k) => `<label class="fila"><span>${k === 'sonido' ? 'Sonido' : 'Música'}</span><input type="checkbox" data-a="op" data-k="${k}" ${opciones[k] ? 'checked' : ''}></label>`).join('')}
-      ${en ? '' : `<label class="fila"><span>Mostrar cuadros por segundo</span><input type="checkbox" data-a="fps" ${guardado.leer('fps', false) ? 'checked' : ''}></label><div class="fila"><span>Calidad gráfica</span><button class="chico" data-a="calidad">${CALIDADES[guardado.leer('calidad', 'auto')]}</button></div>`}
+    hoja(`${en ? '' : X}<h2>${en ? 'Pausa' : 'Ajustes'}</h2>${Object.entries({ sonido: 'Sonido', musica: 'Música', vibracion: 'Vibración' }).map(([k, n]) => `<label class="fila"><span>${n}</span><input type="checkbox" data-a="op" data-k="${k}" ${opciones[k] ? 'checked' : ''}></label>`).join('')}
+      ${en ? '' : `<label class="fila"><span>Mostrar cuadros por segundo</span><input type="checkbox" data-a="fps" ${ajustes.leer('fps', false) ? 'checked' : ''}></label><div class="fila"><span>Calidad gráfica</span><button class="chico" data-a="calidad">${CALIDADES[ajustes.leer('calidad', 'auto')]}</button></div>`}
       ${en ? '<button class="principal" data-a="seguir">Seguir</button><button class="suave" data-a="repetir">Empezar el nivel de nuevo</button><button class="suave" data-a="mapa">Salir al mapa</button><p class="tenue aparte">Si sales, podrás continuar desde el final de la última oleada vencida.</p>' : ''}`);
   }
 
@@ -206,7 +214,7 @@ export function crear({ lienzo, capa, audio, musica, vibrar, guardado, opciones,
 
   const ACCION = {
     nivel: (b) => verNivel(Number(b.dataset.i)), modo: (b) => { const t = elHoja.firstChild.scrollTop; verNivel(elegido, !!b.dataset.m); elHoja.firstChild.scrollTop = t; }, continuar: () => { const b = guardada(); if (b) jugar(b.nivel, b.heroico, b); }, verOla: () => { if (panel?.clase === 'ola') cerrarPanel(); else { SON.toque(); panelOla(); } }, cierraPanel: () => cerrarPanel(),
-    actualizar: () => location.reload(), instalar: () => app.pedir?.(), fps: (b) => { guardado.escribir('fps', b.checked); medirFluidez(); }, calidad: (b) => { const l = Object.keys(CALIDADES), k = l[(l.indexOf(guardado.leer('calidad', 'auto')) + 1) % l.length]; guardado.escribir('calidad', k); b.textContent = CALIDADES[k]; medirFluidez(); }, cerrar: () => { cerrarHoja(); if (modo === 'mapa') verMapa(); }, jugar: () => jugar(elegido, heroico), talentos: verTalentos, heroes: () => verHeroes(), opciones: verOpciones,
+    salir, fps: (b) => { ajustes.escribir('fps', b.checked); medirFluidez(); }, calidad: (b) => { const l = Object.keys(CALIDADES), k = l[(l.indexOf(ajustes.leer('calidad', 'auto')) + 1) % l.length]; ajustes.escribir('calidad', k); b.textContent = CALIDADES[k]; medirFluidez(); }, cerrar: () => { cerrarHoja(); if (modo === 'mapa') verMapa(); }, jugar: () => jugar(elegido, heroico), talentos: verTalentos, heroes: () => verHeroes(), opciones: verOpciones,
     bicho: (b) => { const e = ENEMIGOS[b.dataset.t]; $('#bicho').innerHTML = `<b>${e.nombre}.</b> ${e.texto}`; },
     heroe: (b) => { p.heroe = b.dataset.h; guardar(); for (const o of elHoja.querySelectorAll('.elige button')) o.classList.toggle('es', o === b); }, mirar: (b) => verHeroes(b.dataset.h), elegirHeroe: (b) => { p.heroe = b.dataset.h; guardar(); verHeroes(); },
     talento: (b) => { talento = b.dataset.k; const y = elHoja.querySelector('.arbol').scrollTop; verTalentos(); elHoja.querySelector('.arbol').scrollTop = y; }, comprar: () => { const t = tal(); if (libres() <= 0) return; t[talento] = (t[talento] || 0) + 1; guardar(); SON.mejora(); verTalentos(); },
@@ -266,13 +274,13 @@ export function crear({ lienzo, capa, audio, musica, vibrar, guardado, opciones,
   function pausar() { if (modo !== 'batalla' || fin || menu) return; menu = true; dedo = null; musica.parar(); verOpciones(); }
   const alMedir = new ResizeObserver(() => { if (modo === 'batalla') { encuadrar(); if (s) dibujo.dibujar(s, 0, {}); } }); alMedir.observe(lienzo);
   return {
-    iniciar: verMapa, avisos: avisosApp,
+    iniciar() { ropa.lista.then(() => { if (!cerrado) verMapa(); }); },
     /** Gesto «atrás»: cierra lo que esté abierto o pausa. Devuelve false si no había nada que cerrar. */
     atras() {
       if (modo === 'batalla') { if (elHoja.classList.contains('final') && !elHoja.hidden) verMapa(); else if (!menu && (panel || apunta >= 0 || mover)) { cerrarPanel(); apunta = -1; mover = false; } else pausar(); return true; }
       if (!elHoja.hidden) { cerrarHoja(); verMapa(); return true; } return false;
     },
     pausar, reanudar() { /* se sigue con el botón */ }, get jugando() { return modo === 'batalla' && !menu; },
-    destruir() { bucle.detener(); alMedir.disconnect(); removeEventListener('keydown', tecla); pantalla.destruir(); dibujo.soltar(); capa.innerHTML = ''; }
+    destruir() { cerrado = true; bucle.detener(); alMedir.disconnect(); removeEventListener('keydown', tecla); pantalla.destruir(); dibujo.soltar(); capa.innerHTML = ''; ropa.quitar(); }
   };
 }

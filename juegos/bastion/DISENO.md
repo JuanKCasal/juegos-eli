@@ -1,6 +1,6 @@
 # Bastión [nombre provisional]: defensa de torres medieval
 
-Juego de Juan, aparte de los de Eli: **no está en `js/juegos.js` ni en el menú ni en `sw.js`**. Se abre por su propia página, `juegos/bastion/index.html`. Se publica en este repositorio **[Juan, 2027-01-02]**.
+Juego de Juan, dentro de la misma app que los de Eli, en la portada de iconos **[Juan, 2027-01-02]**. Hasta la v0.3.0 fue una app aparte.
 
 Marcas: **[Juan]** lo pidió Juan (2027-01-01). **[Propuesta]** lo sugirió Claude y se puede cambiar.
 
@@ -31,7 +31,7 @@ Casilla libre: construir. Torre: mejorar, rama, prioridad, vender. Camino: mover
 «Modo de prueba» (al final del mapa): abre todo y da 45 puntos sin tocar el avance real.
 
 ## Archivos
-`balance.js` (todos los números), `mapas.js` (niveles, tablero y oleadas), `hex.js`, `simulacion.js` (reglas, sin pantalla), `modelos.js`, `terreno.js` (suelo pintado), `dibujo.js`, `juego.js` (pantallas), `iconos.js`, `estilo.css`, `inicio.js` e `index.html` (página propia). `manifest.webmanifest`, `sw.js` e `iconos/`: instalación y uso sin conexión, aparte de la app de Eli; al publicar cambios, subir `VERSION` en ese `sw.js`. Guarda en `je:bastion:` (`progreso`, `batalla` y ajustes).
+`balance.js` (todos los números), `mapas.js` (niveles, tablero y oleadas), `hex.js`, `simulacion.js` (reglas, sin pantalla), `modelos.js`, `terreno.js` (suelo pintado), `dibujo.js`, `juego.js` (pantallas), `iconos.js`, `estilo.css`. `index.html` y `sw.js` solo atienden la dirección de cuando era una app aparte. Guarda en `je:bastion:` (`progreso`, `batalla` y `fluidez`); los ajustes son los de la app.
 
 ## Auditoría del prototipo (2027-01-02) y versión 0.2.0
 | Hallazgo medido en el prototipo | Qué se hizo |
@@ -52,8 +52,8 @@ Con 8 campañas (2027-01-02): «bueno» y «normal» terminan siempre la campañ
 
 Navegador: `node pruebas/navegador-bastion.cjs [carpeta-para-capturas]`. Dibujo con el tablero lleno: unos 280 mil triángulos y 50 a 60 órdenes, sombras incluidas.
 
-## Estilo del arte [Propuesta, 2027-01-02; falta el visto bueno de Juan]
-**Maqueta pintada:** figuras en 3D sobre un paisaje pintado, en vez de fichas hexagonales sueltas. Primera mejora (v0.3.0, sin publicar), hecha en `terreno.js`:
+## Estilo del arte [Juan lo aprobó, 2027-01-02]
+**Maqueta pintada:** figuras en 3D sobre un paisaje pintado, en vez de fichas hexagonales sueltas. Primera mejora (v0.3.0, publicada), hecha en `terreno.js`:
 - Al abrir un nivel se pinta por código una sola imagen del suelo: prado con manchas de tono, hierba, flores y piedras; camino de tierra con rodadas, guijarros y orilla en sombra; laguna con orilla de arena; plaza empedrada ante el castillo. Se tiende sobre un relieve suave: camino y laguna hundidos, afueras onduladas.
 - La cuadrícula queda como una trama fina, solo en las casillas donde se puede construir. Las colinas son riscos de piedra con la cima de hierba. El agua se mueve (ondas, brillos y espuma); en las cumbres es hielo.
 - Cada mundo tiene su paleta en `PINTURA`. El valle (nivel 1-1) es la muestra cuidada; ciénaga y cumbres usan el mismo sistema con colores propios, sin afinar.

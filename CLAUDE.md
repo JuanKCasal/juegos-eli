@@ -31,10 +31,10 @@ Estructura:
 ```
 index.html, manifest.webmanifest, sw.js, .nojekyll, .gitattributes, .gitignore
 css/app.css
-icons/                      192, 512, maskable-512, apple-touch, favicon
+icons/                      192, 512, maskable-512, apple-touch, favicon; juegos/: los de la portada
 js/app.js                   menú, ajustes, instalación, aviso de actualización
 js/config.js                APP_VERSION
-js/juegos.js                registro de juegos (id, nombre, icono, carga)
+js/juegos.js                registro de juegos (id, nombre, récord, carga)
 js/lib/three.min.js         gráficos 3D; se carga al abrir un juego
 js/arte/                    lo que se ve, común a los juegos en 3D:
   modelar.js, materiales.js herramientas para construir figuras y repetirlas
@@ -62,12 +62,13 @@ pruebas/combinaciones.mjs   parejas de armas y premios de nivel 5 de «zombis»,
 pruebas/navegador-combinaciones.cjs  lo mismo en Chromium: cartas, marcador y pausa
 pruebas/refugio.mjs         bases completas simuladas de «El refugio»
 pruebas/navegador-refugio.cjs  prueba en Chromium de «El refugio»
+pruebas/iconos.cjs          dibuja los iconos de la portada con las figuras de los juegos
 pruebas/servidor.cjs        servidor local que usan todas
 ```
 
-**Contrato de un juego:** cada `juego.js` exporta `crear(contexto)` y devuelve `{ iniciar, pausar, reanudar, destruir }`. `contexto` trae `lienzo`, `capa` (HTML encima), `entrada`, `audio`, `musica`, `vibrar`, `guardado` y `salir`. El getter `jugando` indica si hay partida corriendo: con él, el gesto «atrás» pausa en vez de salir. Un juego no importa nada de otro; lo común está en `js/arte/` y `js/nucleo/`. Puede **leer** lo guardado por otro (Carriles usa el personaje creado en Zombis), nunca escribirlo. Algo pasa a `js/nucleo/` cuando lo usa un segundo juego o es claramente general.
+**Contrato de un juego:** cada `juego.js` exporta `crear(contexto)` y devuelve `{ iniciar, pausar, reanudar, destruir }`. `atras()` es opcional: cierra lo que esté abierto y devuelve si había algo que cerrar. `contexto` trae `lienzo`, `capa` (HTML encima), `entrada`, `audio`, `musica`, `vibrar`, `guardado`, `ajustes` (con `opciones` y `cambiar`) y `salir`. El getter `jugando` indica si hay partida corriendo: con él, el gesto «atrás» pausa en vez de salir. Un juego no importa nada de otro; lo común está en `js/arte/` y `js/nucleo/`. Puede **leer** lo guardado por otro (Carriles usa el personaje creado en Zombis), nunca escribirlo. Algo pasa a `js/nucleo/` cuando lo usa un segundo juego o es claramente general.
 
-**Agregar un juego:** crear `juegos/<id>/`, registrarlo en `js/juegos.js`, sumar sus archivos a `ASSETS` de `sw.js`, subir la versión y describir su diseño (como la sección siguiente; si este archivo crece mucho, mover cada diseño a `juegos/<id>/DISENO.md`).
+**Agregar un juego:** crear `juegos/<id>/`, registrarlo en `js/juegos.js`, dibujar su icono (escena en `pruebas/iconos.cjs`), sumar sus archivos a `ASSETS` de `sw.js`, subir la versión y describir su diseño (como la sección siguiente; si este archivo crece mucho, mover cada diseño a `juegos/<id>/DISENO.md`).
 
 ## Juego 2: zombis (el que se desarrolla ahora)
 Auto-shooter vertical con personaje editable. Diseño, armas y balance en `juegos/zombis/DISENO.md`. Tema postapocalíptico **[Juan, 2026-12-31]**; gráficos 3D de aspecto moderno y mucha personalización **[Juan, 2026-12-31]**. Mundos que se abren al vencer al jefe del anterior **[Juan, 2027-01-01]**. Personajes originales, igual que en carriles: se usa la técnica, sin copiar personajes ni trajes de la serie.
@@ -78,8 +79,10 @@ Puente de tres carriles: armas, zombis y amigos. Diseño en `juegos/carriles/DIS
 ## Juego 3: El refugio [nombre provisional]
 Mejorar una base: recoger, vender, construir y defender, en vista diagonal **[Juan, 2027-01-01]**. Diseño en `juegos/refugio/DISENO.md`.
 
-## Juego aparte: Bastión [nombre provisional]
-Defensa de torres medieval, **para Juan, no para Eli** **[Juan, 2027-01-01]**. En `juegos/bastion/`, con página, manifiesto y `sw.js` propios (caché `bastion-`); no va en el menú de Eli, ni en `js/juegos.js`, ni en los `ASSETS` de la raíz. Si cambia algo de `js/` que use, subir también `VERSION` en `juegos/bastion/sw.js`. Diseño en `juegos/bastion/DISENO.md`. Pruebas: `node pruebas/bastion.mjs` y `node pruebas/navegador-bastion.cjs`.
+## Juego 4: Bastión [nombre provisional]
+Defensa de torres medieval, para Juan **[Juan, 2027-01-01]**. Va dentro de la misma app, en la portada de iconos **[Juan, 2027-01-02]**; antes fue una app aparte. Diseño en `juegos/bastion/DISENO.md`. Pruebas: `node pruebas/bastion.mjs` y `node pruebas/navegador-bastion.cjs`.
+- Su hoja de estilo repite nombres de las demás: mientras está abierto apaga las otras y al salir las repone.
+- `juegos/bastion/index.html` y `sw.js` solo llevan a la app a quien use la dirección vieja. No quitarlos.
 
 ## Reglas al cambiar código
 - **Versión:** en cada cambio publicable, subir `VERSION` en `sw.js` **y** `APP_VERSION` en `js/config.js`. Si no, los teléfonos siguen con la versión guardada.

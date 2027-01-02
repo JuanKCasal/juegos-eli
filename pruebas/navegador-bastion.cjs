@@ -1,14 +1,15 @@
 // Prueba en Chromium de «Bastión»: node pruebas/navegador-bastion.cjs [carpeta-para-capturas]
 const { chromium, devices } = require('playwright');
 const path = require('path'), { servir } = require('./servidor.cjs');
-const salida = process.argv[2], srv = servir((f, b) => (f.endsWith(path.join('bastion', 'juego.js')) ? String(b).replace('  return {\n    iniciar: verMapa', '  window.bastion = { get s() { return s; }, dibujo, p, jugar };\n$&') : b));
+const salida = process.argv[2], srv = servir((f, b) => (f.endsWith(path.join('bastion', 'juego.js')) ? String(b).replace('  return {\n    iniciar() {', '  window.bastion = { get s() { return s; }, dibujo, p, jugar };\n$&') : b));
 const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.exitCode = 1; };
 (async () => {
-  const url = (await srv.url) + 'juegos/bastion/index.html', nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const ctx = await nav.newContext({ ...devices['Pixel 7'] }), p = await ctx.newPage(), errores = []; p.setDefaultTimeout(9000);
-  p.on('pageerror', (e) => errores.push(e.stack.split('\n').slice(0, 4).join(' '))); p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
-  const foto = async (n) => { if (salida) await p.screenshot({ path: path.join(salida, n + '.png') }); };
-  await p.goto(url); await p.evaluate(() => { localStorage.setItem('fm:rec:1', 'ajeno'); localStorage.setItem('je:bastion:fluidez', '3'); }); await p.reload();
+  srv.base = await srv.url; const url = (await srv.url) + '#/j/bastion', nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const errores = [];
+  const abrir = async () => { const ctx = await nav.newContext({ ...devices['Pixel 7'] }), p = await ctx.newPage(); p.setDefaultTimeout(20000);
+    p.on('pageerror', (e) => errores.push(e.stack.split('\n').slice(0, 4).join(' '))); p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
+    await p.goto(url); await p.evaluate(() => { localStorage.setItem('fm:rec:1', 'ajeno'); localStorage.setItem('je:bastion:fluidez', '4'); }); await p.reload(); await p.waitForSelector('.nodo'); return { ctx, p, foto: async (n) => { if (salida) await p.screenshot({ path: path.join(salida, n + '.png') }); } }; };
+  const batalla = async () => { const { p, foto } = await abrir();
   ok(await p.locator('.nodo.si').count() === 1, 'al empezar solo está abierto el primer nivel'); await foto('mapa');
   await p.click('.nodo.si'); await foto('nivel'); await p.click('[data-a=jugar]'); await p.waitForTimeout(600);
   /** Toca una casilla del tablero como lo haría un dedo. */
@@ -38,14 +39,25 @@ const ok = (c, t) => { console.log(c ? 'OK   ' : 'FALLA', t); if (!c) process.ex
   await p.reload(); await p.waitForSelector('.medias'); await foto('medias'); await p.click('[data-a=continuar]'); await p.waitForTimeout(300);
   ok(await p.evaluate((a) => { const s = bastion.s; return s.oleada === 1 && s.oro === a[0] && s.vidas === a[1] && s.torres.length === a[2] && s.torres.every((t) => t.nivel === 6 && t.rama); }, antes), 'la batalla a medias sigue con su oro, vidas y torres');
   await p.click('#uLlama'); await p.waitForFunction(() => document.querySelector('#uLlama').className === 'a', null, { timeout: 60000 }); const oro = await p.evaluate(() => bastion.s.oro); await p.click('#uLlama'); ok(await p.evaluate((o) => bastion.s.oleada === 3 && bastion.s.oro >= o + 40, oro), 'en combate se puede llamar otra oleada por más oro'); await foto('dobleOleada');
-  await p.goBack(); ok(await p.locator('[data-a=seguir]').isVisible(), 'el gesto atrás pausa la batalla'); await p.click('[data-a=mapa]'); await p.goBack().catch(() => {}); await p.waitForTimeout(200);
+  await p.goBack(); ok(await p.locator('[data-a=seguir]').isVisible(), 'el gesto atrás pausa la batalla'); await p.click('[data-a=mapa]'); await p.goBack(); await p.waitForSelector('.ficha'); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.ficha b')).fontFamily.includes('system-ui') && getComputedStyle(document.body).overflow === 'visible' && !document.querySelector('link[href*=bastion]')), 'atrás en el mapa vuelve al menú, sin restos de su estilo');
+  ok((await p.textContent('[href="#/j/bastion"]')).includes('3 de 45 estrellas'), 'el menú muestra sus estrellas'); await foto('menu'); await p.click('[href="#/j/bastion"]'); await p.waitForSelector('.nodo');
   // desafío heroico
   await p.click('[data-i="0"].nodo'); await p.click('[data-m="1"]'); await foto('heroico'); await p.click('[data-a=jugar]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => bastion.s.heroico && bastion.s.vidas === 10 && bastion.s.regla.id === 'marcha'), 'el desafío heroico aplica su regla'); const pts = await p.evaluate(() => { const s = bastion.s; s.enemigos.length = 0; s.oleada = s.oleadas.length; s.pendientes = 1; s.salidas.length = 0; s.estado = 'oleada'; return 1; });
   await p.waitForSelector('#hoja.final'); ok(await p.evaluate(() => bastion.p.heroico['1-1'] === true && bastion.p.estrellas['1-1'] === 3) && pts === 1, 'vencerlo da su corona y conserva las estrellas'); await foto('heroicoVencido'); await p.click('[data-a=mapa]'); await foto('mapa3');
   await p.locator('.prueba input').check(); ok(await p.locator('.nodo.si').count() === 15, 'el modo de prueba abre los 15 niveles'); await p.locator('.prueba input').uncheck(); ok(await p.locator('.nodo.si').count() === 2, 'y al quitarlo vuelve el avance real');
   ok(await p.evaluate(() => localStorage.getItem('fm:rec:1') === 'ajeno'), 'no toca datos de otras apps');
-  await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(500); await p.reload(); await ctx.setOffline(true); await p.reload(); ok(await p.locator('.nodo.si').count() === 2, 'funciona sin conexión'); await ctx.setOffline(false);
-  ok(await p.evaluate(async () => (await caches.keys()).every((k) => k.startsWith('bastion-'))), 'sus cachés llevan su propio prefijo');
+  };
+  /** La app: ajustes comunes, sin conexión, dirección vieja y quien tenía la app aparte. */
+  const enLaApp = async () => { const { p, ctx, foto } = await abrir(); await p.evaluate(() => localStorage.setItem('je:bastion:progreso', '{"estrellas":{"1-1":3}}')); await p.reload(); await p.waitForSelector('.nodo');
+  await p.click('[data-a=opciones]'); await p.locator('[data-k=musica]').uncheck(); await p.locator('[data-a=fps]').check(); await foto('ajustes'); await p.click('[data-a=cerrar]'); await p.click('[data-a=salir]'); await p.waitForSelector('.ficha');
+  ok(await p.locator('[data-op=fps]').isChecked() && !(await p.locator('[data-op=musica]').isChecked()), 'los ajustes son los mismos del menú');
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); await ctx.setOffline(true); srv.closeAllConnections(); await p.reload(); await p.click('[href="#/j/bastion"]'); await p.waitForSelector('.nodo'); ok(await p.locator('.nodo.si').count() === 2 && await p.evaluate(() => document.fonts.check('20px Grenze')), 'funciona sin conexión');
+  await p.goto(srv.base + 'juegos/bastion/'); await p.waitForSelector('.nodo'); ok(new URL(p.url()).pathname === '/' && new URL(p.url()).hash === '#/j/bastion', 'la dirección vieja abre el juego dentro de la app, también sin conexión'); await ctx.setOffline(false);
+  // teléfono que tenía la app aparte: el service worker nuevo borra solo su caché y se retira
+  const c2 = await nav.newContext(), q = await c2.newPage(); await q.goto(srv.base + 'icons/favicon-32.png'); await q.evaluate(async () => { localStorage.setItem('je:bastion:progreso', '{"estrellas":{"1-1":2}}'); await caches.open('bastion-v0.3.0'); await caches.open('formularios-merex-prueba'); await navigator.serviceWorker.register('/juegos/bastion/sw.js'); });
+  await q.waitForFunction(async () => !(await caches.has('bastion-v0.3.0')) && !(await navigator.serviceWorker.getRegistration('/juegos/bastion/'))); await q.goto(srv.base + 'juegos/bastion/'); await q.waitForSelector('.nodo'); ok(await q.evaluate(() => caches.has('formularios-merex-prueba')) && await q.locator('.nodo.si').count() === 2, 'quien tenía la app aparte llega al juego con su avance'); await c2.close();
+  };
+  await Promise.all([batalla(), enLaApp()]);
   ok(!errores.length, 'sin errores en la consola ' + errores.slice(0, 3).join(' | ')); await nav.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
