@@ -43,23 +43,30 @@ function mover(s, sombra) {
   s.vertexShader = VERTICE + s.vertexShader.replace('void main() {', 'void main() { vAcabado=acabado; vEfecto=anim.zw; vec3 pPose=position,nPose=normal; posar(pPose,nPose);')
     .replace('#include <beginnormal_vertex>', sombra ? '' : 'vec3 objectNormal=nPose;').replace('#include <begin_vertex>', 'vec3 transformed=pPose;');
 }
-export function materialFigura({ borde = 0.55 } = {}) {
+/** tramas: pinturas que se repiten sobre las piezas (DataArrayTexture; 0,5 no cambia el color). Ver `trama` en modelar.js. */
+export function materialFigura({ borde = 0.55, tramas = null } = {}) {
   const m = new MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     mover(s);
+    if (tramas) {
+      s.uniforms.tramas = { value: tramas }; s.vertexShader = 'attribute vec3 trama; varying vec3 vTrama;\n' + s.vertexShader.replace('vAcabado=acabado;', 'vAcabado=acabado; vTrama=trama;');
+      s.fragmentShader = 'uniform mediump sampler2DArray tramas; varying vec3 vTrama; float lustre;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 t=texture(tramas,vec3(vTrama.xy,floor(vTrama.z+.5))).rgb; float k=step(.5,vTrama.z); diffuseColor.rgb*=mix(vec3(1.),t*2.,k); lustre=mix(1.,clamp(t.g*2.4-.3,0.,1.35),k); }`);
+    }
     s.fragmentShader = FRAGMENTO + s.fragmentShader.replace('void main() {', 'void main() {' + DISOLVER).replace('#include <opaque_fragment>', `
       vec3 vista=normalize(vViewPosition);
       #if NUM_DIR_LIGHTS > 0
         float reflejo=pow(max(dot(normal,normalize(directionalLights[0].direction+vista)),0.),mix(10.,70.,vAcabado.y));
-        outgoingLight+=directionalLights[0].color*reflejo*vAcabado.y*vAcabado.y*.55;
+        outgoingLight+=directionalLights[0].color*reflejo*vAcabado.y*vAcabado.y*.55${tramas ? '*lustre' : ''};
       #endif
       float canto=pow(1.-max(dot(normal,vista),0.),3.);
       outgoingLight+=contra*canto*${borde.toFixed(2)}*clamp(.3+.8*normal.y,0.,1.)*(.4+diffuseColor.rgb);
+      ${tramas ? 'outgoingLight*=1.-.5*canto*clamp(.5-normal.y,0.,1.);' : ''}
       outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.7,vAcabado.x);
       outgoingLight=mix(outgoingLight,vec3(1.25),clamp(vEfecto.x,0.,1.));
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'figura' + borde;
+  m.customProgramCacheKey = () => 'figura' + borde + (tramas ? 't' : '');
   return m;
 }
 export function materialSombra() {
@@ -78,7 +85,7 @@ export function crearCopias(geometria, material, sombra, max = 32) {
     geometria.setAttribute('anim', anim);
     malla = grupo.malla = new InstancedMesh(geometria, material, tope);
     malla.instanceMatrix.setUsage(DynamicDrawUsage); malla.frustumCulled = false; malla.castShadow = !!sombra; malla.count = 0;
-    if (sombra) malla.customDepthMaterial = sombra;
+    if (sombra) malla.customDepthMaterial = sombra; const grandes = geometria.userData.conSombra, g = geometria; if (sombra && grandes) { malla.onBeforeShadow = () => g.setDrawRange(0, grandes); malla.onAfterShadow = () => g.setDrawRange(0, Infinity); }
     if (antes) { malla.instanceMatrix.array.set(antes.instanceMatrix.array.subarray(0, malla.instanceMatrix.array.length)); malla.receiveShadow = antes.receiveShadow; malla.castShadow = antes.castShadow; antes.removeFromParent(); antes.dispose(); }
     if (grupo.padre) grupo.padre.add(malla);
   }

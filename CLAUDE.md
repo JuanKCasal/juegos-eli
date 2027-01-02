@@ -22,7 +22,7 @@ Misma base que `formularios-merex`, que ya funciona en los teléfonos:
 
 - Sitio **estático**, sin compilación: HTML + CSS + JavaScript con módulos ES, publicado con GitHub Pages desde `main` /.
 - **Una sola app instalable con menú de juegos.** Se instala una vez; los juegos nuevos llegan con la actualización. Cada juego vive en su carpeta y se carga al abrirlo.
-- Los juegos dibujan en **3D con WebGL** («Zombis» desde la v0.4.0 **[Juan, 2026-12-31]**, «Carriles» desde la versión 3D **[Juan, 2027-01-01]**), con three.js en `js/lib/three.min.js` (única dependencia, licencia en `CREDITOS.md`). Las figuras se modelan por código: no hay archivos de modelos ni texturas.
+- Los juegos dibujan en **3D con WebGL** («Zombis» desde la v0.4.0 **[Juan, 2026-12-31]**, «Carriles» desde la versión 3D **[Juan, 2027-01-01]**), con three.js en `js/lib/three.min.js` (única dependencia, licencia en `CREDITOS.md`). Las figuras se modelan por código: no hay archivos de modelos ni texturas (las de «Bastión» se pintan por código al abrirlo).
 - **Lo que se ve es compartido:** personajes, zombis, jefes, objetos, adornos y aspecto de los mundos viven en `js/arte/` y los usan todos los juegos. Un cambio ahí se ve en todos: probar todos.
 - **Ajustes** (`je:app:`): `sonido`, `musica`, `vibracion`, `calidad` (`auto`, `alta`, `media`, `baja`) y `fps` (contador). Un juego en 3D usa `crearFluidez` y llama a su `.partida()` al empezar cada partida.
 - Rutas con `#`: `#/` (menú), `#/j/<juego>`, `#/ajustes`.

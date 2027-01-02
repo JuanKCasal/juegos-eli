@@ -9,7 +9,11 @@
 
 **Arte de «Bastión», primera mejora (v0.3.0, 2027-01-02):** publicada (PR 14); Juan aprobó el estilo. El suelo dejó de ser fichas sueltas: es un paisaje pintado por código (`juegos/bastion/terreno.js`), con la cuadrícula como trama fina. Detalle y medidas en «Estilo del arte» de `juegos/bastion/DISENO.md`.
 
-**Lo que sigue:** 1) confirmar con Juan que la actualización llegó a su teléfono; 2) seguir el arte de «Bastión» con el mismo estilo: torres, héroes y enemigos con más detalle, árboles y adornos, afinar ciénaga y cumbres; 3) pedirle los cuadros por segundo y cuánto tarda en abrir un nivel en su teléfono; 4) ajustar dificultad con lo que diga. **Modelo:** Opus, porque el estilo ya está definido y toca producir; Fable solo si Juan pide otro rumbo para el estilo.
+**Arte detallado de «Bastión» (v0.13.0, 2027-01-02):** torres, héroes, enemigos, árboles, ciénaga y cumbres rehechos con el estilo aprobado. Detalle y medidas en «Arte detallado» de `juegos/bastion/DISENO.md`. Publicado con el visto bueno de Juan. De paso se corrigió un fallo de `js/nucleo/bucle.js`, común a los cuatro juegos: el primer cuadro podía llegar con tiempo negativo y una torre recién puesta se veía gigante un instante.
+
+Juan dice (2027-01-02) que por ahora los juegos corren bien; no dio cuadros por segundo.
+
+**Lo que sigue:** 1) ajustar lo que Juan pida del arte al jugar; 2) preguntarle los cuadros por segundo de «Bastión» en su teléfono, porque las figuras tienen más detalle; 3) ajustar dificultad con lo que diga; 4) si quiere, llevar el estilo al mapa de mundos. **Modelo:** Opus, porque todo es ejecutar algo ya decidido; Fable solo si va lento en el teléfono y no se ve la causa.
 
 ### Los juegos de Eli
 **v0.11.0, combinaciones de armas y mejoras en «Zombis»:** publicada el 2027-01-01 con el visto bueno de Juan (PR 12). **Lo que sigue: ajustar según lo que digan Juan y Eli al jugar.** Cada mejora potencia su arma pareja desde el nivel 1, da un premio propio al nivel 5, y el marcador y la pausa muestran lo que falta para evolucionar. La dificultad se volvió a ajustar; detalle y números en `juegos/zombis/DISENO.md`. Dudoso: el jugador simulado «principiante» gana más que antes el mundo 1 (49 % frente a 28 %).
@@ -102,3 +106,4 @@ Revisado en GitHub el 2026-12-31:
 - **2027-01-01, v0.11.0:** combinaciones de armas y mejoras en «Zombis».
 - **2027-01-02, v0.11.1 y «Bastión» v0.2.0:** se publica la defensa de torres de Juan, como app aparte.
 - **2027-01-02, v0.12.0:** «Bastión» entra en la app y la portada pasa a ser de iconos.
+- **2027-01-02, v0.13.0:** arte detallado de «Bastión».

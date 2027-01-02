@@ -1,7 +1,7 @@
 /* Service worker: deja los juegos disponibles sin conexión.
    Al publicar cambios: subir VERSION (y APP_VERSION en js/config.js); archivos nuevos → ASSETS.
    El origen se comparte con otras apps: aquí solo se tocan cachés que empiezan con PREFIJO. */
-const VERSION = 'v0.12.0';
+const VERSION = 'v0.13.0';
 const PREFIJO = 'juegos-eli-';
 const CACHE = PREFIJO + VERSION;
 
@@ -61,6 +61,11 @@ const ASSETS = [
   'juegos/bastion/hex.js',
   'juegos/bastion/simulacion.js',
   'juegos/bastion/modelos.js',
+  'juegos/bastion/torres.js',
+  'juegos/bastion/gente.js',
+  'juegos/bastion/paisaje.js',
+  'juegos/bastion/taller.js',
+  'juegos/bastion/tramas.js',
   'juegos/bastion/dibujo.js',
   'juegos/bastion/terreno.js',
   'juegos/bastion/iconos.js',

@@ -6,13 +6,14 @@ import { crearAzar } from '../../js/nucleo/azar.js';
 import { LADO, ANCHO, FILA, COLS, FILAS, centro, clave, casillaEn, distancia } from './hex.js';
 import { TORRES, NIVEL_MAX } from './balance.js';
 import { crearSuelo, NIVEL_AGUA } from './terreno.js';
+import { crearTramas } from './tramas.js';
 import { ENEMIGO, HEROE, TORRE, BALA, PAISAJE, brazo, etapa, altoCabeza, marcaHex } from './modelos.js';
 
 const { sin, cos, min, max, floor, hypot, atan2, random, PI, abs } = Math, TAU = PI * 2, CABECEO = 1.02, LEJOS = 2600;
 export const TEMAS = {
-  valle: { suelo: ['#8fbf55', '#84b54c', '#9ac95f'], lado: '#7a5a3c', camino: ['#d9b27c', '#d0a871', '#e0bb88'], losa: '#c39a66', colina: '#a9cf68', roca: '#9c958a', agua: '#4fa8d8', fuera: '#6f9f46', cielo: '#a9cfd8', luz: ['#fff0d0', 2.7], amb: ['#dff0ff', '#7d8a58', 1.5], contra: '#ffe2b0', bosque: ['roble', 'roble', 'arbusto', 'roca'], lejos: ['roble', 'roble', 'roble', 'arbusto', 'monte'], chico: ['mata', 'flor', 'mata'], clima: null },
-  cienaga: { suelo: ['#6f8563', '#677d5d', '#788e69'], lado: '#4a4348', camino: ['#a8937c', '#9d8972', '#b19c85'], losa: '#8a7765', colina: '#869a6c', roca: '#7d7a80', agua: '#3f7f7a', fuera: '#55694f', cielo: '#7f8f96', luz: ['#ffe3c0', 2.2], amb: ['#c9d9e8', '#5a5a60', 1.6], contra: '#b9e0d0', bosque: ['muerto', 'muerto', 'lapida', 'hongo'], lejos: ['muerto', 'muerto', 'hongo', 'lapida', 'monte'], chico: ['mata', 'mata', 'mata'], clima: 'niebla' },
-  cumbres: { suelo: ['#e3ecf4', '#d8e3ee', '#edf3f9'], lado: '#6f7c94', camino: ['#a99f9c', '#9f9592', '#b3a9a5'], losa: '#8c8280', colina: '#f6fafd', roca: '#8590a5', agua: '#7cc4e6', fuera: '#c3d2e2', cielo: '#a8bfd8', luz: ['#fff3e0', 2.4], amb: ['#cfe2ff', '#8d98b0', 1.45], contra: '#cfe6ff', bosque: ['pino', 'pino', 'nevada', 'pino'], lejos: ['pino', 'pino', 'pino', 'nevada', 'montenevado'], chico: [], clima: 'nieve' }
+  valle: { suelo: ['#8fbf55', '#84b54c', '#9ac95f'], lado: '#7a5a3c', camino: ['#d9b27c', '#d0a871', '#e0bb88'], losa: '#c39a66', colina: '#a9cf68', roca: '#9c958a', agua: '#4fa8d8', fuera: '#6f9f46', cielo: '#a9cfd8', luz: ['#fff0d0', 2.7], amb: ['#dff0ff', '#7d8a58', 1.5], contra: '#ffe2b0', bosque: ['roble', 'haya', 'arbusto', 'roca', 'tocon'], lejos: ['roble', 'roble', 'haya', 'roble', 'arbusto', 'monte'], chico: ['mata', 'flor', 'mata'], clima: null },
+  cienaga: { suelo: ['#6f8563', '#677d5d', '#788e69'], lado: '#4a4348', camino: ['#a8937c', '#9d8972', '#b19c85'], losa: '#8a7765', colina: '#869a6c', roca: '#7d7a80', agua: '#3f7f7a', fuera: '#55694f', cielo: '#7f8f96', luz: ['#ffe3c0', 2.2], amb: ['#c9d9e8', '#5a5a60', 1.6], contra: '#b9e0d0', bosque: ['seco', 'sauce', 'hongo', 'lapida', 'seco2'], lejos: ['sauce', 'seco', 'sauce', 'seco2', 'hongo', 'sauce'], chico: ['matagris', 'juncos', 'matagris'], clima: 'niebla' },
+  cumbres: { suelo: ['#e3ecf4', '#d8e3ee', '#edf3f9'], lado: '#6f7c94', camino: ['#a99f9c', '#9f9592', '#b3a9a5'], losa: '#8c8280', colina: '#f6fafd', roca: '#8590a5', agua: '#7cc4e6', fuera: '#c3d2e2', cielo: '#a8bfd8', luz: ['#fff3e0', 2.4], amb: ['#cfe2ff', '#8d98b0', 1.45], contra: '#cfe6ff', bosque: ['pino', 'abeto', 'nevada', 'hielo', 'hito'], lejos: ['pino', 'abeto', 'pino', 'pino', 'nevada', 'montenevado'], chico: ['hierbafria', 'hierbafria'], clima: 'nieve' }
 };
 const ALTO = { libre: 0, camino: -5, castillo: 0, colina: 15, agua: -9, bosque: 0 };
 const C = { blanco: [1, 1, 1], negro: [0.05, 0.04, 0.08], oro: rgb('#ffd257'), fuego: rgb('#ff7a2e'), brasa: rgb('#ffc05a'), hielo: rgb('#8fe0ff'), veneno: rgb('#9be34a'), magia: rgb('#b58cff'), rojo: rgb('#ff4a48'), verde: rgb('#6fe06a'), polvo: rgb('#cbb694'), rayo: rgb('#bfe3ff'), rosa: rgb('#ff6bb0'), cian: rgb('#6fd6ff') };
@@ -42,7 +43,7 @@ export function crearDibujo(lienzo, pantalla) {
   const r = new WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
   r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1.02; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
   const escena = new Scene(), mini = new Scene(), camara = new PerspectiveCamera(20, 1, 400, 6000), camaraM = new OrthographicCamera(-1, 1, 1, -1, 1, 2000), niebla = new Fog('#fff', LEJOS + 250, LEJOS + 1500); escena.fog = niebla;
-  const material = materialFigura({ borde: 0.35 }), sombraMat = materialSombra(), matSuelo = new MeshLambertMaterial({ vertexColors: true }), estampas = crearEstampas(), barras = crearBarras(), disco = crearDisco(), disco2 = crearDisco(), discosZona = [0, 1, 2].map(crearDisco);
+  const tramas = crearTramas(), material = materialFigura({ borde: 0.35, tramas }), sombraMat = materialSombra(), matSuelo = new MeshLambertMaterial({ vertexColors: true }), estampas = crearEstampas(), barras = crearBarras(), disco = crearDisco(), disco2 = crearDisco(), discosZona = [0, 1, 2].map(crearDisco);
   const luz = new DirectionalLight('#fff', 2.5), ambiente = new HemisphereLight('#fff', '#888', 1.5), luzM = new DirectionalLight('#fff2dc', 2.7); luzM.position.set(-0.6, 1, 1); mini.add(luzM, new HemisphereLight('#fff', '#8a8a9a', 1.7));
   luz.castShadow = true; luz.shadow.mapSize.set(1536, 1536); luz.shadow.bias = -0.0008; luz.shadow.normalBias = 1.4; luz.shadow.intensity = 0.62; Object.assign(luz.shadow.camera, { left: -480, right: 480, top: 620, bottom: -620, near: 10, far: 2400 }); luz.shadow.camera.updateProjectionMatrix();
   const medio = { x: ANCHO * (COLS - 0.5) / 2, z: FILA * (FILAS - 1) / 2 }; luz.target.position.set(medio.x, 0, medio.z); luz.position.set(medio.x - 420, 1000, medio.z + 260);
@@ -58,6 +59,7 @@ export function crearDibujo(lienzo, pantalla) {
     brazo: (t) => grupo(`z_${t.rama === 'brea'}`, () => brazo(1, t.rama), 4, true),
     bala: (k, c, l) => grupo(`q_${k}${c || ''}`, () => BALA[k](c, l), 24), cosa: (k, n = 4) => grupo('k_' + k, PAISAJE[k], n, true), marca: () => grupo('marca', marcaHex, 8)
   };
+  const CHICOS = new Set(['mata', 'matagris', 'hierbafria', 'juncos', 'flor', 'nenufar']);
   const P = (fase = 0, marcha = 0, blanco = 0, deshace = 0, cabeceo = 0, rolido = 0) => ({ fase, marcha, blanco, deshace, cabeceo, rolido });
 
   /* ---------- Paisaje ---------- */
@@ -66,26 +68,26 @@ export function crearDibujo(lienzo, pantalla) {
     for (const g of fijos) g.soltar(); fijos.length = 0; for (const [k, g] of grupos) { g.soltar(); grupos.delete(k); } limpiar();
     if (suelo3) { escena.remove(...suelo3.mallas); suelo3.soltar(); }
     const fino = pantalla.densidad >= 1.5 && (navigator.deviceMemory || 4) >= 4 ? 2 : 1.25, su = crearSuelo(s, id, crearAzar(400 + s.nivel), { fino, anis: min(4, r.capabilities.getMaxAnisotropy()) });
-    const cosas = new Map(), asiento = [], RADIO = { roble: 24, arbusto: 12, roca: 20, muerto: 16, lapida: 14, hongo: 12, pino: 20, nevada: 20, monte: 46, montenevado: 46 };
+    const cosas = new Map(), asiento = [], RADIO = { roble: 24, haya: 20, arbusto: 13, roca: 20, tocon: 14, seco: 16, seco2: 16, sauce: 24, lapida: 14, hongo: 12, pino: 21, abeto: 21, nevada: 20, hielo: 16, hito: 14, monte: 52, montenevado: 52 };
     const pon = (k, x, y, z, g, e) => { if (!cosas.has(k)) cosas.set(k, []); cosas.get(k).push([x, y, z, g, e]); if (RADIO[k]) asiento.push([x, z, RADIO[k] * e, 0.34]); };
     for (let f = -7; f < FILAS + 7; f++) for (let c = -7; c < COLS + 7; c++) {
       const q = tablero.de(c, f), { x, z } = centro(c, f);
       if (q) {
         const y = ALTO[q.tipo]; q.y = y;
         if (q.tipo === 'camino') { if (az.n() < 0.5) { const a = az.n() * TAU, d = 24 + az.n() * 10; pon('piedrita', x + sin(a) * d, y, z + cos(a) * d, az.n() * 6, 0.7 + az.n() * 0.7); } }
-        else if (q.tipo === 'agua') { if (az.n() < 0.5 && id !== 'cumbres') pon('nenufar', x - 6, NIVEL_AGUA - 0.4, z, az.n() * 6, 1); }
+        else if (q.tipo === 'agua') { if (id === 'cumbres') { if (az.n() < 0.3) pon('hielo', x + az.entre(-30, 30), -3, z + (az.n() < 0.5 ? -34 : 34), az.n() * 6, 0.5); } else { if (az.n() < 0.6) pon('nenufar', x - 6, NIVEL_AGUA - 0.4, z, az.n() * 6, 1); const a = az.n() * TAU; pon('juncos', x + sin(a) * 31, -2, z + cos(a) * 31, az.n() * 6, 0.75); } }
         else if (q.tipo === 'colina') { for (let i = 0; i < 2; i++) { const a = (i * 2.6 + az.n() * 2), d = 43 + az.n() * 4; pon('piedrita', x + sin(a) * d, -1, z + cos(a) * d, az.n() * 6, 1.6 + az.n() * 1.4); } }
         else if (q.tipo === 'bosque') { pon(uno(tema.bosque), x, y, z, az.n() * 6, 0.9 + az.n() * 0.2); if (az.n() < 0.6) { const a = az.n() * TAU; pon(tema.bosque[2], x + sin(a) * 20, y, z + cos(a) * 20, az.n() * 6, 0.55); } }
         else if (q.tipo === 'libre' && tema.chico.length && az.n() < 0.3) { const a = az.n() * TAU, d = 14 + az.n() * 14; pon(uno(tema.chico), x + sin(a) * d, y, z + cos(a) * d, az.n() * 6, 0.9); }
       } else {
         const lejos = max(-c, c - COLS + 1, (-f) * 0.9, (f - FILAS + 1) * 0.9), salida = s.caminos.some((p) => hypot(p.pts[0].x - x, p.pts[0].z - z) < 45); if (salida) continue;
-        const k = lejos >= 3 && az.n() < 0.5 ? tema.lejos[4] : uno(tema.lejos.slice(0, 4)), al = (dx, dz) => [x + dx, su.altura(x + dx, z + dz) - 1, z + dz];
-        if (az.n() < 0.88) pon(k, ...al((az.n() - 0.5) * 18, (az.n() - 0.5) * 18), az.n() * 6, (k === tema.lejos[4] ? 0.8 : 0.95) + az.n() * 0.4);
-        if (az.n() < 0.6 && k !== tema.lejos[4]) pon(tema.lejos[0], ...al((az.n() - 0.5) * 50, (az.n() - 0.5) * 50), az.n() * 6, 0.6 + az.n() * 0.35);
+        const k = lejos >= 3 && az.n() < 0.45 ? tema.lejos[5] : uno(tema.lejos.slice(0, 5)), al = (dx, dz) => [x + dx, su.altura(x + dx, z + dz) - 1, z + dz];
+        if (az.n() < 0.88) pon(k, ...al((az.n() - 0.5) * 18, (az.n() - 0.5) * 18), az.n() * 6, (k.startsWith('monte') ? 0.8 : 0.95) + az.n() * 0.4);
+        if (az.n() < 0.6 && !k.startsWith('monte')) pon(tema.lejos[0], ...al((az.n() - 0.5) * 50, (az.n() - 0.5) * 50), az.n() * 6, 0.6 + az.n() * 0.35);
       }
     }
     su.asentar(asiento); const ms = su.cerrar(matSuelo); suelo3 = { ...su, mallas: [ms.malla, ms.agua, ms.risco].filter(Boolean) }; escena.add(...suelo3.mallas); terreno = ms.malla;
-    for (const [k, l] of cosas) { const g = crearCopias(k === 'piedrita' ? piedrita() : PAISAJE[k](), material, sombraMat, l.length).agregar(escena); g.sombra = k !== 'piedrita' && k !== 'mata' && k !== 'flor' && k !== 'nenufar'; g.malla.castShadow = g.sombra && sombras; g.malla.receiveShadow = false; for (const o of l) g.poner(o[0], o[1], o[2], o[3], o[4]); g.listo(); fijos.push(g); }
+    for (const [k, l] of cosas) { const g = crearCopias(k === 'piedrita' ? piedrita() : PAISAJE[k](), material, sombraMat, l.length).agregar(escena); g.sombra = k !== 'piedrita' && !CHICOS.has(k); g.malla.castShadow = g.sombra && sombras; g.malla.receiveShadow = false; g.lista = l; fijos.push(g); }
     const fin = tablero.caminos[0].at(-1), q = centro(...fin), cas = crearCopias(PAISAJE.castillo(), material, sombraMat, 1).agregar(escena); cas.sombra = true; cas.malla.castShadow = sombras; const prev = s.caminos[0].pts.at(-14); castillo = { x: q.x, z: q.z, giro: atan2(prev.x - q.x, prev.z - q.z) * 0.35, g: cas }; fijos.push(cas);
     const cue = crearCopias(PAISAJE.cueva(), material, sombraMat, s.caminos.length).agregar(escena); cue.sombra = true; cue.malla.castShadow = sombras; for (const p of s.caminos) cue.poner(p.pts[3].x, -4, p.pts[3].z - 6, 0, 0.95); cue.listo(); fijos.push(cue);
     luz.color.set(tema.luz[0]); luz.intensity = tema.luz[1]; ambiente.color.set(tema.amb[0]); ambiente.groundColor.set(tema.amb[1]); ambiente.intensity = tema.amb[2]; comunes.contra.value.set(tema.contra); niebla.color.set(tema.cielo);
@@ -204,9 +206,10 @@ export function crearDibujo(lienzo, pantalla) {
       else { const c = ra ? rgb(TORRES.magos.ramas[ra].color) : b.color ? rgb(b.color) : C.magia, k = 1 + ((b.fuerza || 1) - 1) * 0.35; M.poner(CELDA.brillo, b.px, b.py, b.pz, 50 * k, c, 1, 0, 1); M.poner(CELDA.humo, b.px, b.py, b.pz, 13 * k, C.blanco, 1); if (random() < 0.5) bit(CELDA.brillo, b.px, b.py, b.pz, 0, 0, 0, 24 * k, c, 0.25, { suma: 1 }); }
     }
   }
-  const copos = Array.from({ length: 70 }, (_, i) => ({ x: (i * 137.5) % 760 - 100, z: (i * 91.3) % 1100 - 120, f: (i * 0.618) % 1, v: 0.05 + (i % 7) * 0.008 }));
+  const LUCIERNAGA = rgb('#e8ff8a'), copos = Array.from({ length: 70 }, (_, i) => ({ x: (i * 137.5) % 760 - 100, z: (i * 91.3) % 1100 - 120, f: (i * 0.618) % 1, v: 0.05 + (i % 7) * 0.008 }));
   function clima() {
     if (tema.clima === 'nieve') for (const c of copos) { const k = (reloj * c.v + c.f) % 1; estampas.mundo.poner(CELDA.humo, c.x + sin(reloj + c.f * 9) * 16 + k * 60, 260 * (1 - k), c.z, 6, C.blanco, 0.9 * min(1, k * 6)); }
+    if (tema.clima === 'niebla') for (let i = 0; i < 26; i++) { const c = copos[i], k = sin(reloj * (0.5 + c.v) * 2 + c.f * 40); if (k > 0) estampas.mundo.poner(CELDA.brillo, c.x + sin(reloj * 0.4 + i) * 26, 22 + sin(reloj * 0.7 + i * 2) * 12, c.z + cos(reloj * 0.3 + i * 1.7) * 22, 17, LUCIERNAGA, k, 0, 1); }
     if (tema.clima === 'niebla') for (let i = 0; i < 9; i++) { const c = copos[i * 3], x = ((c.x + reloj * 9 + 300) % 1100) - 250; estampas.encima.poner(CELDA.humo, x, 30, c.z, 330, [0.8, 0.9, 0.88], 0.11); }
   }
 
@@ -239,9 +242,13 @@ export function crearDibujo(lienzo, pantalla) {
     camara.clearViewOffset(); let a = 4, b = 60, caja;
     const medir = (fov) => { camara.fov = fov; camara.updateProjectionMatrix(); camara.position.set(medio.x, sin(CABECEO) * LEJOS, medio.z + cos(CABECEO) * LEJOS); camara.lookAt(medio.x, 0, medio.z); camara.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const [x, z] of esquinas) { v.set(x, 0, z).project(camara); x0 = min(x0, v.x); x1 = max(x1, v.x); y0 = min(y0, v.y); y1 = max(y1, v.y); } return caja = [(x1 - x0) / 2 * W, (y1 - y0) / 2 * H, (y0 + y1) / 2]; };
     for (let i = 0; i < 24; i++) { const f = (a + b) / 2, [w, h] = medir(f); if (w > W - 4 || h > alto) a = f; else b = f; } medir(b);
-    const cy = H / 2 - caja[2] * H / 2, meta = margen.arriba + alto / 2; camara.setViewOffset(W, H, 0, cy - meta, W, H); camara.updateProjectionMatrix(); pos.copy(camara.position);
+    const cy = H / 2 - caja[2] * H / 2, meta = margen.arriba + alto / 2; camara.setViewOffset(W, H, 0, cy - meta, W, H); camara.updateProjectionMatrix(); pos.copy(camara.position); llenarFijos();
   }
   function medir() { W = pantalla.ancho; H = pantalla.alto; r.setPixelRatio(pantalla.densidad); r.setSize(W, H, false); encuadrar(); }
+  /** Adornos: solo los que caben en la pantalla; afuera hay cientos de árboles que nadie ve. */
+  function llenarFijos() {
+    camara.position.copy(pos); camara.updateMatrixWorld(); for (const g of fijos) if (g.lista) { g.vaciar(); for (const o of g.lista) { const m = 70 * o[4]; v.set(o[0] + (o[0] < medio.x ? m : -m), o[1], o[2]).project(camara); if (abs(v.x) > 1) continue; v.set(o[0], o[1], o[2] - 20).project(camara); if (v.y > 1.02) continue; v.set(o[0], o[1] + 1.4 * m, o[2]).project(camara); if (v.y < -1) continue; g.poner(...o); } g.listo(); }
+  }
   /** Punto del suelo bajo un píxel del lienzo. */
   function alSuelo(px, py, y = 0) { camara.position.copy(pos); camara.updateMatrixWorld(); v.set(px / W * 2 - 1, 1 - py / H * 2, 0.5).unproject(camara).sub(pos); const k = (y - pos.y) / v.y; return { x: pos.x + v.x * k, z: pos.z + v.z * k }; }
   /** Casilla bajo un píxel; tiene en cuenta que las colinas son más altas. */
@@ -263,5 +270,5 @@ export function crearDibujo(lienzo, pantalla) {
   function ponerSombras(si) { if (sombras === si) return; sombras = si; luz.castShadow = si; for (const g of [...grupos.values(), ...fijos]) g.malla.castShadow = si && g.sombra; }
   medir();
   return { medir, preparar, dibujar, evento, limpiar, encuadrar, alSuelo, casillaBajo, aPantalla, retratos, sombras: ponerSombras, get info() { return { ...r.info.render, programas: r.info.programs.length, geometrias: r.info.memory.geometries }; },
-    soltar() { for (const g of [...grupos.values(), ...fijos]) g.soltar(); suelo3?.soltar(); matSuelo.dispose(); estampas.soltar(); barras.soltar(); disco.soltar(); disco2.soltar(); for (const d of discosZona) d.soltar(); material.dispose(); sombraMat.dispose(); r.dispose(); r.forceContextLoss(); } };
+    soltar() { for (const g of [...grupos.values(), ...fijos]) g.soltar(); suelo3?.soltar(); matSuelo.dispose(); estampas.soltar(); barras.soltar(); disco.soltar(); disco2.soltar(); for (const d of discosZona) d.soltar(); material.dispose(); tramas.dispose(); sombraMat.dispose(); r.dispose(); r.forceContextLoss(); } };
 }

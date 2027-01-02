@@ -31,7 +31,7 @@ Casilla libre: construir. Torre: mejorar, rama, prioridad, vender. Camino: mover
 «Modo de prueba» (al final del mapa): abre todo y da 45 puntos sin tocar el avance real.
 
 ## Archivos
-`balance.js` (todos los números), `mapas.js` (niveles, tablero y oleadas), `hex.js`, `simulacion.js` (reglas, sin pantalla), `modelos.js`, `terreno.js` (suelo pintado), `dibujo.js`, `juego.js` (pantallas), `iconos.js`, `estilo.css`. `index.html` y `sw.js` solo atienden la dirección de cuando era una app aparte. Guarda en `je:bastion:` (`progreso`, `batalla` y `fluidez`); los ajustes son los de la app.
+`balance.js` (todos los números), `mapas.js` (niveles, tablero y oleadas), `hex.js`, `simulacion.js` (reglas, sin pantalla), `modelos.js` (enemigos y héroes; reúne las demás figuras), `torres.js`, `gente.js` (cuerpo, armas y ropa comunes), `paisaje.js` (árboles, rocas, castillo y cueva), `taller.js` (piezas y materiales), `tramas.js` (texturas pintadas), `terreno.js` (suelo pintado), `dibujo.js`, `juego.js` (pantallas), `iconos.js`, `estilo.css`. `index.html` y `sw.js` solo atienden la dirección de cuando era una app aparte. Guarda en `je:bastion:` (`progreso`, `batalla` y `fluidez`); los ajustes son los de la app.
 
 ## Auditoría del prototipo (2027-01-02) y versión 0.2.0
 | Hallazgo medido en el prototipo | Qué se hizo |
@@ -58,8 +58,15 @@ Navegador: `node pruebas/navegador-bastion.cjs [carpeta-para-capturas]`. Dibujo 
 - La cuadrícula queda como una trama fina, solo en las casillas donde se puede construir. Las colinas son riscos de piedra con la cima de hierba. El agua se mueve (ondas, brillos y espuma); en las cumbres es hielo.
 - Cada mundo tiene su paleta en `PINTURA`. El valle (nivel 1-1) es la muestra cuidada; ciénaga y cumbres usan el mismo sistema con colores propios, sin afinar.
 - Costo medido en la PC: unos 155 mil triángulos (antes 280 mil) y 30 órdenes de dibujo; abrir un nivel tarda unos 0,4 s más (1,3 s con el procesador frenado 4 veces). La pintura usa 2 puntos por unidad (1572 × 3144) en teléfonos con 4 GB o más y 1,25 en los demás. **Falta medirlo en un teléfono real.**
-- Lo que sigue en el arte: torres, héroes y enemigos con más detalle; árboles y adornos; afinar ciénaga y cumbres; pantallas del mapa.
+
+**Arte detallado (v0.13.0 de la app):** mismo estilo, sin tocar reglas ni números.
+- **Texturas pintadas por código** (`tramas.js`): piedra, teja, madera, malla, pelo, hojas y otras, en 13 capas de 128 puntos. Cada pieza elige la suya con `usa(m, 'piedra')`; multiplican el color de la figura.
+- **Sombra en los rincones** calculada al construir cada figura (`cerrar({ rincon })`).
+- Torres que cambian a la vista en los niveles 1, 3 y 5, y según la especialidad. Enemigos, jefes y héroes con ropa, armas y cara propias. Árboles de varias clases por mundo.
+- **Ciénaga:** charcos, tablas sobre el camino, hojarasca, sauces, árboles secos, juncos y luciérnagas. **Cumbres:** dunas, losas, roca pelada, huellas, hielo e hitos.
+- **Costo:** unas 375 a 460 mil caras con 13 torres (antes 335 a 416 mil). Cada figura tiene de 2 a 3 veces más detalle; se compensa sin dibujar los adornos fuera de pantalla y con sombras solo de las piezas grandes. Abrir un nivel tarda en la PC lo mismo que antes (0,75 s). **Falta medirlo en un teléfono real.**
+- Lo que sigue en el arte: pantallas del mapa.
 
 ## Pendiente
 - Fluidez en un teléfono real: «Mostrar cuadros por segundo» está en Ajustes. Opinión de Juan sobre dificultad y ritmo.
-- Arte muy detallado **[Juan]**: reglas y caminos ya están confirmados; falta definir el estilo.
+- Mapa de mundos: todavía es el dibujo plano del prototipo.
