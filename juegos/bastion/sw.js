@@ -1,7 +1,7 @@
 /* Service worker de «Bastión», aparte del de la app de Eli: deja el juego disponible sin conexión.
    Al publicar cambios: subir VERSION; archivos nuevos → ASSETS (también los de js/ que use).
    El origen se comparte con otras apps: aquí solo se tocan cachés que empiezan con PREFIJO. */
-const VERSION = 'v0.2.0';
+const VERSION = 'v0.3.0';
 const PREFIJO = 'bastion-';
 const CACHE = PREFIJO + VERSION;
 
@@ -18,6 +18,7 @@ const ASSETS = [
   'simulacion.js',
   'modelos.js',
   'dibujo.js',
+  'terreno.js',
   'iconos.js',
   'fuentes/grenze-latin-500-normal.woff2',
   'fuentes/grenze-latin-700-normal.woff2',

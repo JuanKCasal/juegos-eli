@@ -5,6 +5,7 @@ import { crearEstampas, CELDA, rgb } from '../../js/arte/sprites.js';
 import { crearAzar } from '../../js/nucleo/azar.js';
 import { LADO, ANCHO, FILA, COLS, FILAS, centro, clave, casillaEn, distancia } from './hex.js';
 import { TORRES, NIVEL_MAX } from './balance.js';
+import { crearSuelo, NIVEL_AGUA } from './terreno.js';
 import { ENEMIGO, HEROE, TORRE, BALA, PAISAJE, brazo, etapa, altoCabeza, marcaHex } from './modelos.js';
 
 const { sin, cos, min, max, floor, hypot, atan2, random, PI, abs } = Math, TAU = PI * 2, CABECEO = 1.02, LEJOS = 2600;
@@ -19,20 +20,6 @@ const rebote = (k) => (k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2)
 const ALTURA = { trasgo: 42, lobo: 44, orco: 56, murcielago: 72, chaman: 58, esqueleto: 54, espectro: 56, caballero: 58, gargola: 96, troll: 84, ogro: 92, negro: 90, rey: 98, liche: 104, dragon: 120 };
 const TAM = { troll: 0.9, ogro: 1, negro: 1, rey: 1.1, liche: 1.05, dragon: 1, lobo: 0.95 };
 
-/** Terreno de caras planas: cada casilla es una tapa con bisel y sus lados. */
-function crearTerreno() {
-  const P = [], N = [], K = [], col = new Color(), a = new Vector3(), b = new Vector3(), c = new Vector3();
-  const tri = (p, q, r, hex, k = 1) => { a.set(...p); b.set(...q).sub(a); c.set(...r).sub(a); b.cross(c).normalize(); col.set(hex); for (const v of [p, q, r]) { P.push(...v); N.push(b.x, b.y, b.z); K.push(col.r * k, col.g * k, col.b * k); } };
-  const esq = (x, z, r, y) => Array.from({ length: 6 }, (_, i) => [x + sin(i / 6 * TAU) * r, y, z + cos(i / 6 * TAU) * r]);
-  return {
-    casilla(x, z, y, tapa, lado, { canto = 2.6, r = 0.975, fondo = -34, luz = 1 } = {}) {
-      const t = esq(x, z, LADO * r - canto, y), m = esq(x, z, LADO * r, y - canto), f = esq(x, z, LADO * r, fondo);
-      for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; tri([x, y, z], t[i], t[j], tapa, luz); tri(t[i], m[i], m[j], tapa, luz * 1.06); tri(t[i], m[j], t[j], tapa, luz * 1.06); tri(m[i], f[i], f[j], lado, luz); tri(m[i], f[j], m[j], lado, luz); }
-    },
-    fondo(hex) { const [a, b, c, d] = [[-1200, -1200], [1900, -1200], [1900, 2100], [-1200, 2100]].map(([x, z]) => [x, -30, z]); tri(a, c, b, hex, 0.35); tri(a, d, c, hex, 0.35); },
-    cerrar() { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(K), 3)); return g; }
-  };
-}
 /** Barras de vida: todas en una sola orden de dibujo. */
 function crearBarras(tope = 160) {
   const g = new InstancedBufferGeometry(); let n = 0; g.setAttribute('position', new BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -60,7 +47,7 @@ export function crearDibujo(lienzo, pantalla) {
   luz.castShadow = true; luz.shadow.mapSize.set(1536, 1536); luz.shadow.bias = -0.0008; luz.shadow.normalBias = 1.4; luz.shadow.intensity = 0.62; Object.assign(luz.shadow.camera, { left: -480, right: 480, top: 620, bottom: -620, near: 10, far: 2400 }); luz.shadow.camera.updateProjectionMatrix();
   const medio = { x: ANCHO * (COLS - 0.5) / 2, z: FILA * (FILAS - 1) / 2 }; luz.target.position.set(medio.x, 0, medio.z); luz.position.set(medio.x - 420, 1000, medio.z + 260);
   escena.add(luz, luz.target, ambiente, disco.malla, disco2.malla, ...discosZona.map((d) => d.malla), barras.malla, estampas.mundo.malla, estampas.encima.malla, estampas.suelo.malla);
-  let W = 1, H = 1, reloj = 0, temblor = 0, sombras = true, tema = null, terreno = null, tablero = null, batalla = null, margen = { arriba: 90, abajo: 150 };
+  let W = 1, H = 1, reloj = 0, temblor = 0, sombras = true, tema = null, terreno = null, tablero = null, batalla = null, suelo3 = null, margen = { arriba: 90, abajo: 150 };
 
   const grupos = new Map(), fijos = [];
   function grupo(k, crear, n = 8, sombra = false) { let g = grupos.get(k); if (!g) { g = crearCopias(crear(), material, sombra ? sombraMat : null, n).agregar(escena); g.sombra = sombra; g.malla.castShadow = sombra && sombras; g.malla.receiveShadow = false; grupos.set(k, g); } return g; }
@@ -75,26 +62,30 @@ export function crearDibujo(lienzo, pantalla) {
 
   /* ---------- Paisaje ---------- */
   function preparar(s) {
-    batalla = s; tablero = s.tablero; const id = ['valle', 'cienaga', 'cumbres'][s.def.mundo]; tema = TEMAS[id]; const az = crearAzar(90 + s.nivel), t = crearTerreno(), uno = (l) => l[floor(az.n() * l.length)];
-    if (terreno) { escena.remove(terreno); terreno.geometry.dispose(); } for (const g of fijos) g.soltar(); fijos.length = 0; for (const [k, g] of grupos) { g.soltar(); grupos.delete(k); } limpiar();
-    const cosas = new Map(), pon = (k, x, y, z, g, e, color) => { const c = k; if (!cosas.has(c)) cosas.set(c, []); cosas.get(c).push([x, y, z, g, e]); };
-    for (let f = -6; f < FILAS + 5; f++) for (let c = -6; c < COLS + 6; c++) {
+    batalla = s; tablero = s.tablero; const id = ['valle', 'cienaga', 'cumbres'][s.def.mundo]; tema = TEMAS[id]; const az = crearAzar(90 + s.nivel), uno = (l) => l[floor(az.n() * l.length)];
+    for (const g of fijos) g.soltar(); fijos.length = 0; for (const [k, g] of grupos) { g.soltar(); grupos.delete(k); } limpiar();
+    if (suelo3) { escena.remove(...suelo3.mallas); suelo3.soltar(); }
+    const fino = pantalla.densidad >= 1.5 && (navigator.deviceMemory || 4) >= 4 ? 2 : 1.25, su = crearSuelo(s, id, crearAzar(400 + s.nivel), { fino, anis: min(4, r.capabilities.getMaxAnisotropy()) });
+    const cosas = new Map(), asiento = [], RADIO = { roble: 24, arbusto: 12, roca: 20, muerto: 16, lapida: 14, hongo: 12, pino: 20, nevada: 20, monte: 46, montenevado: 46 };
+    const pon = (k, x, y, z, g, e) => { if (!cosas.has(k)) cosas.set(k, []); cosas.get(k).push([x, y, z, g, e]); if (RADIO[k]) asiento.push([x, z, RADIO[k] * e, 0.34]); };
+    for (let f = -7; f < FILAS + 7; f++) for (let c = -7; c < COLS + 7; c++) {
       const q = tablero.de(c, f), { x, z } = centro(c, f);
       if (q) {
         const y = ALTO[q.tipo]; q.y = y;
-        if (q.tipo === 'camino') { t.casilla(x, z, y, uno(tema.camino), tema.lado, { canto: 2 }); for (let i = 0; i < 3; i++) { const a = az.n() * TAU, d = 8 + az.n() * 20; pon('piedrita', x + sin(a) * d, y, z + cos(a) * d, az.n() * 6, 0.6 + az.n() * 0.7); } }
-        else if (q.tipo === 'agua') { t.casilla(x, z, y, tema.agua, tema.lado, { canto: 1, r: 1, luz: 1 + az.n() * 0.08 }); if (az.n() < 0.5 && id !== 'cumbres') pon('nenufar', x - 6, y, z, az.n() * 6, 1); }
-        else if (q.tipo === 'colina') { t.casilla(x, z, y, tema.colina, tema.roca, { canto: 4, r: 0.93 }); for (let i = 0; i < 3; i++) { const a = (i + az.n()) * 2.1; pon('piedrita', x + sin(a) * 41, 2, z + cos(a) * 41, az.n() * 6, 2.6); } }
-        else { t.casilla(x, z, y, uno(tema.suelo), tema.lado); if (q.tipo === 'bosque') { pon(uno(tema.bosque), x, y, z, az.n() * 6, 0.9 + az.n() * 0.2); if (az.n() < 0.6) { const a = az.n() * TAU; pon(tema.bosque[2], x + sin(a) * 20, y, z + cos(a) * 20, az.n() * 6, 0.55); } } else if (q.tipo === 'libre' && tema.chico.length && az.n() < 0.4) { const a = az.n() * TAU, d = 14 + az.n() * 14; pon(uno(tema.chico), x + sin(a) * d, y, z + cos(a) * d, az.n() * 6, 0.9); } }
+        if (q.tipo === 'camino') { if (az.n() < 0.5) { const a = az.n() * TAU, d = 24 + az.n() * 10; pon('piedrita', x + sin(a) * d, y, z + cos(a) * d, az.n() * 6, 0.7 + az.n() * 0.7); } }
+        else if (q.tipo === 'agua') { if (az.n() < 0.5 && id !== 'cumbres') pon('nenufar', x - 6, NIVEL_AGUA - 0.4, z, az.n() * 6, 1); }
+        else if (q.tipo === 'colina') { for (let i = 0; i < 2; i++) { const a = (i * 2.6 + az.n() * 2), d = 43 + az.n() * 4; pon('piedrita', x + sin(a) * d, -1, z + cos(a) * d, az.n() * 6, 1.6 + az.n() * 1.4); } }
+        else if (q.tipo === 'bosque') { pon(uno(tema.bosque), x, y, z, az.n() * 6, 0.9 + az.n() * 0.2); if (az.n() < 0.6) { const a = az.n() * TAU; pon(tema.bosque[2], x + sin(a) * 20, y, z + cos(a) * 20, az.n() * 6, 0.55); } }
+        else if (q.tipo === 'libre' && tema.chico.length && az.n() < 0.3) { const a = az.n() * TAU, d = 14 + az.n() * 14; pon(uno(tema.chico), x + sin(a) * d, y, z + cos(a) * d, az.n() * 6, 0.9); }
       } else {
-        const lejos = max(-c, c - COLS + 1, (-f) * 0.9, (f - FILAS + 1) * 0.9), salida = s.caminos.some((p) => hypot(p.pts[0].x - x, p.pts[0].z - z) < 45), y = salida ? 0 : lejos > 1 ? az.n() * 10 * lejos * 0.6 : az.n() * 6;
-        t.casilla(x, z, y, tema.fuera, tema.lado, { luz: 0.74 - min(0.26, lejos * 0.05) + az.n() * 0.05 }); if (salida) continue;
-        const k = lejos >= 3 && az.n() < 0.5 ? tema.lejos[4] : uno(tema.lejos.slice(0, 4)); if (az.n() < 0.86) pon(k, x + (az.n() - 0.5) * 14, y, z + (az.n() - 0.5) * 14, az.n() * 6, (k === tema.lejos[4] ? 0.8 : 0.95) + az.n() * 0.35);
-        if (az.n() < 0.5 && k !== tema.lejos[4]) pon(tema.lejos[0], x + (az.n() - 0.5) * 46, y, z + (az.n() - 0.5) * 46, az.n() * 6, 0.6 + az.n() * 0.3);
+        const lejos = max(-c, c - COLS + 1, (-f) * 0.9, (f - FILAS + 1) * 0.9), salida = s.caminos.some((p) => hypot(p.pts[0].x - x, p.pts[0].z - z) < 45); if (salida) continue;
+        const k = lejos >= 3 && az.n() < 0.5 ? tema.lejos[4] : uno(tema.lejos.slice(0, 4)), al = (dx, dz) => [x + dx, su.altura(x + dx, z + dz) - 1, z + dz];
+        if (az.n() < 0.88) pon(k, ...al((az.n() - 0.5) * 18, (az.n() - 0.5) * 18), az.n() * 6, (k === tema.lejos[4] ? 0.8 : 0.95) + az.n() * 0.4);
+        if (az.n() < 0.6 && k !== tema.lejos[4]) pon(tema.lejos[0], ...al((az.n() - 0.5) * 50, (az.n() - 0.5) * 50), az.n() * 6, 0.6 + az.n() * 0.35);
       }
     }
-    t.fondo(tema.lado); terreno = new Mesh(t.cerrar(), matSuelo); terreno.receiveShadow = true; terreno.frustumCulled = false; escena.add(terreno);
-    for (const [k, l] of cosas) { const g = crearCopias(k === 'piedrita' ? piedrita() : PAISAJE[k](), material, sombraMat, l.length).agregar(escena); g.sombra = k !== 'piedrita' && k !== 'mata' && k !== 'flor'; g.malla.castShadow = g.sombra && sombras; g.malla.receiveShadow = false; for (const o of l) g.poner(o[0], o[1], o[2], o[3], o[4]); g.listo(); fijos.push(g); }
+    su.asentar(asiento); const ms = su.cerrar(matSuelo); suelo3 = { ...su, mallas: [ms.malla, ms.agua, ms.risco].filter(Boolean) }; escena.add(...suelo3.mallas); terreno = ms.malla;
+    for (const [k, l] of cosas) { const g = crearCopias(k === 'piedrita' ? piedrita() : PAISAJE[k](), material, sombraMat, l.length).agregar(escena); g.sombra = k !== 'piedrita' && k !== 'mata' && k !== 'flor' && k !== 'nenufar'; g.malla.castShadow = g.sombra && sombras; g.malla.receiveShadow = false; for (const o of l) g.poner(o[0], o[1], o[2], o[3], o[4]); g.listo(); fijos.push(g); }
     const fin = tablero.caminos[0].at(-1), q = centro(...fin), cas = crearCopias(PAISAJE.castillo(), material, sombraMat, 1).agregar(escena); cas.sombra = true; cas.malla.castShadow = sombras; const prev = s.caminos[0].pts.at(-14); castillo = { x: q.x, z: q.z, giro: atan2(prev.x - q.x, prev.z - q.z) * 0.35, g: cas }; fijos.push(cas);
     const cue = crearCopias(PAISAJE.cueva(), material, sombraMat, s.caminos.length).agregar(escena); cue.sombra = true; cue.malla.castShadow = sombras; for (const p of s.caminos) cue.poner(p.pts[3].x, -4, p.pts[3].z - 6, 0, 0.95); cue.listo(); fijos.push(cue);
     luz.color.set(tema.luz[0]); luz.intensity = tema.luz[1]; ambiente.color.set(tema.amb[0]); ambiente.groundColor.set(tema.amb[1]); ambiente.intensity = tema.amb[2]; comunes.contra.value.set(tema.contra); niebla.color.set(tema.cielo);
@@ -225,7 +216,7 @@ export function crearDibujo(lienzo, pantalla) {
     s.caminos.forEach((c, i) => { const n = c.pts.length, sep = 15, color = [C.rojo, C.fuego, C.rosa][i]; for (let k = max(0, reloj * 16) % sep; k < n; k += sep) { const p = c.pts[floor(k)]; estampas.suelo.poner(CELDA.humo, p.x, -2.5, p.z, 19, color, 0.85 * min(1, k / 20, (n - k) / 12)); } });
   }
   function dibujar(s, dt, ver = {}) {
-    if (!tema) return; reloj += dt; comunes.reloj.value = reloj; temblor = max(0, temblor - dt * 1.6); castillo.dano = max(0, (castillo.dano || 0) - dt * 3);
+    if (!tema) return; reloj += dt; comunes.reloj.value = reloj; suelo3.reloj.value = reloj; temblor = max(0, temblor - dt * 1.6); castillo.dano = max(0, (castillo.dano || 0) - dt * 3);
     for (const g of grupos.values()) g.vaciar(); cuenta.clear(); estampas.mundo.vaciar(); estampas.encima.vaciar(); estampas.suelo.vaciar(); barras.vaciar();
     castillo.g.vaciar(); castillo.g.poner(castillo.x, 0, castillo.z, castillo.giro, 0.98, P(0, 0, castillo.dano * 0.4)); castillo.g.listo();
     if (s) { torres(s, dt); enemigos(s, dt); heroe(s, dt); balas(s); efectos(s, dt); clima(); }
@@ -272,5 +263,5 @@ export function crearDibujo(lienzo, pantalla) {
   function ponerSombras(si) { if (sombras === si) return; sombras = si; luz.castShadow = si; for (const g of [...grupos.values(), ...fijos]) g.malla.castShadow = si && g.sombra; }
   medir();
   return { medir, preparar, dibujar, evento, limpiar, encuadrar, alSuelo, casillaBajo, aPantalla, retratos, sombras: ponerSombras, get info() { return { ...r.info.render, programas: r.info.programs.length, geometrias: r.info.memory.geometries }; },
-    soltar() { for (const g of [...grupos.values(), ...fijos]) g.soltar(); terreno?.geometry.dispose(); matSuelo.dispose(); estampas.soltar(); barras.soltar(); disco.soltar(); disco2.soltar(); for (const d of discosZona) d.soltar(); material.dispose(); sombraMat.dispose(); r.dispose(); r.forceContextLoss(); } };
+    soltar() { for (const g of [...grupos.values(), ...fijos]) g.soltar(); suelo3?.soltar(); matSuelo.dispose(); estampas.soltar(); barras.soltar(); disco.soltar(); disco2.soltar(); for (const d of discosZona) d.soltar(); material.dispose(); sombraMat.dispose(); r.dispose(); r.forceContextLoss(); } };
 }
