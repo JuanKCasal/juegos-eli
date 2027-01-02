@@ -1,8 +1,11 @@
 # HANDOFF — juegos-eli
 
-Última actualización: 2027-01-01
+Última actualización: 2027-01-02
 
 ## Punto de partida exacto
+**«Bastión», juego nuevo para Juan (defensa de torres medieval):** prototipo completo y jugable en la rama `claude/project-thread-e71jx3`, sin publicar y fuera del menú de Eli. Juan prueba una copia. **Lo que sigue:** ajustar con su opinión y decidir dónde vive; después, el arte detallado que pidió. Detalle en `juegos/bastion/DISENO.md`. Modelo: Opus para ajustes de reglas y números; Fable solo para definir el estilo del arte detallado, que es ambiguo y caro de rehacer.
+
+### Los juegos de Eli
 **v0.11.0, combinaciones de armas y mejoras en «Zombis»:** publicada el 2027-01-01 con el visto bueno de Juan (PR 12). **Lo que sigue: ajustar según lo que digan Juan y Eli al jugar.** Cada mejora potencia su arma pareja desde el nivel 1, da un premio propio al nivel 5, y el marcador y la pausa muestran lo que falta para evolucionar. La dificultad se volvió a ajustar; detalle y números en `juegos/zombis/DISENO.md`. Dudoso: el jugador simulado «principiante» gana más que antes el mundo 1 (49 % frente a 28 %).
 
 ### Lo anterior
