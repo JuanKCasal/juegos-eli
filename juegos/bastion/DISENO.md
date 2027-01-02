@@ -31,7 +31,7 @@ Casilla libre: construir. Torre: mejorar, rama, prioridad, vender. Camino: mover
 «Modo de prueba» (al final del mapa): abre todo y da 45 puntos sin tocar el avance real.
 
 ## Archivos
-`balance.js` (todos los números), `mapas.js` (niveles, tablero y oleadas), `hex.js`, `simulacion.js` (reglas, sin pantalla), `modelos.js`, `dibujo.js`, `juego.js` (pantallas), `iconos.js`, `estilo.css`, `inicio.js` e `index.html` (página propia). `manifest.webmanifest`, `sw.js` e `iconos/`: instalación y uso sin conexión, aparte de la app de Eli; al publicar cambios, subir `VERSION` en ese `sw.js`. Guarda en `je:bastion:` (`progreso`, `batalla` y ajustes).
+`balance.js` (todos los números), `mapas.js` (niveles, tablero y oleadas), `hex.js`, `simulacion.js` (reglas, sin pantalla), `modelos.js`, `terreno.js` (suelo pintado), `dibujo.js`, `juego.js` (pantallas), `iconos.js`, `estilo.css`, `inicio.js` e `index.html` (página propia). `manifest.webmanifest`, `sw.js` e `iconos/`: instalación y uso sin conexión, aparte de la app de Eli; al publicar cambios, subir `VERSION` en ese `sw.js`. Guarda en `je:bastion:` (`progreso`, `batalla` y ajustes).
 
 ## Auditoría del prototipo (2027-01-02) y versión 0.2.0
 | Hallazgo medido en el prototipo | Qué se hizo |
@@ -51,6 +51,14 @@ Casilla libre: construir. Torre: mejorar, rama, prioridad, vender. Camino: mover
 Con 8 campañas (2027-01-02): «bueno» y «normal» terminan siempre la campaña; «normal» gana al primer intento entre 75 y 100 % de las veces según el nivel y saca de 1,9 a 3 estrellas; de los «novatos» la terminan 3 de 8. Un nivel dura entre 3 y 13 minutos a velocidad ×1. En modo heroico, con 36 a 50 talentos, «bueno» gana alrededor del 50 al 100 %; 1-1 heroico es el más fácil. Ramas: la más floja por sí sola es hielo, que vale por frenar; el diezmo solo paga si se construye pronto.
 
 Navegador: `node pruebas/navegador-bastion.cjs [carpeta-para-capturas]`. Dibujo con el tablero lleno: unos 280 mil triángulos y 50 a 60 órdenes, sombras incluidas.
+
+## Estilo del arte [Propuesta, 2027-01-02; falta el visto bueno de Juan]
+**Maqueta pintada:** figuras en 3D sobre un paisaje pintado, en vez de fichas hexagonales sueltas. Primera mejora (v0.3.0, sin publicar), hecha en `terreno.js`:
+- Al abrir un nivel se pinta por código una sola imagen del suelo: prado con manchas de tono, hierba, flores y piedras; camino de tierra con rodadas, guijarros y orilla en sombra; laguna con orilla de arena; plaza empedrada ante el castillo. Se tiende sobre un relieve suave: camino y laguna hundidos, afueras onduladas.
+- La cuadrícula queda como una trama fina, solo en las casillas donde se puede construir. Las colinas son riscos de piedra con la cima de hierba. El agua se mueve (ondas, brillos y espuma); en las cumbres es hielo.
+- Cada mundo tiene su paleta en `PINTURA`. El valle (nivel 1-1) es la muestra cuidada; ciénaga y cumbres usan el mismo sistema con colores propios, sin afinar.
+- Costo medido en la PC: unos 155 mil triángulos (antes 280 mil) y 30 órdenes de dibujo; abrir un nivel tarda unos 0,4 s más (1,3 s con el procesador frenado 4 veces). La pintura usa 2 puntos por unidad (1572 × 3144) en teléfonos con 4 GB o más y 1,25 en los demás. **Falta medirlo en un teléfono real.**
+- Lo que sigue en el arte: torres, héroes y enemigos con más detalle; árboles y adornos; afinar ciénaga y cumbres; pantallas del mapa.
 
 ## Pendiente
 - Fluidez en un teléfono real: «Mostrar cuadros por segundo» está en Ajustes. Opinión de Juan sobre dificultad y ritmo.
