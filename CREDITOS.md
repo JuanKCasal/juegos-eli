@@ -1,6 +1,10 @@
 # Créditos
 
-Los juegos, sus figuras, dibujos y sonidos son propios. La música también: son tres temas originales que el navegador toca a partir de notas escritas en `js/nucleo/musica.js`, sin grabaciones ni melodías de otros. Se usa una biblioteca de terceros:
+Los juegos, sus figuras, dibujos y sonidos son propios. La música también: son cuatro temas originales que el navegador toca a partir de notas escritas en `js/nucleo/musica.js`, sin grabaciones ni melodías de otros. De terceros se usa esto:
+
+## Solo en «Bastión»
+- Iconos de https://game-icons.net (Lorc, Delapouite y otros autores), licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), sin cambios en el trazo. Están en `juegos/bastion/iconos.js`.
+- Letras Grenze y Grenze Gotisch, © 2019 The Grenze Project Authors y The Grenze Gotisch Project Authors (Omnibus-Type), licencia SIL Open Font License 1.1: `juegos/bastion/fuentes/OFL.txt`.
 
 ## three.js 0.188.0
 https://threejs.org — gráficos 3D. Está en `js/lib/three.min.js`, con solo las piezas que usan los juegos. Funciona sin conexión y no se comunica con ningún servidor.
