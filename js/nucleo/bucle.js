@@ -4,7 +4,7 @@ export function crearBucle({ paso, dibujar }) {
   let id = 0, antes = 0, resto = 0;
   function cuadro(ahora) {
     id = requestAnimationFrame(cuadro);
-    const t = Math.min(0.1, (ahora - antes) / 1000); // tras un tirón no intenta recuperar todo
+    const t = Math.max(0, Math.min(0.1, (ahora - antes) / 1000)); // tras un tirón no intenta recuperar todo; el primer cuadro puede traer una hora anterior a iniciar()
     antes = ahora;
     resto += t;
     while (resto >= DT) { paso(DT); resto -= DT; }

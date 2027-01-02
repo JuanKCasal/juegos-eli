@@ -19,16 +19,16 @@ export const PINTURA = {
     brizna: ['#2c6424', '#4f8f30', '#a8d462'], flores: ['#fff6d8', '#ffd84a', '#ff9ab8', '#c9a2ff'], trama: 'rgba(28,52,18,', roca: ['#7d766c', '#a29b8f', '#c2bcb0'], labio: '#5f9a3a', matas: 1, guijarros: 1
   },
   cienaga: {
-    hierba: ['#465c40', '#63785a', '#86976f'], seca: '#8a8a5c', fuera: '#3a4c3a', sombra: '#2a3830',
-    tierra: ['#6f6050', '#94806a', '#b39f86'], borde: '#3f3630', rodada: '#5a4c40', piedra: ['#666468', '#8a888c', '#aaa8ac'],
-    arena: '#6a6a50', lecho: ['#4f7f6a', '#2f5a58'], agua: { poco: '#6f9f80', hondo: '#2f5f5a', espuma: '#c9e6c0', hielo: false },
-    brizna: ['#35482f', '#5a7048', '#94a672'], flores: ['#c9a2ff', '#e6e0c0'], trama: 'rgba(16,26,20,', roca: ['#5a565c', '#7d7a80', '#9c999e'], labio: '#5f7352', matas: 0.8, guijarros: 0.7
+    hierba: ['#3c5638', '#5c7850', '#869c64'], seca: '#8c8650', fuera: '#31453a', sombra: '#22322c',
+    tierra: ['#5c4c40', '#806954', '#a68e72'], borde: '#33291f', rodada: '#463a30', piedra: ['#666468', '#8a888c', '#aaa8ac'],
+    arena: '#6a6a50', lecho: ['#4f7f6a', '#2f5a58'], agua: { poco: '#6f9f80', hondo: '#2f5f5a', espuma: '#b8d49a', hielo: false }, charcos: 1, tablas: 1, hojarasca: ['#a8703a', '#8a5230', '#c49a4a', '#6a4430'],
+    brizna: ['#35482f', '#5f7a48', '#a4b878'], flores: ['#c9a2ff', '#f0e8c0'], trama: 'rgba(16,26,20,', roca: ['#5a565c', '#7d7a80', '#9c999e'], labio: '#5f7352', matas: 0.8, guijarros: 0.7
   },
   cumbres: {
-    hierba: ['#c3d2e4', '#e2ebf4', '#fbfdff'], seca: '#d3dcea', fuera: '#b3c4d8', sombra: '#8fa3be',
+    hierba: ['#c8d8ec', '#e6eef8', '#fcfdff'], seca: '#dce6f2', fuera: '#a9bfdc', sombra: '#7f9ac2', dunas: 1, losas: 1,
     tierra: ['#7f7672', '#a59b96', '#c6bdb8'], borde: '#5f5a60', rodada: '#6f6866', piedra: ['#6f7890', '#8f98ad', '#b9c2d4'],
-    arena: '#c9d6e6', lecho: ['#a8d8f0', '#7cb6de'], agua: { poco: '#bfe6f8', hondo: '#8cc2e6', espuma: '#ffffff', hielo: true },
-    brizna: ['#8a9a7a', '#b4bf9a', '#e9f0f8'], flores: [], trama: 'rgba(60,80,120,', roca: ['#6f7890', '#8c96ac', '#b4bed0'], labio: '#eef4fa', matas: 0.25, guijarros: 0.8
+    arena: '#c9d6e6', lecho: ['#8fd0ee', '#4c98d0'], agua: { poco: '#bfe6f8', hondo: '#8cc2e6', espuma: '#ffffff', hielo: true },
+    brizna: ['#8d9fc0', '#b9cae2', '#ffffff'], flores: [], trama: 'rgba(60,80,120,', roca: ['#6f7890', '#8c96ac', '#b4bed0'], labio: '#eef4fa', matas: 0.25, guijarros: 0.8
   }
 };
 
@@ -159,6 +159,15 @@ export function crearSuelo(s, id, az, { fino = 2, anis = 4 } = {}) {
   // 1) manchas de luz y de sombra en el prado
   for (let i = 0; i < 70; i++) { const x = az.entre(-60, ANCHO * COLS + 20), z = az.entre(-80, FILA * FILAS + 60), r = az.entre(18, 46), cl = az.n() < 0.4; if (caminoEn(x, z) > 0.3 || aguaEn(x, z) > 0.25) continue; const g = c.createRadialGradient(x, z, 0, x, z, r); g.addColorStop(0, cl ? 'rgba(255,250,170,.09)' : 'rgba(10,40,20,.16)'); g.addColorStop(1, cl ? 'rgba(255,250,170,0)' : 'rgba(10,40,20,0)'); c.fillStyle = g; c.fillRect(x - r, z - r, r * 2, r * 2); }
 
+  /** Contorno irregular y cerrado alrededor de un punto. */
+  const mancha = (x, z, r, e = 0.7, k = 1) => { const n = 9, s = x * 7.3 + z * 3.1, p = Array.from({ length: n }, (_, i) => { const a = i / n * TAU, q = r * k * (0.8 + 0.34 * sin(a * 2 + s) * cos(a * 3 + s * 1.7)); return [x + cos(a) * q, z + sin(a) * q * e]; }); c.beginPath(); for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; i ? c.quadraticCurveTo(a[0], a[1], m[0], m[1]) : c.moveTo((p[n - 1][0] + a[0]) / 2, (p[n - 1][1] + a[1]) / 2) || c.quadraticCurveTo(a[0], a[1], m[0], m[1]); } c.closePath(); };
+  const sitio = (f, n = 40) => { for (let i = 0; i < n; i++) { const x = az.entre(-50, ANCHO * COLS + 10), z = az.entre(-60, FILA * FILAS + 40); if (f(x, z)) return [x, z]; } return null; };
+  // ciénaga: charcos turbios que reflejan el cielo, en el prado y en el camino
+  const charco = (x, z, r) => { c.fillStyle = 'rgba(38,28,20,.42)'; mancha(x, z, r, 0.66, 1.32); c.fill(); c.fillStyle = 'rgba(30,24,20,.55)'; mancha(x, z, r, 0.66, 1.12); c.fill(); const g = c.createLinearGradient(x, z - r * 0.7, x, z + r * 0.7); g.addColorStop(0, '#35504c'); g.addColorStop(0.55, '#5f8880'); g.addColorStop(1, '#a9c8ba'); c.fillStyle = g; mancha(x, z, r, 0.66); c.fill(); c.strokeStyle = 'rgba(226,244,226,.55)'; c.lineWidth = 0.9; c.beginPath(); c.ellipse(x - r * 0.1, z + r * 0.1, r * 0.55, r * 0.3, 0, 0.4, 2.4); c.stroke(); c.fillStyle = 'rgba(150,190,90,.75)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(x + az.entre(-0.6, 0.6) * r, z - az.entre(0, 0.4) * r, az.entre(0.6, 1.5), 0, TAU); c.fill(); } };
+  // cumbres: lomos de nieve que dejó el viento, con su sombra azul, y manchones de roca pelada
+  if (T.dunas) {
+    for (let i = 0; i < 90; i++) { const x = az.entre(-80, ANCHO * COLS + 40), z = az.entre(-160, FILA * FILAS + 160); if (caminoEn(x, z) > 0.12 || aguaEn(x, z) > 0.1) continue; const l = az.entre(14, 38), h = az.entre(3, 7), g = c.createLinearGradient(x, z - h * 1.6, x, z + h); g.addColorStop(0, 'rgba(96,134,196,0)'); g.addColorStop(0.5, 'rgba(96,134,196,.3)'); g.addColorStop(0.54, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x - l, z); c.quadraticCurveTo(x, z - h * 2.6, x + l, z - h * 0.4); c.quadraticCurveTo(x, z + h * 1.5, x - l, z); c.fill(); }
+  }
   // 2) camino: rodadas de carro, guijarros y terrones
   for (const cam of s.caminos) {
     const pts = cam.pts; for (const lado of [-1, 1]) {
@@ -170,6 +179,14 @@ export function crearSuelo(s, id, az, { fino = 2, anis = 4 } = {}) {
   for (const q of casillas) if (q.tipo === 'camino') {
     for (let i = 0; i < 26 * T.guijarros; i++) { const a = az.n() * TAU, d = sqrt(az.n()) * LADO * 1.02, x = q.x + sin(a) * d, z = q.z + cos(a) * d, m = caminoEn(x, z); if (m < 0.45) continue; const orilla = m < 0.8; if (!orilla && az.n() < 0.55) continue; piedra(x, z, orilla ? az.entre(1.2, 3.4) : az.entre(0.8, 2), T.piedra, az.n()); }
     for (let i = 0; i < 7; i++) { const a = az.n() * TAU, d = sqrt(az.n()) * LADO, x = q.x + sin(a) * d, z = q.z + cos(a) * d; if (caminoEn(x, z) < 0.7) continue; c.fillStyle = az.n() < 0.5 ? 'rgba(60,40,20,.16)' : 'rgba(255,240,200,.16)'; c.beginPath(); c.ellipse(x, z, az.entre(2, 6), az.entre(1, 2.6), az.n() * 3, 0, TAU); c.fill(); }
+  }
+  if (T.charcos) { for (let i = 0; i < 15; i++) { const p = sitio((x, z) => caminoEn(x, z) < 0.05 && aguaEn(x, z) < 0.05); if (p) charco(...p, az.entre(6, 14)); } for (let i = 0; i < 9; i++) { const p = sitio((x, z) => caminoEn(x, z) > 0.97, 200); if (p) charco(...p, az.entre(4, 8)); } }
+  // pasarelas de tablones sobre el barro
+  if (T.tablas) for (const cam of s.caminos) { const pts = cam.pts; for (let i = 22; i < pts.length - 26; i += 24 + floor(az.n() * 30)) { const n = 4 + floor(az.n() * 4); for (let k = 0; k < n; k++) { const p = pts[i + k * 2], q = pts[i + k * 2 + 1]; if (!q) break; const a = Math.atan2(q.z - p.z, q.x - p.x) + az.entre(-0.07, 0.07), l = az.entre(40, 50); c.save(); c.translate(p.x + az.entre(-2, 2), p.z + az.entre(-2, 2)); c.rotate(a); c.fillStyle = 'rgba(20,12,8,.5)'; c.fillRect(-3.6, -l / 2 - 1, 8.6, l + 1.6); const v = az.n(); c.fillStyle = v < 0.5 ? '#80603f' : '#94734c'; c.beginPath(); c.roundRect(-3.7, -l / 2, 7.2, l, 1); c.fill(); c.fillStyle = 'rgba(240,214,168,.3)'; c.fillRect(-3.4, -l / 2 + 1, 1.7, l - 2); c.strokeStyle = 'rgba(40,24,14,.5)'; c.lineWidth = 0.5; c.beginPath(); for (const x of [-0.8, 1, 2.4]) { c.moveTo(x, -l / 2 + az.entre(0, 8)); c.lineTo(x, l / 2 - az.entre(0, 8)); } c.stroke(); c.fillStyle = '#2c1c12'; for (const y of [-l / 2 + 4, l / 2 - 4]) { c.beginPath(); c.arc(0, y, 0.9, 0, TAU); c.fill(); } c.restore(); } } }
+  // losas de piedra gastadas, con nieve acumulada en las orillas
+  if (T.losas) for (const q of casillas) if (q.tipo === 'camino') {
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + az.n(), d = sqrt((i + 0.5) / 9) * LADO * 0.72, x = q.x + sin(a) * d, z = q.z + cos(a) * d; if (caminoEn(x, z) > 0.86) piedra(x, z, az.entre(4.4, 7.4), ['#85808a', '#a6a2aa', '#cbc9d0'], az.n() * 0.8); }
+    for (let i = 0; i < 12; i++) { const a = az.n() * TAU, d = LADO * az.entre(0.6, 1), x = q.x + sin(a) * d, z = q.z + cos(a) * d, m = caminoEn(x, z); if (m < 0.5 || m > 0.84) continue; const r = az.entre(5, 11), g = c.createRadialGradient(x, z, 0, x, z, r); g.addColorStop(0, 'rgba(244,249,255,.85)'); g.addColorStop(0.6, 'rgba(232,241,252,.5)'); g.addColorStop(1, 'rgba(232,241,252,0)'); c.fillStyle = g; c.fillRect(x - r, z - r, r * 2, r * 2); }
   }
   // 3) plaza empedrada ante el castillo y tierra quemada ante cada cueva
   { const f = tablero.caminos[0].at(-1), q = centro(...f); sombraSuave(q.x, q.z, 60, 0.28);
@@ -192,6 +209,13 @@ export function crearSuelo(s, id, az, { fino = 2, anis = 4 } = {}) {
   pintarMatas();
   for (let i = 0; i < (T.flores.length ? 46 : 0); i++) { const x = az.entre(-40, ANCHO * COLS), z = az.entre(-40, FILA * FILAS + 20), col = T.flores[floor(az.n() * T.flores.length)]; if (!enPrado(x, z) || caminoEn(x, z) > 0.15) continue; for (let k = 0, n = 4 + floor(az.n() * 9); k < n; k++) { const a = az.n() * TAU, d = sqrt(az.n()) * 13, fx = x + cos(a) * d, fz = z + sin(a) * d * 0.8; if (!enPrado(fx, fz)) continue; c.strokeStyle = tono(T.brizna, 0.2); c.lineWidth = 0.5; c.beginPath(); c.moveTo(fx, fz + 2.2); c.lineTo(fx, fz); c.stroke(); c.fillStyle = 'rgba(20,30,10,.3)'; c.beginPath(); c.arc(fx + 0.4, fz - 0.3, 1.5, 0, TAU); c.fill(); c.fillStyle = col; for (let e = 0; e < 5; e++) { c.beginPath(); c.arc(fx + cos(e * 1.257) * 0.9, fz + sin(e * 1.257) * 0.9, 0.78, 0, TAU); c.fill(); } c.fillStyle = '#e8a020'; c.beginPath(); c.arc(fx, fz, 0.55, 0, TAU); c.fill(); } }
   for (let i = 0; i < 150; i++) { const x = az.entre(-60, ANCHO * COLS + 20), z = az.entre(-100, FILA * FILAS + 100); if (!enPrado(x, z)) continue; const n = 1 + floor(az.n() * 3); for (let k = 0; k < n; k++) piedra(x + az.entre(-5, 5), z + az.entre(-4, 4), az.entre(1.2, 3.6), T.piedra, az.n()); }
+  if (T.hojarasca) for (let i = 0; i < 900; i++) { const x = az.entre(-80, ANCHO * COLS + 40), z = az.entre(-150, FILA * FILAS + 150); if (aguaEn(x, z) > 0.4) continue; c.fillStyle = T.hojarasca[i % 4]; c.globalAlpha = 0.75; c.beginPath(); c.ellipse(x, z, az.entre(0.9, 1.9), az.entre(0.5, 0.9), az.n() * 3, 0, TAU); c.fill(); } c.globalAlpha = 1;
+  if (T.dunas) {
+    for (let i = 0; i < 15; i++) { const p = sitio((x, z) => caminoEn(x, z) < 0.06 && aguaEn(x, z) < 0.05); if (!p) continue; const r = az.entre(7, 14); c.fillStyle = 'rgba(112,120,140,.5)'; mancha(...p, r, 0.6, 1.1); c.fill(); for (let k = 0; k < 9; k++) { const a = az.n() * TAU, d = sqrt(az.n()) * r; piedra(p[0] + cos(a) * d, p[1] + sin(a) * d * 0.6, az.entre(1.2, 4), T.roca, az.n()); } const l = lote('#a8925e', 0.9), b = lote('#d8c68e', 0.6); for (let k = 0; k < 16; k++) { const a = az.n() * TAU, x = p[0] + cos(a) * r, z = p[1] + sin(a) * r * 0.6, o = k % 2 ? l : b; o.moveTo(x, z); o.lineTo(x + az.entre(-2, 2), z - az.entre(3, 6)); } soltarLotes(); }
+    // huellas que cruzan la nieve
+    for (let i = 0; i < 4; i++) { const p = sitio((x, z) => caminoEn(x, z) < 0.05); if (!p) continue; let [x, z] = p, a = az.n() * TAU; for (let k = 0; k < 22; k++) { a += az.entre(-0.14, 0.14); x += cos(a) * 6; z += sin(a) * 6; if (!enPrado(x, z)) break; const d = k % 2 ? 1.7 : -1.7, px0 = x - sin(a) * d, pz0 = z + cos(a) * d; c.fillStyle = 'rgba(92,124,178,.5)'; c.beginPath(); c.ellipse(px0, pz0, 1.9, 1.2, a, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.ellipse(px0 - 0.5, pz0 + 0.9, 1.5, 0.5, a, 0, TAU); c.fill(); } }
+    c.fillStyle = '#ffffff'; for (let i = 0; i < 420; i++) { const x = az.entre(-80, ANCHO * COLS + 40), z = az.entre(-120, FILA * FILAS + 120); if (!enPrado(x, z)) continue; const r = az.entre(0.3, 0.8); c.fillRect(x - r * 2, z - 0.2, r * 4, 0.4); c.fillRect(x - 0.2, z - r * 2, 0.4, r * 4); }
+  }
   for (const q of casillas) if (q.tipo === 'colina') {
     const g = c.createRadialGradient(q.x + 4, q.z - 4, LADO * 0.8, q.x + 4, q.z - 4, LADO * 1.7); g.addColorStop(0, 'rgba(10,18,8,.5)'); g.addColorStop(1, 'rgba(10,18,8,0)'); c.fillStyle = g; c.beginPath(); c.rect(q.x - 80, q.z - 80, 160, 160); c.arc(q.x, q.z, LADO * 0.8, 0, TAU, true); c.fill('evenodd');
     const h = c.createRadialGradient(q.x - 6, q.z + 6, 2, q.x, q.z, LADO * 0.86); h.addColorStop(0, 'rgba(255,250,170,.2)'); h.addColorStop(1, 'rgba(255,250,170,.04)'); c.fillStyle = h; c.beginPath(); c.arc(q.x, q.z, LADO * 0.86, 0, TAU); c.fill();

@@ -38,11 +38,14 @@ export const estrella = (r, x = 0, y = 0, p = 5, k = 0.48) => Array.from({ lengt
 export const corazon = (r, x = 0, y = 0) => Array.from({ length: 20 }, (_, i) => { const t = i / 20 * TAU; return [x + r * sin(t) ** 3, y + r * (0.82 * cos(t) - 0.32 * cos(2 * t) - 0.13 * cos(3 * t) - 0.05 * cos(4 * t))]; });
 export const cuadro = (w, h, x = 0, y = 0) => [[x, y + h], [x + w, y + h], [x + w, y], [x + w, y - h], [x, y - h], [x - w, y - h], [x - w, y], [x - w, y + h]];
 
+/** Azar fijo para modelar: siempre la misma figura. Devuelve una función que da números de 0 a 1. */
+export function dado(semilla = 1) { let a = semilla * 7919 + 13; return () => { a = (a * 16807) % 2147483647; return (a & 0xffffff) / 0x1000000; }; }
+
 /** detalle: 1 para el héroe; menos para figuras que se repiten muchas veces. */
 export function modelo({ detalle = 1 } = {}) {
-  const P = [], N = [], C = [], H = [], A = [], I = [];
+  const P = [], N = [], C = [], H = [], A = [], I = [], U = [], piezas = [];
   const M = new Matrix4(), L = new Matrix4(), G = new Matrix4(), v = new Vector3(), pila = [];
-  let hueso = [0, 0, 0, 0], acabado = [0, 0.25];
+  let hueso = [0, 0, 0, 0], acabado = [0, 0.25], trama = [0, 1, false], conTrama = false;
   const seg = (n, m = 5) => max(m, Math.round(n * detalle));
 
   function matriz(L, { p = [0, 0, 0], r, e } = {}) {
@@ -81,8 +84,45 @@ export function modelo({ detalle = 1 } = {}) {
       else C.push(...lineal(col(i / nu, j / nv)));
       H.push(hueso[0], hueso[1], hueso[2], hueso[3]); A.push(ac[0], ac[1]);
     }
+    medirTrama(pos, nu, w); let g = 0; for (let e = 0; e < 3; e++) { let a = 1e9, b = -1e9; for (let k = e; k < pos.length; k += 3) { a = min(a, pos[k]); b = max(b, pos[k]); } g += b - a; } piezas.push([I.length, g]);
+    if (op.duro) return aristas(base, caras, alReves);
     for (let k = 0; k < caras.length; k += 3) alReves ? I.push(base + caras[k], base + caras[k + 2], base + caras[k + 1]) : I.push(base + caras[k], base + caras[k + 1], base + caras[k + 2]);
     return m;
+  }
+  /** Dónde cae la trama sobre la pieza: u da la vuelta (con repeticiones enteras, sin costura) y v la recorre a lo largo. */
+  function medirTrama(pos, nu, w) {
+    const [capa, e, gira] = trama; if (!capa) { for (let i = 0; i < (nu + 1) * w; i++) U.push(0, 0, 0); return; }
+    const d = (a, b) => sqrt((pos[a * 3] - pos[b * 3]) ** 2 + (pos[a * 3 + 1] - pos[b * 3 + 1]) ** 2 + (pos[a * 3 + 2] - pos[b * 3 + 2]) ** 2), largo = [0]; let vuelta = 0;
+    for (let j = 0; j < w; j++) { let s = 0; for (let i = 0; i < nu; i++) s += d(i * w + j, (i + 1) * w + j); vuelta = max(vuelta, s); if (j) largo.push(largo[j - 1] + d(j - 1, j)); }
+    const n = max(1, Math.round(vuelta / e));
+    for (let i = 0; i <= nu; i++) for (let j = 0; j < w; j++) gira ? U.push(largo[j] / e, i / nu * n, capa) : U.push(i / nu * n, largo[j] / e, capa);
+  }
+  /** Cantos vivos: cada cara con su propia normal. Para piedra, cristal y techos. */
+  function aristas(base, caras, alReves) {
+    const copia = (l, k, n) => { for (let i = 0; i < n; i++) l.push(l[k * n + i]); }, ini = P.length / 3, orden = [];
+    for (let k = 0; k < caras.length; k += 3) {
+      const t = alReves ? [caras[k], caras[k + 2], caras[k + 1]] : [caras[k], caras[k + 1], caras[k + 2]], [a, b, c] = t.map((q) => (base + q) * 3);
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2], n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx], l = sqrt(n[0] ** 2 + n[1] ** 2 + n[2] ** 2) || 1;
+      for (const q of t) { const o = base + q; copia(P, o, 3); copia(C, o, 3); copia(H, o, 4); copia(A, o, 2); copia(U, o, 3); N.push(n[0] / l, n[1] / l, n[2] / l); orden.push(orden.length); }
+    }
+    // los puntos compartidos ya no se usan: se quitan para no gastar memoria
+    const quita = ini - base; for (const [l, n] of [[P, 3], [N, 3], [C, 3], [H, 4], [A, 2], [U, 3]]) l.splice(base * n, quita * n);
+    for (const o of orden) I.push(base + o); return m;
+  }
+  /** Oscurece los rincones: mira alrededor de cada punto cuánto lo tapa el resto de la figura (y el suelo). */
+  function rincones(fuerza, suelo) {
+    const q = 2.6, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { lo[i % 3] = min(lo[i % 3], P[i]); hi[i % 3] = max(hi[i % 3], P[i]); }
+    const nx = Math.ceil((hi[0] - lo[0]) / q) + 1, ny = Math.ceil((hi[1] - lo[1]) / q) + 1, nz = Math.ceil((hi[2] - lo[2]) / q) + 1, lleno = new Uint8Array(nx * ny * nz);
+    for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, l = max(abs(P[a] - P[b]) + abs(P[a + 1] - P[b + 1]) + abs(P[a + 2] - P[b + 2]), abs(P[a] - P[c]) + abs(P[a + 1] - P[c + 1]) + abs(P[a + 2] - P[c + 2])), n = min(12, max(1, Math.ceil(l / q)));
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { const u = i / n, v = j / n, w = 1 - u - v; lleno[((P[a + 1] * w + P[b + 1] * u + P[c + 1] * v - lo[1]) / q | 0) * nx * nz + ((P[a + 2] * w + P[b + 2] * u + P[c + 2] * v - lo[2]) / q | 0) * nx + ((P[a] * w + P[b] * u + P[c] * v - lo[0]) / q | 0)] = 1; } }
+    const rumbos = []; for (let i = 0; i < 12; i++) { const y = 1 - (i + 0.5) / 6, r = sqrt(1 - y * y); rumbos.push([cos(i * 2.4) * r, y, sin(i * 2.4) * r]); }
+    for (let i = 0; i < P.length / 3; i++) {
+      if (A[i * 2] > 0.3) continue; const k = i * 3, a = N[k], b = N[k + 1], c = N[k + 2]; let tapa = 0, total = 0;
+      for (const [x, y, z] of rumbos) { let dx = x, dy = y, dz = z, p = a * x + b * y + c * z; if (p < 0) { dx = -x; dy = -y; dz = -z; p = -p; } p += 0.15; total += p;
+        for (let s = 0; s < 4; s++) { const e = [1.2, 3.4, 7, 12][s], py = P[k + 1] + b * 2.4 + dy * e; if (suelo && py < 0) { tapa += p * (1 - s * 0.2); break; } const gx = (P[k] + a * 2.4 + dx * e - lo[0]) / q, gy = (py - lo[1]) / q, gz = (P[k + 2] + c * 2.4 + dz * e - lo[2]) / q; if (gx < 0 || gy < 0 || gz < 0 || gx >= nx || gy >= ny || gz >= nz) continue; if (lleno[(gy | 0) * nx * nz + (gz | 0) * nx + (gx | 0)]) { tapa += p * (1 - s * 0.2); break; } } }
+      const o = fuerza * tapa / total, arriba = 1 + 0.1 * max(0, b); // sombra algo violeta, luz algo cálida
+      C[k] *= (1 - o * 0.94) * arriba; C[k + 1] *= (1 - o) * arriba; C[k + 2] *= (1 - o * 0.9);
+    }
   }
   const pot = (x, e) => (e === 1 ? x : sign(x) * abs(x) ** e);
 
@@ -92,6 +132,21 @@ export function modelo({ detalle = 1 } = {}) {
     hueso(n, p = [0, 0, 0]) { v.set(...p).applyMatrix4(M); hueso = [n, v.x, v.y, v.z]; return m; },
     /** luz: brilla sola (0 a 1). lustre: reflejo (0 mate, 1 metal o vidrio). */
     acabado(luz = 0, lustre = 0.25) { acabado = [luz, lustre]; return m; },
+    /** Trama pintada de las piezas que siguen: número de capa, cuánto mide y si va acostada. Sin argumentos, lisa. */
+    trama(capa = 0, medida = 24, gira = false) { trama = [capa, medida, gira]; conTrama ||= capa > 0; return m; },
+    /** Hojas, mechones o plumas: rombos sueltos de dos triángulos. Cada uno: [punto, hacia dónde crece, normal, largo, ancho, color]. doble: se ven también por detrás. */
+    hojas(lista, doble = false) {
+      piezas.push([I.length, 0]);
+      for (const [p, d, n, largo, ancho, col] of lista) {
+        const base = P.length / 3, x = d[1] * n[2] - d[2] * n[1], y = d[2] * n[0] - d[0] * n[2], z = d[0] * n[1] - d[1] * n[0], l = ancho / 2 / (sqrt(x * x + y * y + z * z) || 1), c = lineal(col), k = 0.45 * largo;
+        const pts = [p, [p[0] + d[0] * k + x * l, p[1] + d[1] * k + y * l, p[2] + d[2] * k + z * l], [p[0] + d[0] * largo, p[1] + d[1] * largo, p[2] + d[2] * largo], [p[0] + d[0] * k - x * l, p[1] + d[1] * k - y * l, p[2] + d[2] * k - z * l]];
+        pts.forEach((q, i) => { v.set(...q).applyMatrix4(M); P.push(v.x, v.y, v.z); v.set(...n).transformDirection(M); N.push(v.x, v.y, v.z); const t = i === 0 ? 0.7 : i === 2 ? 1.18 : 1; C.push(c[0] * t, c[1] * t, c[2] * t); H.push(...hueso); A.push(...acabado); U.push(0, 0, 0); });
+        // la cara que mira hacia la normal
+        const [a, b, c2] = [0, 1, 2].map((i) => (base + i) * 3), ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c2] - P[a], wy = P[c2 + 1] - P[a + 1], wz = P[c2 + 2] - P[a + 2], q = (uy * wz - uz * wy) * N[a] + (uz * wx - ux * wz) * N[a + 1] + (ux * wy - uy * wx) * N[a + 2];
+        if (doble || q > 0) I.push(base, base + 1, base + 2, base, base + 2, base + 3); if (doble || q <= 0) I.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      }
+      return m;
+    },
     /** Mueve, gira o escala lo que se agregue dentro de f. */
     en(op, f) { pila.push(M.clone()); M.multiply(matriz(new Matrix4(), op)); f(m); M.copy(pila.pop()); return m; },
 
@@ -167,16 +222,21 @@ export function modelo({ detalle = 1 } = {}) {
       }, col, op);
     },
     get triangulos() { return I.length / 3; },
-    /** sombra: oscurece lo que está pegado al suelo, para dar peso. */
-    cerrar({ sombra = 26, minimo = 0.68 } = {}) {
+    /** sombra: oscurece lo que está pegado al suelo, para dar peso. rincon: cuánto se oscurecen los huecos (0 a 1).
+     *  menor: con `rincon`, las piezas más chicas que esto (ancho + alto + fondo) no echan sombra. */
+    cerrar({ sombra = 26, minimo = 0.68, rincon = 0, suelo = true, menor = 17 } = {}) {
+      if (rincon) rincones(rincon, suelo);
       if (sombra) for (let i = 0; i < P.length / 3; i++) {
         if (A[i * 2] > 0) continue;
         const k = min(1, max(0, P[i * 3 + 1] / sombra)), q = mezcla(minimo, 1, k) * (N[i * 3 + 1] < -0.4 ? 0.8 : 1);
         C[i * 3] *= q; C[i * 3 + 1] *= q; C[i * 3 + 2] *= q;
       }
-      const g = new BufferGeometry(), n = P.length / 3;
+      // las piezas grandes van primero: la sombra solo dibuja esas (ver `crearCopias`)
+      let conSombra = 0; if (rincon) { const t = (i) => I.slice(piezas[i][0], i + 1 < piezas.length ? piezas[i + 1][0] : I.length), a = [], b = []; piezas.forEach((p, i) => { const l = p[1] >= menor ? a : b; for (const q of t(i)) l.push(q); }); conSombra = a.length; I.length = 0; for (const q of a) I.push(q); for (const q of b) I.push(q); }
+      const g = new BufferGeometry(), n = P.length / 3; if (conSombra) g.userData.conSombra = conSombra;
       g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3));
       g.setAttribute('color', new BufferAttribute(new Float32Array(C), 3)); g.setAttribute('hueso', new BufferAttribute(new Float32Array(H), 4)); g.setAttribute('acabado', new BufferAttribute(new Float32Array(A), 2));
+      if (conTrama) g.setAttribute('trama', new BufferAttribute(new Float32Array(U), 3));
       g.setIndex(new BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1));
       g.computeBoundingBox(); g.computeBoundingSphere();
       return g;
