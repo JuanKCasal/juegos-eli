@@ -4,7 +4,7 @@ import { comunes, materialFigura, materialSombra, crearCopias } from '../../js/a
 import { crearEstampas, CELDA, rgb } from '../../js/arte/sprites.js';
 import { crearAzar } from '../../js/nucleo/azar.js';
 import { LADO, ANCHO, FILA, COLS, FILAS, centro, clave, casillaEn, distancia } from './hex.js';
-import { TORRES } from './balance.js';
+import { TORRES, NIVEL_MAX } from './balance.js';
 import { ENEMIGO, HEROE, TORRE, BALA, PAISAJE, brazo, etapa, altoCabeza, marcaHex } from './modelos.js';
 
 const { sin, cos, min, max, floor, hypot, atan2, random, PI, abs } = Math, TAU = PI * 2, CABECEO = 1.02, LEJOS = 2600;
@@ -96,7 +96,7 @@ export function crearDibujo(lienzo, pantalla) {
     t.fondo(tema.lado); terreno = new Mesh(t.cerrar(), matSuelo); terreno.receiveShadow = true; terreno.frustumCulled = false; escena.add(terreno);
     for (const [k, l] of cosas) { const g = crearCopias(k === 'piedrita' ? piedrita() : PAISAJE[k](), material, sombraMat, l.length).agregar(escena); g.sombra = k !== 'piedrita' && k !== 'mata' && k !== 'flor'; g.malla.castShadow = g.sombra && sombras; g.malla.receiveShadow = false; for (const o of l) g.poner(o[0], o[1], o[2], o[3], o[4]); g.listo(); fijos.push(g); }
     const fin = tablero.caminos[0].at(-1), q = centro(...fin), cas = crearCopias(PAISAJE.castillo(), material, sombraMat, 1).agregar(escena); cas.sombra = true; cas.malla.castShadow = sombras; const prev = s.caminos[0].pts.at(-14); castillo = { x: q.x, z: q.z, giro: atan2(prev.x - q.x, prev.z - q.z) * 0.35, g: cas }; fijos.push(cas);
-    const cue = crearCopias(PAISAJE.cueva(), material, sombraMat, 2).agregar(escena); cue.sombra = true; cue.malla.castShadow = sombras; for (const p of s.caminos) cue.poner(p.pts[3].x, -4, p.pts[3].z - 6, 0, 0.95); cue.listo(); fijos.push(cue);
+    const cue = crearCopias(PAISAJE.cueva(), material, sombraMat, s.caminos.length).agregar(escena); cue.sombra = true; cue.malla.castShadow = sombras; for (const p of s.caminos) cue.poner(p.pts[3].x, -4, p.pts[3].z - 6, 0, 0.95); cue.listo(); fijos.push(cue);
     luz.color.set(tema.luz[0]); luz.intensity = tema.luz[1]; ambiente.color.set(tema.amb[0]); ambiente.groundColor.set(tema.amb[1]); ambiente.intensity = tema.amb[2]; comunes.contra.value.set(tema.contra); niebla.color.set(tema.cielo);
     for (const o of new Set(s.oleadas.flat().map((g) => g.tipo))) de.enemigo(o); de.heroe(s.heroe.id); encuadrar(); r.compile(escena, camara);
   }
@@ -164,6 +164,8 @@ export function crearDibujo(lienzo, pantalla) {
         if (t.tipo === 'magos') estampas.mundo.poner(CELDA.brillo, t.x, alto + 8, t.z, 46 + at * 50, t.rama ? rgb(TORRES.magos.ramas[t.rama].color) : C.magia, 0.5 + at * 0.4, 0, 1);
       } else estampas.mundo.poner(CELDA.brillo, t.x, y + 24, t.z, 56 + sin(reloj * 2 + t.id) * 6, t.rama ? rgb(TORRES.santuario.ramas[t.rama].color) : C.brasa, 0.55, 0, 1);
       if (off) for (let i = 0; i < 3; i++) { const f = (reloj * 0.8 + i / 3) % 1; estampas.mundo.poner(CELDA.humo, t.x + sin(i * 2.1) * 10, alto + f * 40, t.z + cos(i * 2.1) * 10, 26 + f * 20, [0.15, 0.13, 0.16], 0.8 * (1 - f)); }
+      // el nivel, al pie de cada torre: dorado si alcanza el oro para subirla
+      numero(t.nivel, t.x + 22, y + 12, t.z + 24, 27, t.nivel >= NIVEL_MAX ? C.cian : s.oro >= s.costo(t.tipo, t.nivel + 1) ? C.oro : C.blanco, t.nace);
       if (!sombras) estampas.suelo.poner(CELDA.humo, t.x + 8, y + 1.5, t.z - 4, 84, C.negro, 0.4);
     }
   }
@@ -218,11 +220,16 @@ export function crearDibujo(lienzo, pantalla) {
   }
 
   /** ver: lo que marca la pantalla de juego: { casilla, alcance: [x, z, radio, color], fantasma: { tipo, c, f }, apunta: [x, z, radio], tira: [x, z] } */
+  /** Entre oleadas, puntos que avanzan por cada camino: se ve por dónde vendrán. */
+  function rutas(s) {
+    s.caminos.forEach((c, i) => { const n = c.pts.length, sep = 15, color = [C.rojo, C.fuego, C.rosa][i]; for (let k = max(0, reloj * 16) % sep; k < n; k += sep) { const p = c.pts[floor(k)]; estampas.suelo.poner(CELDA.humo, p.x, -2.5, p.z, 19, color, 0.85 * min(1, k / 20, (n - k) / 12)); } });
+  }
   function dibujar(s, dt, ver = {}) {
     if (!tema) return; reloj += dt; comunes.reloj.value = reloj; temblor = max(0, temblor - dt * 1.6); castillo.dano = max(0, (castillo.dano || 0) - dt * 3);
     for (const g of grupos.values()) g.vaciar(); cuenta.clear(); estampas.mundo.vaciar(); estampas.encima.vaciar(); estampas.suelo.vaciar(); barras.vaciar();
     castillo.g.vaciar(); castillo.g.poner(castillo.x, 0, castillo.z, castillo.giro, 0.98, P(0, 0, castillo.dano * 0.4)); castillo.g.listo();
     if (s) { torres(s, dt); enemigos(s, dt); heroe(s, dt); balas(s); efectos(s, dt); clima(); }
+    if (s && (s.estado === 'preparando' || s.estado === 'pausa')) rutas(s);
     disco.ocultar(); disco2.ocultar();
     if (ver.casilla) { const q = tablero.de(...ver.casilla); if (q) { const k = 1 + sin(performance.now() / 160) * 0.02; de.marca().poner(q.x, q.y + 2.2, q.z, 0, [k, 1, k]); } }
     if (ver.fantasma) { const { tipo, c, f } = ver.fantasma, q = tablero.de(c, f), t = { tipo, nivel: 1, rama: null }; de.base(t).poner(q.x, q.y, q.z, 0, 1, P(0, 0, 0.1, 0.26)); if (tipo !== 'santuario') de.cabeza(t).poner(q.x, q.y + altoCabeza(tipo, 1) * 1, q.z, 0.4, 0.88, P(0, 0, 0.1, 0.26)); }

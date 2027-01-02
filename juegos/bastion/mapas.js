@@ -7,29 +7,29 @@ import { crearAzar } from '../../js/nucleo/azar.js';
 export const MUNDOS = [
   {
     id: 'valle', nombre: 'Valle de Robledal', niveles: [
-      { nombre: 'El vado', oleadas: 6, oro: 230, vida: 1.15, caminos: [[[1, 0], [1, 3], [6, 3], [6, 7], [1, 7], [1, 11], [5, 11], [5, 14]]], grupos: [['trasgo', 1], ['lobo', 3], ['orco', 4]], jefes: {} },
-      { nombre: 'Camino del molino', oleadas: 7, oro: 240, vida: 1.4, caminos: [[[6, 0], [6, 2], [1, 4], [3, 7], [6, 8], [6, 10], [2, 12], [2, 14]]], grupos: [['trasgo', 1], ['lobo', 2], ['orco', 3], ['murcielago', 4]], jefes: {} },
-      { nombre: 'Puente roto', oleadas: 8, oro: 250, vida: 1.6, caminos: [[[3, 0], [3, 2], [0, 4], [0, 7], [4, 7], [6, 4], [7, 8], [5, 11], [1, 11], [1, 14]]], grupos: [['trasgo', 1], ['orco', 2], ['lobo', 3], ['murcielago', 4], ['chaman', 5]], jefes: { 8: 'ogro' } },
-      { nombre: 'Dos sendas', oleadas: 9, oro: 300, vida: 1.6, caminos: [[[1, 0], [1, 4], [3, 6], [3, 9], [6, 11], [6, 14]], [[6, 0], [6, 4], [4, 6], [3, 8], [3, 9], [6, 11], [6, 14]]], grupos: [['trasgo', 1], ['orco', 2], ['murcielago', 3], ['lobo', 4], ['chaman', 5]], jefes: { 6: 'ogro' } },
-      { nombre: 'La guarida del rey', oleadas: 10, oro: 300, vida: 1.7, caminos: [[[4, 0], [4, 1], [1, 3], [1, 6], [5, 6], [6, 3], [7, 7], [5, 9], [1, 9], [1, 12], [5, 12], [5, 14]]], grupos: [['trasgo', 1], ['orco', 2], ['lobo', 3], ['murcielago', 4], ['chaman', 5]], jefes: { 5: 'ogro', 10: 'rey' } }
+      { nombre: 'El vado', oleadas: 6, oro: 260, vida: 1.5, caminos: [[[1, 0], [1, 3], [6, 3], [6, 7], [1, 7], [1, 11], [5, 11], [5, 14]]], grupos: [['trasgo', 1], ['lobo', 3], ['orco', 4]], jefes: {} },
+      { nombre: 'Camino del molino', oleadas: 7, oro: 300, vida: 1.9, caminos: [[[6, 0], [6, 2], [1, 4], [3, 7], [6, 8], [6, 10], [2, 12], [2, 14]]], grupos: [['trasgo', 1], ['lobo', 2], ['orco', 3], ['murcielago', 4]], jefes: {} },
+      { nombre: 'Puente roto', oleadas: 8, oro: 340, vida: 2.2, caminos: [[[3, 0], [3, 2], [0, 4], [0, 7], [4, 7], [6, 4], [7, 8], [5, 11], [1, 11], [1, 14]]], grupos: [['trasgo', 1], ['orco', 2], ['lobo', 3], ['murcielago', 4], ['chaman', 5]], jefes: { 8: 'ogro' } },
+      { nombre: 'Dos sendas', oleadas: 9, oro: 380, vida: 2.1, caminos: [[[1, 0], [1, 4], [3, 6], [3, 9], [6, 11], [6, 14]], [[6, 0], [6, 4], [4, 6], [3, 8], [3, 9], [6, 11], [6, 14]]], grupos: [['trasgo', 1], ['orco', 2], ['murcielago', 3], ['lobo', 4], ['chaman', 5]], jefes: { 6: 'ogro' } },
+      { nombre: 'La guarida del rey', oleadas: 10, oro: 400, vida: 2.2, caminos: [[[4, 0], [4, 1], [1, 3], [1, 6], [5, 6], [6, 3], [7, 7], [5, 9], [1, 9], [1, 12], [5, 12], [5, 14]]], grupos: [['trasgo', 1], ['orco', 2], ['lobo', 3], ['murcielago', 4], ['chaman', 5]], jefes: { 5: 'ogro', 10: 'rey' } }
     ]
   },
   {
     id: 'cienaga', nombre: 'Ciénaga de los Caídos', niveles: [
-      { nombre: 'Aguas quietas', oleadas: 8, oro: 320, vida: 2.0, caminos: [[[6, 0], [6, 3], [2, 3], [1, 6], [5, 7], [6, 10], [3, 12], [3, 14]]], grupos: [['esqueleto', 1], ['lobo', 2], ['murcielago', 3], ['espectro', 4]], jefes: {} },
-      { nombre: 'El cementerio', oleadas: 9, oro: 330, vida: 2.3, caminos: [[[2, 0], [2, 2], [6, 2], [6, 5], [1, 5], [1, 9], [6, 9], [6, 12], [3, 12], [3, 14]]], grupos: [['esqueleto', 1], ['espectro', 3], ['caballero', 4], ['murcielago', 5]], jefes: { 9: 'negro' } },
-      { nombre: 'Cruce de niebla', oleadas: 10, oro: 360, vida: 2.0, caminos: [[[0, 0], [1, 3], [4, 5], [4, 8], [1, 10], [1, 14]], [[7, 0], [6, 3], [4, 5], [4, 8], [1, 10], [1, 14]]], grupos: [['esqueleto', 1], ['lobo', 2], ['espectro', 3], ['chaman', 4], ['caballero', 5]], jefes: { 7: 'negro' } },
-      { nombre: 'Torre hundida', oleadas: 10, oro: 360, vida: 2.5, caminos: [[[4, 0], [4, 2], [7, 4], [6, 7], [3, 5], [0, 7], [1, 10], [6, 10], [6, 14]]], grupos: [['esqueleto', 1], ['murcielago', 2], ['caballero', 3], ['espectro', 4], ['gargola', 6]], jefes: { 5: 'negro', 10: 'negro' } },
-      { nombre: 'El trono de huesos', oleadas: 12, oro: 380, vida: 2.5, caminos: [[[1, 0], [1, 2], [6, 2], [6, 5], [2, 5], [1, 8], [5, 8], [6, 11], [2, 11], [2, 14]]], grupos: [['esqueleto', 1], ['espectro', 2], ['murcielago', 3], ['caballero', 4], ['chaman', 5], ['gargola', 7]], jefes: { 6: 'negro', 12: 'liche' } }
+      { nombre: 'Aguas quietas', oleadas: 8, oro: 320, vida: 2.4, caminos: [[[6, 0], [6, 3], [2, 3], [1, 6], [5, 7], [6, 10], [3, 12], [3, 14]]], grupos: [['esqueleto', 1], ['lobo', 2], ['murcielago', 3], ['espectro', 4]], jefes: {} },
+      { nombre: 'El cementerio', oleadas: 9, oro: 330, vida: 3.1, caminos: [[[2, 0], [2, 2], [6, 2], [6, 5], [1, 5], [1, 9], [6, 9], [6, 12], [3, 12], [3, 14]]], grupos: [['esqueleto', 1], ['espectro', 3], ['caballero', 4], ['murcielago', 5]], jefes: { 9: 'negro' } },
+      { nombre: 'Cruce de niebla', oleadas: 10, oro: 360, vida: 2.1, caminos: [[[0, 0], [1, 3], [4, 5], [4, 8], [1, 10], [1, 14]], [[7, 0], [6, 3], [4, 5], [4, 8], [1, 10], [1, 14]]], grupos: [['esqueleto', 1], ['lobo', 2], ['espectro', 3], ['chaman', 4], ['caballero', 5]], jefes: { 7: 'negro' } },
+      { nombre: 'Torre hundida', oleadas: 10, oro: 360, vida: 2.6, caminos: [[[4, 0], [4, 2], [7, 4], [6, 7], [3, 5], [0, 7], [1, 10], [6, 10], [6, 14]]], grupos: [['esqueleto', 1], ['murcielago', 2], ['caballero', 3], ['espectro', 4], ['gargola', 6]], jefes: { 5: 'negro', 10: 'negro' } },
+      { nombre: 'El trono de huesos', oleadas: 12, oro: 380, vida: 2.5, caminos: [[[1, 0], [1, 3], [5, 3], [5, 6], [1, 7], [1, 10], [5, 11], [5, 14]], [[7, 0], [7, 4], [5, 6], [1, 7], [1, 10], [5, 11], [5, 14]]], grupos: [['esqueleto', 1], ['espectro', 2], ['murcielago', 3], ['caballero', 4], ['chaman', 5], ['gargola', 7]], jefes: { 6: 'negro', 12: 'liche' } }
     ]
   },
   {
     id: 'cumbres', nombre: 'Cumbres del Dragón', niveles: [
       { nombre: 'Primera nieve', oleadas: 10, oro: 400, vida: 2.8, caminos: [[[3, 0], [3, 2], [7, 4], [6, 7], [1, 7], [1, 10], [5, 12], [5, 14]]], grupos: [['lobo', 1], ['orco', 1], ['gargola', 3], ['chaman', 4], ['troll', 5]], jefes: {} },
-      { nombre: 'Paso angosto', oleadas: 10, oro: 420, vida: 3.0, caminos: [[[6, 0], [6, 2], [3, 2], [1, 5], [3, 8], [6, 7], [7, 10], [4, 12], [1, 12], [1, 14]]], grupos: [['orco', 1], ['lobo', 2], ['caballero', 3], ['gargola', 4], ['troll', 5]], jefes: { 10: 'ogro' } },
-      { nombre: 'Dos abismos', oleadas: 11, oro: 460, vida: 2.3, caminos: [[[1, 0], [0, 4], [2, 7], [4, 9], [4, 11], [6, 14]], [[6, 0], [7, 4], [5, 7], [4, 9], [4, 11], [6, 14]]], grupos: [['orco', 1], ['lobo', 2], ['espectro', 3], ['gargola', 4], ['troll', 5], ['chaman', 6]], jefes: { 6: 'ogro', 11: 'negro' } },
-      { nombre: 'Puerta de hielo', oleadas: 12, oro: 480, vida: 3.4, caminos: [[[4, 0], [4, 2], [0, 3], [0, 6], [4, 6], [7, 4], [7, 8], [3, 9], [1, 11], [5, 12], [5, 14]]], grupos: [['orco', 1], ['caballero', 2], ['lobo', 3], ['gargola', 4], ['troll', 5], ['espectro', 6]], jefes: { 6: 'negro', 12: 'ogro' } },
-      { nombre: 'El nido', oleadas: 14, oro: 500, vida: 3.7, caminos: [[[1, 0], [1, 2], [6, 2], [6, 5], [1, 5], [1, 8], [6, 8], [6, 11], [2, 11], [2, 14]]], grupos: [['orco', 1], ['lobo', 2], ['gargola', 3], ['caballero', 4], ['troll', 5], ['chaman', 6], ['espectro', 7]], jefes: { 7: 'ogro', 11: 'negro', 14: 'dragon' } }
+      { nombre: 'Paso angosto', oleadas: 10, oro: 420, vida: 3.9, caminos: [[[6, 0], [6, 2], [3, 2], [1, 5], [3, 8], [6, 7], [7, 10], [4, 12], [1, 12], [1, 14]]], grupos: [['orco', 1], ['lobo', 2], ['caballero', 3], ['gargola', 4], ['troll', 5]], jefes: { 10: 'ogro' } },
+      { nombre: 'Dos abismos', oleadas: 11, oro: 460, vida: 2.1, caminos: [[[1, 0], [0, 4], [2, 7], [4, 9], [4, 11], [6, 14]], [[6, 0], [7, 4], [5, 7], [4, 9], [4, 11], [6, 14]]], grupos: [['orco', 1], ['lobo', 2], ['espectro', 3], ['gargola', 4], ['troll', 5], ['chaman', 6]], jefes: { 6: 'ogro', 11: 'negro' } },
+      { nombre: 'Puerta de hielo', oleadas: 12, oro: 480, vida: 2.7, caminos: [[[1, 0], [1, 3], [4, 4], [4, 7], [1, 9], [1, 12], [4, 12], [4, 14]], [[6, 0], [6, 3], [7, 6], [5, 8], [7, 10], [4, 12], [4, 14]]], grupos: [['orco', 1], ['caballero', 2], ['lobo', 3], ['gargola', 4], ['troll', 5], ['espectro', 6]], jefes: { 6: 'negro', 12: 'ogro' } },
+      { nombre: 'El nido', oleadas: 13, oro: 500, vida: 2.5, caminos: [[[1, 0], [0, 3], [3, 5], [3, 8], [0, 10], [3, 12], [3, 14]], [[4, 0], [4, 3], [3, 5], [3, 8], [0, 10], [3, 12], [3, 14]], [[7, 0], [7, 4], [5, 6], [7, 9], [5, 11], [3, 12], [3, 14]]], grupos: [['orco', 1], ['lobo', 2], ['gargola', 3], ['caballero', 4], ['troll', 5], ['chaman', 6], ['espectro', 7]], jefes: { 5: 'ogro', 9: 'negro', 13: 'dragon' } }
     ]
   }
 ];

@@ -79,7 +79,7 @@ Puente de tres carriles: armas, zombis y amigos. Diseño en `juegos/carriles/DIS
 Mejorar una base: recoger, vender, construir y defender, en vista diagonal **[Juan, 2027-01-01]**. Diseño en `juegos/refugio/DISENO.md`.
 
 ## Juego aparte: Bastión [nombre provisional]
-Defensa de torres medieval, **para Juan, no para Eli** **[Juan, 2027-01-01]**. Prototipo en `juegos/bastion/`, con página propia; no va en el menú de Eli, ni en `js/juegos.js`, ni en `ASSETS`. Diseño en `juegos/bastion/DISENO.md`. Pruebas: `node pruebas/bastion.mjs` y `node pruebas/navegador-bastion.cjs`.
+Defensa de torres medieval, **para Juan, no para Eli** **[Juan, 2027-01-01]**. En `juegos/bastion/`, con página, manifiesto y `sw.js` propios (caché `bastion-`); no va en el menú de Eli, ni en `js/juegos.js`, ni en los `ASSETS` de la raíz. Si cambia algo de `js/` que use, subir también `VERSION` en `juegos/bastion/sw.js`. Diseño en `juegos/bastion/DISENO.md`. Pruebas: `node pruebas/bastion.mjs` y `node pruebas/navegador-bastion.cjs`.
 
 ## Reglas al cambiar código
 - **Versión:** en cada cambio publicable, subir `VERSION` en `sw.js` **y** `APP_VERSION` en `js/config.js`. Si no, los teléfonos siguen con la versión guardada.

@@ -1,7 +1,7 @@
 /* Service worker: deja los juegos disponibles sin conexión.
    Al publicar cambios: subir VERSION (y APP_VERSION en js/config.js); archivos nuevos → ASSETS.
    El origen se comparte con otras apps: aquí solo se tocan cachés que empiezan con PREFIJO. */
-const VERSION = 'v0.11.0';
+const VERSION = 'v0.11.1';
 const PREFIJO = 'juegos-eli-';
 const CACHE = PREFIJO + VERSION;
 
@@ -81,6 +81,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname === self.location.pathname) return;
+  // «Bastión» es otra app, con su propio service worker: no responder por ella
+  if (url.pathname.includes('/juegos/bastion/')) return;
   event.respondWith(caches.open(CACHE).then(async (c) =>
     (await c.match(req.mode === 'navigate' ? 'index.html' : req, { ignoreSearch: true })) || fetch(req)));
 });

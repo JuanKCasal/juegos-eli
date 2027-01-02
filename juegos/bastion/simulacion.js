@@ -1,7 +1,7 @@
 // Reglas de una batalla, sin pantalla: se usa igual en el juego y en las partidas simuladas.
 import { ANCHO, centro, clave, vecinas, casillaEn, distancia } from './hex.js';
 import { crearTablero, crearOleadas, NIVELES } from './mapas.js';
-import { TORRES, ENEMIGOS, HEROES, NIVEL_RAMA, NIVEL_MAX, REVIVE, MEJORA_HEROE, VIDAS, ENTRE_OLEADAS, ORO_ADELANTO, TRIBUTO, costoNivel, datosTorre, mods as calcularMods, estrellas } from './balance.js';
+import { TORRES, ENEMIGOS, HEROES, HEROICO, NIVEL_RAMA, NIVEL_MAX, REVIVE, MEJORA_HEROE, VIDAS, ENTRE_OLEADAS, ORO_ADELANTO, TRIBUTO, costoNivel, datosTorre, mods as calcularMods, estrellas } from './balance.js';
 import { crearAzar } from '../../js/nucleo/azar.js';
 
 const U = ANCHO, PASO = 4, { hypot, min, max, floor, atan2, PI } = Math;
@@ -23,12 +23,25 @@ function trazar(casillas) {
   return { pts, largo: (pts.length - 1) * PASO };
 }
 
-/** nivel: índice en NIVELES. talentos: { id: nivel }. heroe: id. */
-export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }) {
-  const tablero = crearTablero(nivel), def = NIVELES[nivel], M = calcularMods(talentos), az = crearAzar(semilla), caminos = tablero.caminos.map(trazar), oleadas = crearOleadas(nivel, ENEMIGOS);
-  const H = HEROES[heroe], vidas = VIDAS + M.vidas; let serie = 1;
+/** Enemigos con la regla del desafío heroico ya aplicada. */
+function enemigosDe(regla) {
+  if (!regla?.vel && !regla?.arm) return ENEMIGOS;
+  return Object.fromEntries(Object.entries(ENEMIGOS).map(([k, d]) => [k, { ...d, vel: d.vel * (regla.vel || 1), arm: min(0.8, (d.arm || 0) + (regla.arm || 0)) }]));
+}
+/** Oleadas del nivel, con las que agrega el desafío heroico. */
+export function oleadasDe(nivel, heroico) {
+  const l = crearOleadas(nivel, ENEMIGOS); if (!heroico) return l; const r = HEROICO.reglas[NIVELES[nivel].orden], vuela = NIVELES[nivel].mundo > 1 ? 'gargola' : 'murcielago';
+  if (r.bandada) l.forEach((g, i) => g.push({ tipo: vuela, n: Math.round((3 + i * 1.1) * (vuela === 'gargola' ? 0.5 : 1)), cada: 0.7, espera: 4 }));
+  if (r.doble) for (const g of l) for (const q of [...g]) if (ENEMIGOS[q.tipo].jefe) g.push({ ...q, espera: q.espera + 9 });
+  return l;
+}
+
+/** nivel: índice en NIVELES. talentos: { id: nivel }. heroe: id. heroico: juega el desafío. desde: batalla guardada con `foto()`. */
+export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla, heroico = false, desde = null, sinHeroe = false }) {
+  const tablero = crearTablero(nivel), def = NIVELES[nivel], M = calcularMods(talentos), az = crearAzar(semilla), caminos = tablero.caminos.map(trazar), regla = heroico ? HEROICO.reglas[def.orden] : null, oleadas = oleadasDe(nivel, heroico), DEF = enemigosDe(regla);
+  const H = HEROES[heroe], vidas = (heroico ? HEROICO.vidas : VIDAS) + M.vidas; let serie = 1;
   const s = {
-    nivel, def, tablero, caminos, oleadas, mods: M, oro: def.oro + M.oro, vidas, vidasTotal: vidas, oleada: 0, cuenta: null, estado: 'preparando', tiempo: 0, bajas: 0,
+    nivel, def, heroico, regla, tablero, caminos, oleadas, mods: M, oro: Math.round(def.oro * (regla?.oro || 1)) + M.oro, pendientes: 0, vidas, vidasTotal: vidas, oleada: 0, cuenta: null, estado: 'preparando', tiempo: 0, bajas: 0,
     torres: [], enemigos: [], balas: [], zonas: [], eventos: [], salidas: [],
     heroe: { id: heroe, def: H, nivel: 1 + M.veterano, x: 0, z: 0, puesto: null, ruta: [], giro: 0, marcha: 0, espera: 0, caido: 0, cds: [0, 0, 0], invulnerable: 0, golpe: 0, frena: [] }
   };
@@ -82,7 +95,7 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
     switch (q.id) {
       case 'torbellino': for (const e of cerca(q.radio)) herir(e, q.dano * k, 'físico'); break;
       case 'muralla': h.invulnerable = q.dura; for (const e of cerca(q.radio)) { herir(e, q.dano * k, 'físico'); aturdir(e, 1.2); } break;
-      case 'estandarte': s.zonas.push({ id: q.id, x: h.x, z: h.z, radio: q.radio, t: q.dura, dura: q.dura, apoyo: 0.5 }); break;
+      case 'estandarte': s.zonas.push({ id: q.id, x: h.x, z: h.z, radio: q.radio, t: q.dura, dura: q.dura, apoyo: 0.6 }); break;
       case 'salva': { const l = cerca(q.radio).sort((a, b) => b.d - a.d); if (!l.length) return false; for (let n = 0; n < 8; n++) lanzar({ clase: 'flecha', de: h, e: l[n % l.length], vel: 9, dano: q.dano * k, tipo: 'físico', color: '#b8ff8a', alto: 26, retraso: n * 0.05 }); break; }
       case 'zarzas': s.zonas.push({ id: q.id, x, z, radio: q.radio, t: q.dura, dura: q.dura, dps: q.dano * k, tipo: 'físico', frena: 0.5, suelo: true }); break;
       case 'lluvia': s.zonas.push({ id: q.id, x, z, radio: q.radio, t: q.dura, dura: q.dura, dps: q.dano * k, tipo: 'físico', aire: true }); break;
@@ -92,7 +105,7 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
     }
     h.cds[i] = q.cd * (1 - M.foco); h.golpe = 1; ev('habilidad', { id: q.id, x: x ?? h.x, z: z ?? h.z, radio: q.radio }); return true;
   }
-  function pasoHeroe(dt) {
+  function pasoHeroe(dt) { if (sinHeroe) { h.caido = 1e9; return; }
     const recarga = 1 + s.torres.reduce((m, t) => max(m, t.datos.recarga && dist(t, h) < t.datos.radio + 0.6 ? t.datos.recarga : 0), 0);
     for (let i = 0; i < 3; i++) if (h.cds[i] > 0) { h.cds[i] = max(0, h.cds[i] - dt * recarga); if (!h.cds[i]) ev('lista', { i }); }
     if (h.caido > 0) { if ((h.caido -= dt) <= 0) { h.caido = 0; h.vida = h.total; ev('revive', { x: h.x, z: h.z }); } return; }
@@ -111,11 +124,12 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
       if (!h.ruta.length) h.giro = atan2(blanco.x - h.x, blanco.z - h.z);
       if (h.espera <= 0) {
         h.espera = 1 / H.cad; h.golpe = 1;
-        if (H.cuerpo) { herir(blanco, h.dano, H.tipo); ev('tajo', { x: blanco.x, z: blanco.z }); }
+        if (H.cuerpo) { herir(blanco, h.dano, H.tipo); for (const e of s.enemigos) if (e.freno && e !== blanco) herir(e, h.dano * H.barre, H.tipo); ev('tajo', { x: blanco.x, z: blanco.z }); }
         else lanzar({ clase: H.tipo === 'mágico' ? 'orbe' : 'flecha', de: h, e: blanco, vel: 8, dano: h.dano, tipo: H.tipo, color: H.tipo === 'mágico' ? '#ffb04a' : '#b8ff8a', alto: 26 });
       }
     }
-    // a quién detiene
+    // a quién detiene; a los jefes no los para, pero la guerrera los frena si los tiene encima
+    if (H.cuerpo) for (const e of s.enemigos) if (e.def.jefe && dist(h, e) < 1.05) frenar(e, 0.8, 0.3);
     const tope = H.frena * (h.invulnerable > 0 ? 2 : 1); let n = 0;
     for (const e of s.enemigos) if (e.freno) { if (dist(h, e) > 1.05 || h.ruta.length || n >= tope) e.freno = false; else n++; }
     if (!h.ruta.length) for (const e of s.enemigos) if (n < tope && !e.freno && !e.def.vuela && !e.def.jefe && dist(h, e) < 0.62) { e.freno = true; n++; }
@@ -136,7 +150,7 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
   const costo = (tipo, nivel = 1) => costoNivel(tipo, nivel, M);
   function construir(tipo, c, f) {
     const q = tablero.de(c, f), v = costo(tipo); if (!puedeConstruir(c, f) || s.oro < v) return null;
-    s.oro -= v; const t = { id: serie++, tipo, c, f, x: q.x, z: q.z, alta: q.tipo === 'colina', nivel: 1, rama: null, gastado: v, espera: 0.3, giro: 0, prioridad: 'primero', apagada: 0, disparo: 0, bajas: 0 };
+    s.oro -= v; const t = { id: serie++, tipo, c, f, x: q.x, z: q.z, alta: q.tipo === 'colina', nivel: 1, rama: null, gastado: v, fresco: enCalma() ? v : 0, espera: 0.3, giro: 0, prioridad: 'primero', apagada: 0, disparo: 0, bajas: 0 };
     q.torre = t; s.torres.push(t); recalcular(); ev('construye', { x: q.x, z: q.z, torre: t });
     const [hc, hf] = casillaEn(h.x, h.z); if (hc === c && hf === f && !h.caido) { const v = vecinas(c, f).filter((p) => pisable(...p))[0]; if (v) { const p = centro(...v); h.ruta = [p]; h.puesto = p; } }
     return t;
@@ -145,9 +159,10 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
   function mejorar(t, rama) {
     if (t.nivel >= NIVEL_MAX || (t.nivel === NIVEL_RAMA && !TORRES[t.tipo].ramas[rama])) return false;
     const v = costo(t.tipo, t.nivel + 1); if (s.oro < v) return false;
-    s.oro -= v; t.gastado += v; t.nivel++; if (t.nivel === NIVEL_RAMA + 1) t.rama = rama; recalcular(); ev('mejora', { x: t.x, z: t.z, torre: t }); return true;
+    s.oro -= v; t.gastado += v; if (enCalma()) t.fresco += v; t.nivel++; if (t.nivel === NIVEL_RAMA + 1) t.rama = rama; recalcular(); ev('mejora', { x: t.x, z: t.z, torre: t }); return true;
   }
-  const valorVenta = (t) => floor(t.gastado * M.venta);
+  /** Lo gastado desde la última oleada se devuelve entero: sirve para corregir un toque equivocado. */
+  const enCalma = () => s.estado !== 'oleada', valorVenta = (t) => floor((t.gastado - t.fresco) * M.venta) + t.fresco;
   function vender(t) { const i = s.torres.indexOf(t); if (i < 0) return; s.oro += valorVenta(t); s.torres.splice(i, 1); tablero.de(t.c, t.f).torre = null; recalcular(); ev('vende', { x: t.x, z: t.z, oro: valorVenta(t) }); }
 
   function elegir(t, d, n = 1, ya = null) {
@@ -217,7 +232,7 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
     if (d.maldice) { ev('hechizo', { x: e.x, z: e.z, radio: d.radio }); for (const o of [...s.enemigos]) if (dist(o, e) < d.radio) { o.maldito = max(o.maldito || 0, d.maldice); o.malditoT = 4; o.malditoOro = d.maestria; if (o !== e) herir(o, q * 0.4, b.tipo, t); } }
     if (d.quema) { e.quema = max(e.quema || 0, d.quema); e.quemaT = 3; e.quemaDe = t; }
     if (d.veneno) { e.venenoN = min(6, (e.venenoN || 0) + 1); e.veneno = max(e.veneno || 0, d.veneno); e.venenoT = 4; e.venenoDe = t; }
-    if (d.frena) { frenar(e, d.frena, 1.6); if (d.congela && az.n() < d.congela) aturdir(e, 1, true); }
+    if (d.frena) { for (const o of s.enemigos) if (o !== e && dist(o, e) < 0.8) frenar(o, d.frena, 1.6); frenar(e, d.frena, 1.6); if (d.congela && az.n() < d.congela) aturdir(e, 1, true); }
     herir(e, q, b.tipo, t, b.perfora);
     if (d.rama === 'gigantes' && d.maestria && e.vida > 0 && !e.def.jefe && e.vida < e.total * 0.15) { ev('remata', { x: e.x, z: e.z }); herir(e, e.vida * 99, 'puro', t); }
   }
@@ -228,15 +243,15 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
   const ritmoDe = (e) => (e.quieto > 0 || e.freno ? 0 : e.def.vel * (1 - (e.lentoT > 0 ? e.lento : 0)));
   function lugar(e, d) { const p = caminos[e.camino].pts, i = max(0, min(p.length - 1.001, d / PASO)), k = floor(i), a = p[k], b = p[k + 1], f = i - k, l = PASO; return { x: a.x + (b.x - a.x) * f + (b.z - a.z) / l * e.lado, z: a.z + (b.z - a.z) * f - (b.x - a.x) / l * e.lado, giro: atan2(b.x - a.x, b.z - a.z) }; }
   function nacer(tipo, camino, d = 0) {
-    const def = ENEMIGOS[tipo], vida = def.vida * s.def.vida * (1 + 0.09 * (s.oleada - 1)) * (def.jefe ? 1 / (1 + 0.09 * (s.oleada - 1)) : 1);
+    const def = DEF[tipo], def0 = s.def, vida = def.vida * s.def.vida * (heroico ? HEROICO.vida[def0.mundo] : 1) * (def.jefe && regla?.doble ? 0.75 : 1) * (1 + 0.09 * (s.oleada - 1)) * (def.jefe ? 1 / (1 + 0.09 * (s.oleada - 1)) : 1);
     const e = { id: serie++, tipo, def, camino, d, vida, total: vida, lado: def.grande ? 0 : (az.n() - 0.5) * 26, espera: 1, reloj: (def.poder || 2) * 0.7, falta: 0, blanco: 0, lentoT: 0, fase: az.n() * 6 };
     const p = lugar(e, d); e.x = p.x; e.z = p.z; e.giro = p.giro; e.falta = caminos[camino].largo - d; s.enemigos.push(e); return e;
   }
-  function herir(e, cant, tipo, torre, perfora = 0) {
+  function herir(e, cant, tipo, torre, perfora = 0, poco = false) {
     if (e.vida <= 0) return; const D = e.def;
     if (tipo === 'físico') cant *= 1 - max(0, (D.arm || 0) * (1 - perfora) - (e.rota || 0)); else if (tipo === 'mágico') cant *= 1 - (D.res || 0);
     if (e.malditoT > 0) cant *= 1 + e.maldito;
-    e.vida -= cant; e.blanco = 1; if (torre) torre.hecho = (torre.hecho || 0) + min(cant, cant + e.vida);
+    e.vida -= cant; if (!poco) e.blanco = 1; if (torre) torre.hecho = (torre.hecho || 0) + min(cant, cant + e.vida);
     if (e.vida <= 0) morir(e, torre);
   }
   function morir(e, torre) {
@@ -256,7 +271,7 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
   function pasoEnemigo(e, dt) {
     const D = e.def; e.blanco = max(0, e.blanco - dt * 7);
     for (const k of ['lentoT', 'malditoT', 'inmune', 'quemaT', 'venenoT']) if (e[k] > 0) e[k] -= dt;
-    if (e.quemaT > 0) herir(e, e.quema * dt, 'mágico', e.quemaDe); if (e.venenoT > 0) herir(e, e.veneno * e.venenoN * dt, 'puro', e.venenoDe); else e.venenoN = 0;
+    if (e.quemaT > 0) herir(e, e.quema * dt, 'mágico', e.quemaDe, 0, true); if (e.venenoT > 0) herir(e, e.veneno * e.venenoN * dt, 'puro', e.venenoDe, 0, true); else e.venenoN = 0;
     if (e.vida <= 0) return; if (D.regenera && !(e.quemaT > 0)) e.vida = min(e.total, e.vida + e.total * D.regenera * dt);
     if (e.quieto > 0) { e.quieto -= dt; return; }
     if ((D.cura || D.poder) && (e.reloj -= dt) <= 0) e.reloj = poder(e);
@@ -267,14 +282,17 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
   }
 
   /* ---------- Oleadas ---------- */
+  // También se puede llamar la siguiente en pleno combate, cuando ya salieron todos los de la actual.
+  const puedeLlamar = () => s.oleada < oleadas.length && (s.estado === 'preparando' || s.estado === 'pausa' || (s.estado === 'oleada' && !s.salidas.length));
+  const premioAdelanto = () => Math.round((s.estado === 'oleada' ? ENTRE_OLEADAS : max(0, s.cuenta || 0)) * ORO_ADELANTO * (1 + M.heraldo));
   function lanzarOleada() {
-    if (s.oleada >= oleadas.length || s.estado === 'ganada' || s.estado === 'perdida') return 0;
-    const premio = s.cuenta > 0 ? Math.round(s.cuenta * ORO_ADELANTO * (1 + M.heraldo)) : 0; s.oro += premio;
+    if (!puedeLlamar()) return 0;
+    const premio = premioAdelanto(); s.oro += premio; for (const t of s.torres) t.fresco = 0; s.pendientes++;
     for (const g of oleadas[s.oleada]) s.salidas.push({ tipo: g.tipo, n: g.n, cada: g.cada, t: g.espera + 0.4, i: 0 });
     s.oleada++; s.cuenta = null; s.estado = 'oleada'; ev('oleada', { n: s.oleada, jefe: oleadas[s.oleada - 1].find((g) => ENEMIGOS[g.tipo].jefe || ENEMIGOS[g.tipo].campeon)?.tipo, premio }); return premio;
   }
   function terminarOleada() {
-    let oro = TRIBUTO + M.tributo; for (const t of s.torres) oro += t.datos.oro || 0; s.oro += oro; h.nivel++; numerosHeroe(); ev('finOleada', { oro });
+    let oro = TRIBUTO + M.tributo; for (const t of s.torres) oro += t.datos.oro || 0; oro *= s.pendientes; s.oro += oro; h.nivel += s.pendientes; s.pendientes = 0; numerosHeroe(); ev('finOleada', { oro });
     if (s.oleada >= oleadas.length) { s.estado = 'ganada'; s.estrellas = estrellas(s.vidas, s.vidasTotal); ev('ganada', {}); } else { s.estado = 'pausa'; s.cuenta = ENTRE_OLEADAS; }
   }
   function paso(dt) {
@@ -284,7 +302,7 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
     if (s.salidas.length) s.salidas = s.salidas.filter((g) => g.i < g.n);
     pasoHeroe(dt); for (const t of s.torres) pasoTorre(t, dt);
     for (const z of s.zonas) {
-      z.t -= dt; if (z.dps || z.frena) for (const e of s.enemigos) if ((z.aire || !e.def.vuela) && dist(z, e) < z.radio) { if (z.dps) herir(e, z.dps * dt, z.tipo, z.torre); if (z.frena) frenar(e, z.frena, 0.25); }
+      z.t -= dt; if (z.dps || z.frena) for (const e of s.enemigos) if ((z.aire || !e.def.vuela) && dist(z, e) < z.radio) { if (z.dps) herir(e, z.dps * dt, z.tipo, z.torre, 0, true); if (z.frena) frenar(e, z.frena, 0.25); }
       if (z.rayos) while (z.hechos < z.rayos * (1 - z.t / z.dura) && s.enemigos.length) { z.hechos++; const v = s.enemigos.filter((e) => e.vida > 0); if (!v.length) break; const e = v[floor(az.n() * v.length)]; ev('rayo', { pts: [{ x: e.x, z: e.z, alto: 320 }, { x: e.x, z: e.z, alto: 10 }] }); herir(e, z.dano, 'mágico'); }
     }
     s.zonas = s.zonas.filter((z) => z.t > 0);
@@ -294,5 +312,18 @@ export function crearBatalla({ nivel, talentos = {}, heroe = 'leonor', semilla }
     if (s.vidas <= 0) { s.estado = 'perdida'; ev('perdida', {}); return; }
     if (s.estado === 'oleada' && !s.salidas.length && !s.enemigos.length) terminarOleada();
   }
-  return Object.assign(s, { paso, construir, mejorar, vender, valorVenta, costo, puedeConstruir, moverHeroe, habilidad, apuntada, mejorZona, lanzarOleada, recalcular });
+  /* ---------- Guardar y retomar ---------- */
+  /** Lo necesario para seguir la batalla más tarde; solo entre oleadas, cuando no queda nada en el camino. */
+  function foto() {
+    if (s.estado !== 'pausa' && s.estado !== 'preparando') return null;
+    return { v: 1, nivel, heroico, talentos, heroe, oro: s.oro, vidas: s.vidas, oleada: s.oleada, bajas: s.bajas, tiempo: s.tiempo, guerrero: { nivel: h.nivel, x: h.puesto.x, z: h.puesto.z },
+      torres: s.torres.map((t) => ({ tipo: t.tipo, c: t.c, f: t.f, nivel: t.nivel, rama: t.rama, prioridad: t.prioridad, gastado: t.gastado, fresco: t.fresco, bajas: t.bajas, hecho: Math.round(t.hecho || 0) })) };
+  }
+  if (desde) {
+    for (const o of desde.torres) { s.oro = 1e9; const t = construir(o.tipo, o.c, o.f); if (t) Object.assign(t, o); }
+    recalcular(); Object.assign(s, { oro: desde.oro, vidas: desde.vidas, oleada: desde.oleada, bajas: desde.bajas, tiempo: desde.tiempo, eventos: [] });
+    h.nivel = desde.guerrero.nivel; numerosHeroe(); h.vida = h.total; h.x = desde.guerrero.x; h.z = desde.guerrero.z; h.puesto = { x: h.x, z: h.z }; h.ruta = [];
+    if (s.oleada) { s.estado = 'pausa'; s.cuenta = ENTRE_OLEADAS; }
+  }
+  return Object.assign(s, { foto, puedeLlamar, premioAdelanto, paso, construir, mejorar, vender, valorVenta, costo, puedeConstruir, moverHeroe, habilidad, apuntada, mejorZona, lanzarOleada, recalcular });
 }

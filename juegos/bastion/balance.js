@@ -10,7 +10,7 @@ export const TORRES = {
     texto: 'Disparo rápido a un enemigo. Alcanza a los que vuelan.',
     ramas: {
       fuego: { nombre: 'Flechas de fuego', icono: 'flaming-arrow', color: '#ff7a2e', texto: 'Queman durante 3 s.', maestria: 'Quien muere ardiendo explota.' },
-      hielo: { nombre: 'Flechas de hielo', icono: 'frozen-arrow', color: '#7fd8ff', texto: 'Cada impacto frena.', maestria: 'Uno de cada seis impactos congela.' },
+      hielo: { nombre: 'Flechas de hielo', icono: 'frozen-arrow', color: '#7fd8ff', texto: 'Cada impacto frena al blanco y a los que tiene al lado.', maestria: 'Uno de cada seis impactos congela.' },
       veneno: { nombre: 'Flechas de veneno', icono: 'poison-bottle', color: '#9be34a', texto: 'El veneno se acumula hasta 6 veces e ignora la armadura.', maestria: 'Al morir, contagia a los cercanos.' }
     }
   },
@@ -42,7 +42,7 @@ export const TORRES = {
     }
   },
   santuario: {
-    nombre: 'Santuario', costo: 130, aura: true, icono: 'church',
+    nombre: 'Santuario', costo: 110, aura: true, icono: 'church',
     texto: 'No ataca: refuerza a las torres de las casillas vecinas.',
     ramas: {
       guerra: { nombre: 'Estandarte de guerra', icono: 'crossed-swords', color: '#ff5a4a', texto: 'Mucho más daño para las torres cercanas.', maestria: '15 % de golpes críticos, con daño doble.' },
@@ -52,17 +52,17 @@ export const TORRES = {
   }
 };
 export const PRIORIDADES = ['primero', 'fuerte', 'débil'];
-const COSTO = [1, 0.95, 1.5, 2.2, 3.2, 4.4, 5.8, 7.6]; // por nivel, sobre el costo base
+const COSTO = [1.15, 0.7, 0.95, 1.3, 1.75, 2.2, 3.6, 5.6]; // por nivel, sobre el costo base
 export const costoNivel = (tipo, nivel, mods = {}) => Math.round(TORRES[tipo].costo * COSTO[nivel - 1] * (1 - (mods.obra || 0)) * (nivel > NIVEL_RAMA ? 1 - (mods.maestria || 0) : 1) / 5) * 5;
 
 /** Números de una torre. `aura`: lo que recibe de los santuarios. `alta`: está sobre una colina. */
 export function datosTorre(tipo, nivel, rama, { mods = {}, aura = {}, alta = false } = {}) {
   const b = TORRES[tipo], n = Math.min(nivel, NIVEL_RAMA) - 1, k = Math.max(0, nivel - NIVEL_RAMA), m = nivel >= NIVEL_MAX, d = { tipo, nivel, rama, maestria: m };
   if (b.aura) {
-    d.radio = nivel >= NIVEL_RAMA ? 2 : 1; d.dano = 0.1 + n * 0.04; d.cad = 0; d.alcance = 0; d.oro = 0;
-    if (rama === 'guerra') { d.dano += 0.1 + k * 0.08; d.critico = m ? 0.15 : 0; }
-    if (rama === 'vigia') { d.alcance = 0.06 + k * 0.05; d.cad = 0.06 + k * 0.08; d.recarga = m ? 0.6 : 0; }
-    if (rama === 'tesoro') { d.oro = 25 + k * 30; d.botin = m ? 0.3 : 0; }
+    d.radio = nivel >= 4 ? 2 : 1; d.dano = 0.16 + n * 0.05; d.cad = 0; d.alcance = 0; d.oro = 0;
+    if (rama === 'guerra') { d.dano += 0.14 + k * 0.12; d.critico = m ? 0.15 : 0; }
+    if (rama === 'vigia') { d.alcance = 0.1 + k * 0.06; d.cad = 0.12 + k * 0.12; d.recarga = m ? 0.6 : 0; }
+    if (rama === 'tesoro') { d.oro = 45 + k * 45; d.botin = m ? 0.3 : 0; }
     return d;
   }
   d.dano = b.dano * 1.5 ** n * 1.34 ** k * (1 + (mods[tipo] || 0) + (aura.dano || 0));
@@ -71,7 +71,7 @@ export function datosTorre(tipo, nivel, rama, { mods = {}, aura = {}, alta = fal
   if (b.radio) d.radio = b.radio + n * 0.05;
   switch (rama) {
     case 'fuego': d.quema = d.dano * (0.5 + k * 0.12); break;
-    case 'hielo': d.frena = 0.25 + k * 0.06; d.congela = m ? 1 / 6 : 0; break;
+    case 'hielo': d.frena = 0.3 + k * 0.08; d.congela = m ? 1 / 6 : 0; break;
     case 'veneno': d.veneno = d.dano * (0.13 + k * 0.03); d.dano *= 0.8; break;
     case 'brea': d.suelo = d.dano * (0.3 + k * 0.05); break;
     case 'metralla': d.trozos = (2 + k) * (m ? 2 : 1); break;
@@ -100,38 +100,38 @@ export const ENEMIGOS = {
   troll: { nombre: 'Troll', vida: 540, vel: 0.42, arm: 0.1, oro: 36, peso: 10, golpe: 34, cuesta: 2, grande: true, regenera: 0.012, texto: 'Enorme. Se regenera si no lo rematas.' },
   ogro: { nombre: 'Ogro campeón', vida: 1250, vel: 0.38, arm: 0.2, oro: 90, peso: 22, golpe: 42, cuesta: 5, grande: true, campeon: true, texto: 'Campeón: mucha vida y golpes brutales.' },
   negro: { nombre: 'Caballero negro', vida: 1350, vel: 0.44, arm: 0.6, res: 0.1, oro: 110, peso: 26, golpe: 46, cuesta: 5, grande: true, campeon: true, firme: true, texto: 'Campeón acorazado. No se lo puede frenar.' },
-  rey: { nombre: 'Rey Trasgo', vida: 3000, vel: 0.33, arm: 0.15, oro: 250, peso: 60, golpe: 40, cuesta: 20, grande: true, jefe: true, poder: 9, texto: 'Jefe: llama a su guardia mientras avanza.' },
-  liche: { nombre: 'Nigromante', vida: 3300, vel: 0.32, arm: 0.2, res: 0.35, oro: 320, peso: 70, golpe: 48, cuesta: 20, grande: true, jefe: true, poder: 8, texto: 'Jefe: levanta esqueletos y cura a los suyos.' },
-  dragon: { nombre: 'Dragón anciano', vida: 4700, vel: 0.33, arm: 0.3, res: 0.2, oro: 400, peso: 80, golpe: 65, cuesta: 20, grande: true, jefe: true, poder: 7, texto: 'Jefe: su aliento deja fuera de combate a las torres cercanas.' }
+  rey: { nombre: 'Rey Trasgo', vida: 3000, vel: 0.4, arm: 0.15, oro: 250, peso: 60, golpe: 40, cuesta: 20, grande: true, jefe: true, poder: 9, texto: 'Jefe: llama a su guardia mientras avanza.' },
+  liche: { nombre: 'Nigromante', vida: 3300, vel: 0.4, arm: 0.2, res: 0.35, oro: 320, peso: 70, golpe: 48, cuesta: 20, grande: true, jefe: true, poder: 8, texto: 'Jefe: levanta esqueletos y cura a los suyos.' },
+  dragon: { nombre: 'Dragón anciano', vida: 4700, vel: 0.4, arm: 0.3, res: 0.2, oro: 400, peso: 80, golpe: 65, cuesta: 20, grande: true, jefe: true, poder: 7, texto: 'Jefe: su aliento deja fuera de combate a las torres cercanas.' }
 };
 
 /* ---------- Héroes ---------- */
 export const HEROES = {
   leonor: {
-    nombre: 'Leonor', titulo: 'Escudo del reino', texto: 'Se planta en el camino y detiene hasta tres enemigos.', pide: 0,
-    vida: 420, dano: 24, cad: 1, alcance: 0.8, vel: 1.7, frena: 3, arm: 0.3, tipo: 'físico', cuerpo: true,
+    nombre: 'Leonor', titulo: 'Escudo del reino', texto: 'Se planta en el camino, detiene hasta cuatro enemigos y sus golpes alcanzan a todos los que detiene. Frena a los jefes.', pide: 0,
+    vida: 480, dano: 30, cad: 1, alcance: 0.85, vel: 1.9, frena: 4, arm: 0.35, barre: 0.6, tipo: 'físico', cuerpo: true,
     habilidades: [
-      { id: 'torbellino', nombre: 'Torbellino', icono: 'spinning-sword', cd: 9, texto: 'Golpea a todos los que la rodean.', dano: 62, radio: 1.25 },
-      { id: 'muralla', nombre: 'Muro de escudos', icono: 'shield-echoes', cd: 18, texto: 'Aturde alrededor y es invulnerable 4 s; detiene al doble de enemigos.', dano: 20, radio: 1.4, dura: 4 },
-      { id: 'estandarte', nombre: 'Estandarte real', icono: 'rally-the-troops', cd: 40, texto: 'Planta un estandarte: las torres cercanas disparan 50 % más rápido por 9 s.', radio: 2.6, dura: 9, definitiva: true }
+      { id: 'torbellino', nombre: 'Torbellino', icono: 'spinning-sword', cd: 8, texto: 'Golpea a todos los que la rodean.', dano: 105, radio: 1.35 },
+      { id: 'muralla', nombre: 'Muro de escudos', icono: 'shield-echoes', cd: 18, texto: 'Aturde alrededor y es invulnerable 4 s; detiene al doble de enemigos.', dano: 45, radio: 1.5, dura: 4 },
+      { id: 'estandarte', nombre: 'Estandarte real', icono: 'rally-the-troops', cd: 36, texto: 'Planta un estandarte: las torres cercanas disparan 60 % más rápido por 12 s.', radio: 3.2, dura: 12, definitiva: true }
     ]
   },
   vega: {
     nombre: 'Vega', titulo: 'Arquera del bosque', texto: 'Dispara de lejos, también a los que vuelan. Aguanta poco.', pide: 3,
     vida: 250, dano: 26, cad: 1.35, alcance: 2.5, vel: 1.9, frena: 1, arm: 0, tipo: 'físico', aire: true,
     habilidades: [
-      { id: 'salva', nombre: 'Salva', icono: 'striking-arrows', cd: 9, texto: 'Ocho flechas a los enemigos cercanos.', dano: 46, radio: 3.2 },
+      { id: 'salva', nombre: 'Salva', icono: 'striking-arrows', cd: 9, texto: 'Ocho flechas a los enemigos cercanos.', dano: 40, radio: 3.2 },
       { id: 'zarzas', nombre: 'Zarzas', icono: 'thorny-vine', cd: 16, texto: 'Campo de espinas que frena y daña. Toca dónde.', dano: 20, radio: 1.15, dura: 6, apunta: true },
-      { id: 'lluvia', nombre: 'Lluvia de flechas', icono: 'arrows-shield', cd: 38, texto: 'Cubre de flechas una zona grande por 4 s. Toca dónde.', dano: 75, radio: 1.7, dura: 4, apunta: true, definitiva: true }
+      { id: 'lluvia', nombre: 'Lluvia de flechas', icono: 'arrows-shield', cd: 38, texto: 'Cubre de flechas una zona grande por 4 s. Toca dónde.', dano: 62, radio: 1.7, dura: 4, apunta: true, definitiva: true }
     ]
   },
   aldric: {
     nombre: 'Aldric', titulo: 'Mago de la corte', texto: 'Magia a distancia que ignora armaduras.', pide: 5,
-    vida: 230, dano: 34, cad: 0.9, alcance: 2.3, vel: 1.6, frena: 1, arm: 0, tipo: 'mágico', aire: true,
+    vida: 230, dano: 30, cad: 0.9, alcance: 2.3, vel: 1.6, frena: 1, arm: 0, tipo: 'mágico', aire: true,
     habilidades: [
-      { id: 'bola', nombre: 'Bola de fuego', icono: 'fireball', cd: 9, texto: 'Explota donde la lances. Toca dónde.', dano: 92, radio: 1.1, apunta: true },
+      { id: 'bola', nombre: 'Bola de fuego', icono: 'fireball', cd: 9, texto: 'Explota donde la lances. Toca dónde.', dano: 80, radio: 1.1, apunta: true },
       { id: 'nova', nombre: 'Nova de hielo', icono: 'frozen-orb', cd: 19, texto: 'Congela 2,5 s a los que lo rodean.', dano: 26, radio: 1.9, dura: 2.5 },
-      { id: 'tormenta', nombre: 'Tormenta', icono: 'lightning-storm', cd: 42, texto: 'Catorce rayos caen sobre los enemigos de todo el mapa.', dano: 90, golpes: 14, definitiva: true }
+      { id: 'tormenta', nombre: 'Tormenta', icono: 'lightning-storm', cd: 42, texto: 'Catorce rayos caen sobre los enemigos de todo el mapa.', dano: 68, golpes: 14, definitiva: true }
     ]
   }
 };
@@ -175,5 +175,16 @@ export function mods(tal = {}) {
     oro: v('arcas'), vidas: v('murallas'), botin: v('botin'), tributo: v('tributo'), venta: 0.7 + v('rebajas'), heraldo: v('heraldo')
   };
 }
+/* ---------- Desafío heroico ----------
+   Se abre al vencer un nivel. Cada nivel del mundo tiene su regla, además de más vida enemiga y la mitad de vidas.
+   Da un punto, y dos el del jefe de mundo: con las 45 estrellas suman los 63 puntos que cuestan todos los talentos. */
+export const HEROICO = { vida: [1.9, 1.5, 1.25], vidas: 10, reglas: [
+  { id: 'marcha', nombre: 'Marcha forzada', icono: 'boot-prints', texto: 'Los enemigos avanzan 20 % más rápido.', vel: 1.2 },
+  { id: 'alas', nombre: 'Cielo negro', icono: 'hawk-emblem', texto: 'Cada oleada trae además una bandada que vuela.', bandada: true },
+  { id: 'acero', nombre: 'Acero enano', icono: 'breastplate', texto: 'Todos los enemigos llevan armadura.', arm: 0.2 },
+  { id: 'ruina', nombre: 'Arcas saqueadas', icono: 'two-coins', texto: 'Empiezas con la mitad del oro.', oro: 0.5 },
+  { id: 'gemelos', nombre: 'Dos coronas', icono: 'crown', texto: 'El jefe no viene solo: son dos.', doble: true }
+] };
+export const puntosHeroico = (orden) => (orden === 4 ? 2 : 1);
 export const VIDAS = 20, ENTRE_OLEADAS = 22, ORO_ADELANTO = 2, TRIBUTO = 18; // ORO_ADELANTO: por segundo que se adelanta
 export const estrellas = (vidas, total) => (vidas <= 0 ? 0 : vidas >= total * 0.9 ? 3 : vidas >= total * 0.5 ? 2 : 1);
