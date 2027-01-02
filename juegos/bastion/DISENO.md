@@ -52,8 +52,8 @@ Con 8 campañas (2027-01-02): «bueno» y «normal» terminan siempre la campañ
 
 Navegador: `node pruebas/navegador-bastion.cjs [carpeta-para-capturas]`. Dibujo con el tablero lleno: unos 280 mil triángulos y 50 a 60 órdenes, sombras incluidas.
 
-## Estilo del arte [Propuesta, 2027-01-02; falta el visto bueno de Juan]
-**Maqueta pintada:** figuras en 3D sobre un paisaje pintado, en vez de fichas hexagonales sueltas. Primera mejora (v0.3.0, sin publicar), hecha en `terreno.js`:
+## Estilo del arte [Juan lo aprobó, 2027-01-02]
+**Maqueta pintada:** figuras en 3D sobre un paisaje pintado, en vez de fichas hexagonales sueltas. Primera mejora (v0.3.0, publicada), hecha en `terreno.js`:
 - Al abrir un nivel se pinta por código una sola imagen del suelo: prado con manchas de tono, hierba, flores y piedras; camino de tierra con rodadas, guijarros y orilla en sombra; laguna con orilla de arena; plaza empedrada ante el castillo. Se tiende sobre un relieve suave: camino y laguna hundidos, afueras onduladas.
 - La cuadrícula queda como una trama fina, solo en las casillas donde se puede construir. Las colinas son riscos de piedra con la cima de hierba. El agua se mueve (ondas, brillos y espuma); en las cumbres es hielo.
 - Cada mundo tiene su paleta en `PINTURA`. El valle (nivel 1-1) es la muestra cuidada; ciénaga y cumbres usan el mismo sistema con colores propios, sin afinar.
